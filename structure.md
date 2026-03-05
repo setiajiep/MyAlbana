@@ -51,7 +51,7 @@ Sistem ini membagi pengguna ke dalam tiga peran (role) utama:
 
 1. **Autentikasi & Registrasi:**
    - Login menggunakan email dan password.
-   - Registrasi santri baru dengan alur form multi-langkah (Data Pribadi, Data Orang Tua, Alamat Lengkap).
+   - Registrasi santri baru dengan alur form multi-langkah.
    - Akun santri baru otomatis berstatus `pending` dan menunggu validasi admin.
 
 2. **Dashboard:**
@@ -62,58 +62,60 @@ Sistem ini membagi pengguna ke dalam tiga peran (role) utama:
    - **Validasi Santri:** Menu khusus Admin untuk menyetujui (`aktif`) atau menolak (`ditolak`) pendaftaran santri baru.
 
 4. **Manajemen Guru & Kitab:**
-   - CRUD data Guru, termasuk mapping spesialisasi (Kitab apa saja yang diajar).
-   - CRUD data Kitab, termasuk fleksibilitas menambahkan Jilid/Juz pada Kitab yang tebal (misal: Jilid 1 hal 1-50).
+   - CRUD data Guru dan Kitab.
+   - Mapping spesialisasi guru terhadap materi tertentu.
 
 5. **Pelaksanaan Pendidikan:**
-   - **Absensi:** Mencatat kehadiran santri per sesi (fajar, pagi, siang, malam). Admin/Guru bisa melakukan set-all status. Santri hanya bisa melihat rekap di tab sebelah (Input tab disembunyikan untuk role santri).
-   - **Jurnal Pengajian:** Catatan progress pembelajaran. Guru memasukkan tanggal, guru, kitab, jilid (opsional), dan halaman terakhir yang dicapai.
+   - **Absensi:** Mencatat kehadiran santri per sesi (fajar, pagi, siang, malam).
+   - **Jurnal Pengajian:** Catatan progress pembelajaran harian.
 
-6. **Manajemen Landing Page (CMS):**
-   - Halaman publik (Landing Page) yang kontennya dapat diubah langsung oleh Admin tanpa perlu deployment ulang.
-   - Terdiri dari section: Profil, Visi_Misi, Info_Pendaftaran, Berita. Teks mendukung formatting dasar markdown.
+6. **Manajemen Kelas (Modul Baru):**
+   - CRUD data Kelas (Nama Kelas, Gedung, Keterangan).
+   - Detail Kelas Berbasis Tab:
+     - **Santri:** Daftar santri yang tergabung dalam kelas.
+     - **Progres Guru:** Visualisasi progress bar capaian pengajaran guru terhadap target halaman per kitab.
+     - **Progres Materi:** Visualisasi progress bar capaian kitab secara keseluruhan dalam satu kelas.
+     - **Config Guru:** Pengaturan target halaman spesifik (Start/End Page) untuk setiap guru yang mengajar di kelas tersebut.
+     - **Config Materi:** Penetapan kitab dan total halaman target di kelas tersebut.
+     - **Absensi & Jurnal:** Shortcut navigasi untuk mencatatkan kehadiran dan log harian.
+
+7. **Alumni & Pengajuan Kembali:**
+   - Pencatatan data santri yang sudah lulus (Alumni).
+   - Modul pengajuan untuk santri lama yang ingin aktif kembali.
+
+8. **Manajemen Landing Page (CMS):**
+   - Profil, Visi_Misi, Info_Pendaftaran, Berita. Markdown support.
 
 ## Struktur Direktori
 
-\`\`\`text
+```text
 NewMyAlbanav2/
 ├── backend/                  # Kode sumber API (Cloudflare Workers)
-│   ├── migrations/           # File SQL untuk skema database (D1) dan data awal (seed)
+│   ├── migrations/           # SQL Migrations (0001-0005: Schema, Seed, Extensions, Progress)
 │   ├── src/
-│   │   ├── middleware/       # Middleware Hono (Autentikasi JWT, validasi error)
-│   │   ├── routes/           # Routing API terpisah per domain modul (auth, santri, guru, absensi, dll)
-│   │   ├── types/            # Tipe data TypeScript untuk Worker (Env variables)
-│   │   ├── utils/            # Helper fungsi (hashing password, sign/verify JWT, custom response formatter)
-│   │   └── index.ts          # Entry point aplikasi Hono. Menggabungkan semua routes.
-│   └── wrangler.toml         # Konfigurasi Cloudflare Workers (CORS URL, nama DB, binding variables)
+│   │   ├── middleware/       # Middleware Hono (Auth, Roles)
+│   │   ├── routes/           # Domain Routes: auth, santri, guru, kelas, kegiatan, absensi, alumni, pengajuan, landing
+│   │   └── index.ts          # Root Hono App
+│   └── wrangler.toml         # Workers Config & D1 Bindings
 │
 ├── frontend/                 # Kode sumber UI (React Vite)
-│   ├── public/               # Asset statis (Logo, favicon, gambar)
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── layout/       # Komponen layout dasar (Sidebar, Topbar, DashboardLayout)
-│   │   │   └── ui/           # Komponen UI Reusable (Modal, Badge, Pagination, LoadingSpinner, Toast)
-│   │   ├── contexts/         # React Context untuk State Global (AuthContext untuk sesi JWT)
-│   │   ├── hooks/            # Custom React hooks (useToast, useDebounce, dll)
-│   │   ├── pages/            # Halaman aplikasi
-│   │   │   ├── dashboard/    # Halaman-halaman untuk user yang login (Admin/Guru/Santri)
-│   │   │   └── public/       # Halaman Landing, Login, dan Register
-│   │   ├── services/         # Layer komunikasi API (Axios wrapper memanggil backend endpoints)
-│   │   ├── types/            # Definisi Interface/Tipe global untuk Frontend
-│   │   ├── App.tsx           # Entry point React
-│   │   ├── index.css         # Styling global menggunakan pattern modern CSS Variables
-│   │   ├── main.tsx          # Root rendering React DOM
-│   │   └── router.tsx        # Konfigurasi rute menggunakan BrowserRouter, beserta pelindung ProtectedRoute
-│   ├── .env                  # Environment Variables untuk dev (VITE_API_URL)
-│   └── .env.production       # Environment Variables untuk build production
-│
-├── myalbana_technical_specification.md.resolved # Dokumen rujukan awal (bisa diabaikan oleh kode)
+│   │   │   ├── layout/       # Sidebar (Collapsible), Topbar, DashboardLayout
+│   │   │   └── ui/           # Modal, Badge, LoadingSpinner, Toast, StatCard
+│   │   ├── pages/
+│   │   │   ├── dashboard/    # Absensi, Jurnal, Kelas (List & Detail), Alumni, Pengajuan, Users
+│   │   │   └── public/       # Landing, Login, Register
+│   │   ├── services/         # API Layer (Axios)
+│   │   └── router.tsx        # App Routing
+│   └── index.css             # Design System (Custom Props, Sidebar Styles, Layout Utilities)
 └── structure.md              # File referensi ini
-\`\`\`
+```
 
-## Keputusan Arsitektur Kunci (Catatan untuk AI/Agen Lain)
-1. **API Response:** Seluruh standar respon API didefinisikan secara statis melalui fungsi pembantu (helper) `successResponse` dan `errorResponse` di sisi backend agar bentuk JSON response konsisten di frontend.
-2. **React 19 & TypeScript Strict:** Komponen React tidak menggunakan import default `import React` karena telah mematuhi sintaks ES Module modern (react jsx runtime). Selalu pasang tipe data yang spesifik (misal: `import { FormEvent } from 'react'`). 
-3. **Optimisasi CSS:** Menghindari utility class besar jika tidak perlu, lebih sering menggunakan file `index.css` atau properti *style* inline jika butuh fleksibilitas. Desain sangat bergantung pada variabel CSS di `:root` (contoh: `var(--primary)`).
-4. **Cloudflare D1:** D1 adalah SQLite yang beroperasi secara *serverless*. Pastikan setiap query dibungkus dengan metode mitigasi injeksi yang aman (`.bind()`), hindari string concat pada parameter SQL.
-5. **CORS:** Cloudflare Worker / API sangat berhati-hati dengan aturan CORS. Konfigurasi asalnya di set melalui `FRONTEND_URL` di `wrangler.toml` yang dibaca middleware. Pastikan konsisten antara link *dev* dan *production*.
+## Keputusan Arsitektur Kunci
+1. **API Response:** Konsisten melalui `successResponse` dan `errorResponse`.
+2. **React 19 & TypeScript Strict:** ES Module modern tanpa import default React.
+3. **Optimisasi CSS:** Vanilla CSS dengan variabel di `:root`.
+4. **Cloudflare D1:** SQLite serverless dengan bind parameter untuk security.
+5. **CORS:** Diatur via `FRONTEND_URL` di `wrangler.toml`.
+6. **Progress Logic:** Kalkulasi persentase di backend (`/api/kelas/:id/progress`) berdasarkan `MAX(halaman)` di tabel kegiatan.

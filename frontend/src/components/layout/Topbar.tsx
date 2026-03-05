@@ -10,9 +10,10 @@ import { ToastContainer } from '../ui/Toast';
 
 interface TopbarProps {
     onMenuClick?: () => void;
+    onCollapseToggle?: () => void;
 }
 
-export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
+export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle }) => {
     const { user, logout } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -59,12 +60,18 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
     return (
         <header className="topbar">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
                 <button
                     onClick={onMenuClick}
-                    className="btn-ghost"
-                    style={{ padding: '8px', display: 'none' }}
-                    id="mobile-menu-toggle"
+                    className="btn-ghost mobile-only"
+                    style={{ padding: '8px' }}
+                >
+                    <Menu size={20} />
+                </button>
+                <button
+                    onClick={onCollapseToggle}
+                    className="btn-ghost desktop-only"
+                    style={{ padding: '8px' }}
                 >
                     <Menu size={20} />
                 </button>
@@ -297,9 +304,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
                     background: var(--surface-hover);
                     color: var(--text-primary);
                 }
-                .show-mobile { display: none; }
+                .desktop-only { display: block; }
+                .mobile-only { display: none; }
                 @media (max-width: 1024px) {
-                    #mobile-menu-toggle { display: block !important; }
+                    .desktop-only { display: none !important; }
+                    .mobile-only { display: block !important; }
                     .hide-mobile { display: none !important; }
                     .show-mobile { display: block !important; }
                 }

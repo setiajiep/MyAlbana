@@ -8,16 +8,30 @@ import { LoadingSpinner } from '../ui/LoadingSpinner';
 export function DashboardLayout() {
     const { isAuthenticated, isLoading } = useAuth();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     if (isLoading) return <LoadingSpinner fullPage message="Memuat Akun..." />;
     if (!isAuthenticated) return <Navigate to="/login" replace />;
 
     return (
         <div className="dashboard-container">
-            <Sidebar open={sidebarOpen} setOpen={setSidebarOpen} />
+            {sidebarOpen && (
+                <div
+                    className="sidebar-overlay"
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
+            <Sidebar
+                open={sidebarOpen}
+                setOpen={setSidebarOpen}
+                collapsed={sidebarCollapsed}
+            />
 
             <div className="main-content">
-                <Topbar onMenuClick={() => setSidebarOpen(true)} />
+                <Topbar
+                    onMenuClick={() => setSidebarOpen(true)}
+                    onCollapseToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+                />
                 <main className="page-container animate-fade-in">
                     <Outlet />
                 </main>

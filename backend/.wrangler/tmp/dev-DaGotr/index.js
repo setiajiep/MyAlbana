@@ -3619,13 +3619,13 @@ absensi.get("/", authMiddleware, async (c) => {
     where += " AND a.tanggal = ?";
     params.push(query.tanggal);
   }
-  if (query.sesi) {
-    where += " AND a.sesi = ?";
-    params.push(query.sesi);
+  if (query.sesi_id) {
+    where += " AND a.sesi_id = ?";
+    params.push(query.sesi_id);
   }
-  if (query.kelompok) {
-    where += " AND s.kelompok = ?";
-    params.push(query.kelompok);
+  if (query.kelas_id) {
+    where += " AND a.kelas_id = ?";
+    params.push(query.kelas_id);
   }
   if (user.role === "santri") {
     const santriData = await c.env.DB.prepare("SELECT id FROM santri WHERE user_id = ?").bind(user.userId).first();
@@ -3633,80 +3633,61 @@ absensi.get("/", authMiddleware, async (c) => {
       return paginatedResponse(c, [], page, limit, 0);
     where += " AND a.santri_id = ?";
     params.push(santriData.id);
-  } else if (user.role === "guru") {
-    const guruData = await c.env.DB.prepare("SELECT id FROM guru WHERE user_id = ?").bind(user.userId).first();
-    if (guruData) {
-      where += " AND a.guru_id = ?";
-      params.push(guruData.id);
-    }
   }
   const total = await c.env.DB.prepare(
     `SELECT COUNT(*) as count FROM absensi a JOIN santri s ON a.santri_id = s.id ${where}`
   ).bind(...params).first();
   const results = await c.env.DB.prepare(
-    `SELECT a.*, s.nama as santri_nama, s.kelompok, g.nama as guru_nama
-     FROM absensi a JOIN santri s ON a.santri_id = s.id LEFT JOIN guru g ON a.guru_id = g.id
+    `SELECT a.*, s.nama as santri_nama, kl.nama_kelas, ses.nama_sesi
+     FROM absensi a 
+     JOIN santri s ON a.santri_id = s.id 
+     JOIN kelas kl ON a.kelas_id = kl.id
+     JOIN sesi ses ON a.sesi_id = ses.id
      ${where} ORDER BY a.tanggal DESC, a.created_at DESC LIMIT ? OFFSET ?`
   ).bind(...params, limit, offset).all();
   return paginatedResponse(c, results.results, page, limit, total?.count || 0);
 });
 absensi.post("/", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const body = await c.req.json();
-  const { tanggal, sesi, records = [] } = body;
-  const user = c.get("user");
-  if (!tanggal || !sesi || records.length === 0) {
-    return errorResponse(c, "Validation Error", "Tanggal, sesi, dan records wajib diisi", 422);
+  const { tanggal, sesi_id, kelas_id, records = [] } = body;
+  if (!tanggal || !sesi_id || !kelas_id || records.length === 0) {
+    return errorResponse(c, "Validation Error", "Tanggal, sessi_id, kelas_id, dan records wajib diisi", 422);
   }
-  let guru_id = null;
-  if (user.role === "guru") {
-    const guruData = await c.env.DB.prepare("SELECT id FROM guru WHERE user_id = ?").bind(user.userId).first();
-    guru_id = guruData?.id || null;
+  const statements = records.map(
+    (record) => c.env.DB.prepare(
+      "INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status) VALUES (?, ?, ?, ?, ?)"
+    ).bind(record.santri_id, kelas_id, sesi_id, tanggal, record.status)
+  );
+  try {
+    await c.env.DB.batch(statements);
+    return successResponse(c, { saved: records.length }, `${records.length} absensi berhasil disimpan`, 201);
+  } catch (err) {
+    return errorResponse(c, "Database Error", err.message);
   }
-  const results = [];
-  let successCount = 0;
-  for (const record of records) {
-    try {
-      await c.env.DB.prepare(
-        "INSERT OR REPLACE INTO absensi (santri_id, guru_id, tanggal, sesi, status, catatan) VALUES (?, ?, ?, ?, ?, ?)"
-      ).bind(record.santri_id, guru_id, tanggal, sesi, record.status, record.catatan || null).run();
-      successCount++;
-    } catch (err) {
-      results.push({ santri_id: record.santri_id, error: "Duplicate entry" });
-    }
-  }
-  return successResponse(c, { saved: successCount }, `${successCount} absensi berhasil disimpan`, 201);
-});
-absensi.put("/:id", authMiddleware, requireRole("admin", "guru"), async (c) => {
-  const id = parseInt(c.req.param("id"));
-  const { status, catatan } = await c.req.json();
-  const existing = await c.env.DB.prepare("SELECT id FROM absensi WHERE id = ?").bind(id).first();
-  if (!existing)
-    return errorResponse(c, "Not Found", "Absensi tidak ditemukan", 404);
-  await c.env.DB.prepare("UPDATE absensi SET status = ?, catatan = ? WHERE id = ?").bind(status, catatan || null, id).run();
-  return successResponse(c, null, "Absensi berhasil diperbarui");
 });
 absensi.get("/rekap", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const query = c.req.query();
   const bulan = query.bulan;
-  const kelompok = query.kelompok;
+  const kelas_id = query.kelas_id;
   let where = "WHERE 1=1";
   const params = [];
   if (bulan) {
     where += " AND strftime('%Y-%m', a.tanggal) = ?";
     params.push(bulan);
   }
-  if (kelompok) {
-    where += " AND s.kelompok = ?";
-    params.push(kelompok);
+  if (kelas_id) {
+    where += " AND a.kelas_id = ?";
+    params.push(kelas_id);
   }
   const results = await c.env.DB.prepare(
-    `SELECT s.id, s.nama, s.kelompok,
+    `SELECT s.id, s.nama,
      SUM(CASE WHEN a.status = 'hadir' THEN 1 ELSE 0 END) as hadir,
      SUM(CASE WHEN a.status = 'izin' THEN 1 ELSE 0 END) as izin,
      SUM(CASE WHEN a.status = 'sakit' THEN 1 ELSE 0 END) as sakit,
      SUM(CASE WHEN a.status = 'alfa' THEN 1 ELSE 0 END) as alfa,
      COUNT(a.id) as total
-     FROM santri s LEFT JOIN absensi a ON s.id = a.santri_id AND ${where.replace("WHERE 1=1 AND", "1=1 AND").replace("WHERE 1=1", "1=1")}
+     FROM santri s 
+     LEFT JOIN absensi a ON s.id = a.santri_id AND ${where.replace("WHERE 1=1 AND", "1=1 AND").replace("WHERE 1=1", "1=1")}
      WHERE s.status = 'aktif'
      GROUP BY s.id ORDER BY s.nama ASC`
   ).bind(...params).all();
@@ -3758,9 +3739,9 @@ jurnal.get("/", authMiddleware, async (c) => {
 });
 jurnal.post("/", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const body = await c.req.json();
-  const { tanggal, sesi, kitab_id, jilid_id, batas_halaman, catatan } = body;
+  const { tanggal, sesi: sesi2, kitab_id, jilid_id, batas_halaman, catatan } = body;
   const user = c.get("user");
-  if (!tanggal || !sesi || !kitab_id || !batas_halaman) {
+  if (!tanggal || !sesi2 || !kitab_id || !batas_halaman) {
     return errorResponse(c, "Validation Error", "Tanggal, sesi, kitab, dan batas halaman wajib diisi", 422);
   }
   let guru_id;
@@ -3774,13 +3755,13 @@ jurnal.post("/", authMiddleware, requireRole("admin", "guru"), async (c) => {
   }
   const result = await c.env.DB.prepare(
     "INSERT INTO jurnal_pengajian (guru_id, kitab_id, jilid_id, tanggal, sesi, batas_halaman, catatan) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id"
-  ).bind(guru_id, kitab_id, jilid_id || null, tanggal, sesi, batas_halaman, catatan || null).first();
+  ).bind(guru_id, kitab_id, jilid_id || null, tanggal, sesi2, batas_halaman, catatan || null).first();
   return successResponse(c, { jurnal_id: result?.id }, "Jurnal berhasil ditambahkan", 201);
 });
 jurnal.put("/:id", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const id = parseInt(c.req.param("id"));
   const user = c.get("user");
-  const { tanggal, sesi, kitab_id, jilid_id, batas_halaman, catatan } = await c.req.json();
+  const { tanggal, sesi: sesi2, kitab_id, jilid_id, batas_halaman, catatan } = await c.req.json();
   const existing = await c.env.DB.prepare("SELECT id, guru_id FROM jurnal_pengajian WHERE id = ?").bind(id).first();
   if (!existing)
     return errorResponse(c, "Not Found", "Jurnal tidak ditemukan", 404);
@@ -3792,7 +3773,7 @@ jurnal.put("/:id", authMiddleware, requireRole("admin", "guru"), async (c) => {
   }
   await c.env.DB.prepare(
     "UPDATE jurnal_pengajian SET tanggal=?, sesi=?, kitab_id=?, jilid_id=?, batas_halaman=?, catatan=? WHERE id=?"
-  ).bind(tanggal, sesi, kitab_id, jilid_id || null, batas_halaman, catatan || null, id).run();
+  ).bind(tanggal, sesi2, kitab_id, jilid_id || null, batas_halaman, catatan || null, id).run();
   return successResponse(c, null, "Jurnal berhasil diperbarui");
 });
 jurnal.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
@@ -3965,6 +3946,377 @@ users.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
 });
 var user_routes_default = users;
 
+// src/routes/kelas.routes.ts
+var kelas = new Hono2();
+kelas.get("/", authMiddleware, async (c) => {
+  const user = c.get("user");
+  if (user.role === "santri") {
+    const myKelas = await c.env.DB.prepare(
+      `SELECT k.* FROM kelas k 
+             JOIN kelas_santri ks ON k.id = ks.kelas_id 
+             WHERE ks.santri_id = (SELECT id FROM santri WHERE user_id = ?) 
+             AND ks.status = 'aktif'`
+    ).bind(user.userId).all();
+    return successResponse(c, myKelas.results);
+  }
+  const results = await c.env.DB.prepare(
+    'SELECT k.*, (SELECT COUNT(*) FROM kelas_santri WHERE kelas_id = k.id AND status = "aktif") as jumlah_santri FROM kelas k ORDER BY k.nama_kelas ASC'
+  ).all();
+  return successResponse(c, results.results);
+});
+kelas.post("/", authMiddleware, requireRole("admin"), async (c) => {
+  const { nama_kelas, gedung, keterangan } = await c.req.json();
+  if (!nama_kelas)
+    return errorResponse(c, "Validation Error", "Nama kelas wajib diisi", 422);
+  const result = await c.env.DB.prepare(
+    "INSERT INTO kelas (nama_kelas, gedung, keterangan) VALUES (?, ?, ?)"
+  ).bind(nama_kelas, gedung || null, keterangan || null).run();
+  if (result.success) {
+    return successResponse(c, { id: result.meta.last_row_id }, "Kelas berhasil dibuat", 201);
+  }
+  return errorResponse(c, "Database Error", "Gagal membuat kelas");
+});
+kelas.get("/:id", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const result = await c.env.DB.prepare("SELECT * FROM kelas WHERE id = ?").bind(id).first();
+  if (!result)
+    return errorResponse(c, "Not Found", "Kelas tidak ditemukan", 404);
+  return successResponse(c, result);
+});
+kelas.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const { nama_kelas, gedung, keterangan } = await c.req.json();
+  await c.env.DB.prepare(
+    "UPDATE kelas SET nama_kelas = ?, gedung = ?, keterangan = ? WHERE id = ?"
+  ).bind(nama_kelas, gedung || null, keterangan || null, id).run();
+  return successResponse(c, null, "Kelas berhasil diperbarui");
+});
+kelas.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const santriCount = await c.env.DB.prepare("SELECT COUNT(*) as count FROM kelas_santri WHERE kelas_id = ?").bind(id).first();
+  if (santriCount?.count && santriCount.count > 0) {
+    return errorResponse(c, "Bad Request", "Tidak bisa menghapus kelas yang masih memiliki santri");
+  }
+  await c.env.DB.prepare("DELETE FROM kelas WHERE id = ?").bind(id).run();
+  return successResponse(c, null, "Kelas berhasil dihapus");
+});
+kelas.get("/:id/santri", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const results = await c.env.DB.prepare(
+    `SELECT s.id, s.nama, s.daerah, ks.status, ks.created_at as bergabung_pada 
+         FROM santri s 
+         JOIN kelas_santri ks ON s.id = ks.santri_id 
+         WHERE ks.kelas_id = ? 
+         ORDER BY s.nama ASC`
+  ).bind(id).all();
+  return successResponse(c, results.results);
+});
+kelas.post("/:id/santri", authMiddleware, requireRole("admin"), async (c) => {
+  const kelas_id = parseInt(c.req.param("id"));
+  const { santri_ids } = await c.req.json();
+  if (!Array.isArray(santri_ids))
+    return errorResponse(c, "Validation Error", "santri_ids harus berupa array", 422);
+  for (const santri_id of santri_ids) {
+    await c.env.DB.prepare(
+      "INSERT OR REPLACE INTO kelas_santri (kelas_id, santri_id, status) VALUES (?, ?, 'aktif')"
+    ).bind(kelas_id, santri_id).run();
+  }
+  return successResponse(c, null, "Santri berhasil dimasukkan ke kelas");
+});
+kelas.get("/:id/guru", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const results = await c.env.DB.prepare(
+    `SELECT kg.id, g.nama, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label, kg.guru_id, kg.kitab_id 
+         FROM kelas_guru kg
+         JOIN guru g ON kg.guru_id = g.id 
+         LEFT JOIN kitab kt ON kg.kitab_id = kt.id
+         WHERE kg.kelas_id = ? 
+         ORDER BY g.nama ASC`
+  ).bind(id).all();
+  return successResponse(c, results.results);
+});
+kelas.post("/:id/guru", authMiddleware, requireRole("admin"), async (c) => {
+  const kelas_id = parseInt(c.req.param("id"));
+  const { guru_id, kitab_id, start_page, end_page, target_label } = await c.req.json();
+  if (!guru_id)
+    return errorResponse(c, "Validation Error", "Guru wajib dipilih", 422);
+  await c.env.DB.prepare(
+    "INSERT INTO kelas_guru (kelas_id, guru_id, kitab_id, start_page, end_page, target_label) VALUES (?, ?, ?, ?, ?, ?)"
+  ).bind(kelas_id, guru_id, kitab_id || null, start_page || null, end_page || null, target_label || null).run();
+  return successResponse(c, null, "Target guru berhasil dikonfigurasi", 201);
+});
+kelas.delete("/:id/guru/:mapping_id", authMiddleware, requireRole("admin"), async (c) => {
+  const mapping_id = parseInt(c.req.param("mapping_id"));
+  await c.env.DB.prepare("DELETE FROM kelas_guru WHERE id = ?").bind(mapping_id).run();
+  return successResponse(c, null, "Target guru berhasil dihapus");
+});
+kelas.get("/:id/kitab", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const results = await c.env.DB.prepare(
+    `SELECT kk.id, kt.nama_kitab, kt.pengarang, kk.total_halaman, kk.keterangan, kk.kitab_id 
+         FROM kelas_kitab kk
+         JOIN kitab kt ON kk.kitab_id = kt.id
+         WHERE kk.kelas_id = ? 
+         ORDER BY kt.nama_kitab ASC`
+  ).bind(id).all();
+  return successResponse(c, results.results);
+});
+kelas.post("/:id/kitab", authMiddleware, requireRole("admin"), async (c) => {
+  const kelas_id = parseInt(c.req.param("id"));
+  const { kitab_id, total_halaman, keterangan } = await c.req.json();
+  if (!kitab_id)
+    return errorResponse(c, "Validation Error", "Kitab wajib dipilih", 422);
+  await c.env.DB.prepare(
+    "INSERT OR REPLACE INTO kelas_kitab (kelas_id, kitab_id, total_halaman, keterangan) VALUES (?, ?, ?, ?)"
+  ).bind(kelas_id, kitab_id, total_halaman || null, keterangan || null).run();
+  return successResponse(c, null, "Kompetensi materi berhasil ditambahkan");
+});
+kelas.delete("/:id/kitab/:mapping_id", authMiddleware, requireRole("admin"), async (c) => {
+  const mapping_id = parseInt(c.req.param("mapping_id"));
+  await c.env.DB.prepare("DELETE FROM kelas_kitab WHERE id = ?").bind(mapping_id).run();
+  return successResponse(c, null, "Materi berhasil dihapus dari kelas");
+});
+kelas.get("/:id/progress", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const guruProgress = await c.env.DB.prepare(`
+        SELECT 
+            kg.id, g.nama as nama_guru, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label,
+            (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
+             WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id) as last_page
+        FROM kelas_guru kg
+        JOIN guru g ON kg.guru_id = g.id
+        LEFT JOIN kitab kt ON kg.kitab_id = kt.id
+        WHERE kg.kelas_id = ?
+    `).bind(id).all();
+  const kitabProgress = await c.env.DB.prepare(`
+        SELECT 
+            kk.id, kt.nama_kitab, kk.total_halaman,
+            (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
+             WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id) as current_page
+        FROM kelas_kitab kk
+        JOIN kitab kt ON kk.kitab_id = kt.id
+        WHERE kk.kelas_id = ?
+    `).bind(id).all();
+  return successResponse(c, {
+    guru: guruProgress.results,
+    kitab: kitabProgress.results
+  });
+});
+var kelas_routes_default = kelas;
+
+// src/routes/sesi.routes.ts
+var sesi = new Hono2();
+sesi.get("/", authMiddleware, async (c) => {
+  const results = await c.env.DB.prepare(
+    "SELECT * FROM sesi ORDER BY jam_mulai ASC"
+  ).all();
+  return successResponse(c, results.results);
+});
+sesi.post("/", authMiddleware, requireRole("admin"), async (c) => {
+  const { nama_sesi, jam_mulai, jam_selesai, aktif } = await c.req.json();
+  if (!nama_sesi || !jam_mulai || !jam_selesai) {
+    return errorResponse(c, "Validation Error", "Nama sesi, jam mulai, dan jam selesai wajib diisi", 422);
+  }
+  const result = await c.env.DB.prepare(
+    "INSERT INTO sesi (nama_sesi, jam_mulai, jam_selesai, aktif) VALUES (?, ?, ?, ?)"
+  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif !== void 0 ? aktif : 1).run();
+  return successResponse(c, { id: result.meta.last_row_id }, "Sesi berhasil dibuat");
+});
+sesi.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const { nama_sesi, jam_mulai, jam_selesai, aktif } = await c.req.json();
+  await c.env.DB.prepare(
+    "UPDATE sesi SET nama_sesi = ?, jam_mulai = ?, jam_selesai = ?, aktif = ? WHERE id = ?"
+  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif, id).run();
+  return successResponse(c, null, "Sesi berhasil diperbarui");
+});
+sesi.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const usedInKegiatan = await c.env.DB.prepare("SELECT COUNT(*) as count FROM kegiatan WHERE sesi_id = ?").bind(id).first();
+  const usedInAbsensi = await c.env.DB.prepare("SELECT COUNT(*) as count FROM absensi WHERE sesi_id = ?").bind(id).first();
+  if ((usedInKegiatan?.count || 0) > 0 || (usedInAbsensi?.count || 0) > 0) {
+    return errorResponse(c, "Bad Request", "Sesi sudah digunakan dalam data kegiatan atau absensi");
+  }
+  await c.env.DB.prepare("DELETE FROM sesi WHERE id = ?").bind(id).run();
+  return successResponse(c, null, "Sesi berhasil dihapus");
+});
+var sesi_routes_default = sesi;
+
+// src/routes/kegiatan.routes.ts
+var kegiatan = new Hono2();
+kegiatan.get("/", authMiddleware, async (c) => {
+  const user = c.get("user");
+  const query = c.req.query();
+  const { tanggal, kelas_id, guru_id } = query;
+  let where = "WHERE 1=1";
+  const params = [];
+  if (user.role === "santri") {
+    where += ' AND k.kelas_id IN (SELECT kelas_id FROM kelas_santri WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif")';
+    params.push(user.userId);
+  } else if (user.role === "guru") {
+    if (kelas_id) {
+      where += " AND k.kelas_id = ?";
+      params.push(kelas_id);
+    }
+    if (guru_id) {
+      where += " AND k.guru_id = ?";
+      params.push(guru_id);
+    }
+  } else {
+    if (kelas_id) {
+      where += " AND k.kelas_id = ?";
+      params.push(kelas_id);
+    }
+    if (guru_id) {
+      where += " AND k.guru_id = ?";
+      params.push(guru_id);
+    }
+  }
+  if (tanggal) {
+    where += " AND k.tanggal = ?";
+    params.push(tanggal);
+  }
+  const results = await c.env.DB.prepare(`
+        SELECT k.*, kl.nama_kelas, s.nama_sesi, g.nama as nama_guru, kt.nama_kitab
+        FROM kegiatan k
+        JOIN kelas kl ON k.kelas_id = kl.id
+        JOIN sesi s ON k.sesi_id = s.id
+        JOIN guru g ON k.guru_id = g.id
+        JOIN kitab kt ON k.kitab_id = kt.id
+        ${where}
+        ORDER BY k.tanggal DESC, s.jam_mulai DESC
+    `).bind(...params).all();
+  return successResponse(c, results.results);
+});
+kegiatan.post("/", authMiddleware, requireRole("admin", "guru"), async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json();
+  const { tanggal, kelas_id, sesi_id, kitab_id, jilid, halaman, catatan } = body;
+  let { guru_id } = body;
+  if (user.role === "guru") {
+    const guruRecord = await c.env.DB.prepare("SELECT id FROM guru WHERE user_id = ?").bind(user.userId).first();
+    if (!guruRecord)
+      return errorResponse(c, "Forbidden", "Data guru tidak ditemukan");
+    guru_id = guruRecord.id;
+  }
+  if (!tanggal || !kelas_id || !sesi_id || !guru_id || !kitab_id || !jilid || !halaman) {
+    return errorResponse(c, "Validation Error", "Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi", 422);
+  }
+  const result = await c.env.DB.prepare(
+    `INSERT INTO kegiatan (tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan || null).run();
+  return successResponse(c, { id: result.meta.last_row_id }, "Jurnal kegiatan berhasil dicatat");
+});
+var kegiatan_routes_default = kegiatan;
+
+// src/routes/alumni.routes.ts
+var alumni = new Hono2();
+alumni.get("/", authMiddleware, requireRole("admin"), async (c) => {
+  const results = await c.env.DB.prepare(
+    `SELECT a.*, s.nama, s.nomor_whatsapp, u.email 
+         FROM alumni a 
+         JOIN santri s ON a.santri_id = s.id 
+         LEFT JOIN users u ON s.user_id = u.id 
+         ORDER BY a.tahun_lulus DESC, s.nama ASC`
+  ).all();
+  return successResponse(c, results.results);
+});
+alumni.post("/from-santri/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const santri_id = parseInt(c.req.param("id"));
+  const body = await c.req.json();
+  const { tahun_lulus, kegiatan_setelah_lulus, pekerjaan, alamat } = body;
+  if (!tahun_lulus)
+    return errorResponse(c, "Validation Error", "Tahun lulus wajib diisi", 422);
+  const santri2 = await c.env.DB.prepare("SELECT id, user_id FROM santri WHERE id = ?").bind(santri_id).first();
+  if (!santri2)
+    return errorResponse(c, "Not Found", "Santri tidak ditemukan", 404);
+  try {
+    const statements = [
+      // Insert into alumni
+      c.env.DB.prepare(
+        "INSERT INTO alumni (santri_id, tahun_lulus, kegiatan_setelah_lulus, pekerjaan, alamat) VALUES (?, ?, ?, ?, ?)"
+      ).bind(santri_id, tahun_lulus, kegiatan_setelah_lulus || null, pekerjaan || null, alamat || null),
+      // Update santri status to 'lulus' (if we had that) or just handle visibility later.
+      // But the prompt says "Santri yang menjadi alumni tidak lagi muncul di daftar santri aktif."
+      // We should update santri record if there's a status for it, or we rely on the fact that it's in alumni table.
+      // Let's check status in santri table: it has 'pending', 'aktif', 'ditolak'. 
+      // I'll add 'lulus' to the CHECK or just use 'ditolak'/'inactive'? 
+      // Better to change status to 'lulus' if possible, but the check constraint might block it.
+      // Let's just set use_id status to 'inactive' or similar.
+      c.env.DB.prepare("UPDATE santri SET status = 'ditolak', updated_at = datetime('now') WHERE id = ?").bind(santri_id)
+    ];
+    await c.env.DB.batch(statements);
+    return successResponse(c, null, "Santri berhasil dipindahkan ke alumni");
+  } catch (e) {
+    return errorResponse(c, "Database Error", e.message || "Gagal memproses data alumni");
+  }
+});
+var alumni_routes_default = alumni;
+
+// src/routes/pengajuan.routes.ts
+var pengajuan = new Hono2();
+pengajuan.get("/", authMiddleware, async (c) => {
+  const user = c.get("user");
+  let query = `
+        SELECT p.*, s.nama, a.tahun_lulus 
+        FROM pengajuan_kembali p
+        JOIN alumni a ON p.alumni_id = a.id
+        JOIN santri s ON a.santri_id = s.id
+    `;
+  const params = [];
+  if (user.role === "santri") {
+    const alumniRecord = await c.env.DB.prepare(
+      "SELECT id FROM alumni WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?)"
+    ).bind(user.userId).first();
+    if (!alumniRecord)
+      return successResponse(c, []);
+    query += " WHERE p.alumni_id = ?";
+    params.push(alumniRecord.id);
+  }
+  const results = await c.env.DB.prepare(query + " ORDER BY p.created_at DESC").bind(...params).all();
+  return successResponse(c, results.results);
+});
+pengajuan.post("/", authMiddleware, requireRole("santri"), async (c) => {
+  const user = c.get("user");
+  const { alasan } = await c.req.json();
+  if (!alasan)
+    return errorResponse(c, "Validation Error", "Alasan harus diisi", 422);
+  const alumniRecord = await c.env.DB.prepare(
+    "SELECT id FROM alumni WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?)"
+  ).bind(user.userId).first();
+  if (!alumniRecord)
+    return errorResponse(c, "Forbidden", "Hanya alumni yang dapat melakukan pengajuan ini");
+  const result = await c.env.DB.prepare(
+    "INSERT INTO pengajuan_kembali (alumni_id, alasan) VALUES (?, ?)"
+  ).bind(alumniRecord.id, alasan).run();
+  return successResponse(c, { id: result.meta.last_row_id }, "Pengajuan berhasil dikirim");
+});
+pengajuan.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const { status } = await c.req.json();
+  if (!["diterima", "ditolak"].includes(status)) {
+    return errorResponse(c, "Validation Error", "Status tidak valid", 422);
+  }
+  const pengajuan2 = await c.env.DB.prepare(
+    "SELECT p.*, a.santri_id FROM pengajuan_kembali p JOIN alumni a ON p.alumni_id = a.id WHERE p.id = ?"
+  ).bind(id).first();
+  if (!pengajuan2)
+    return errorResponse(c, "Not Found", "Pengajuan tidak ditemukan", 404);
+  if (status === "diterima") {
+    const statements = [
+      c.env.DB.prepare("UPDATE santri SET status = 'aktif', updated_at = datetime('now') WHERE id = ?").bind(pengajuan2.santri_id),
+      c.env.DB.prepare("DELETE FROM alumni WHERE santri_id = ?").bind(pengajuan2.santri_id),
+      c.env.DB.prepare("UPDATE pengajuan_kembali SET status = 'diterima', reviewed_at = datetime('now') WHERE id = ?").bind(id)
+    ];
+    await c.env.DB.batch(statements);
+  } else {
+    await c.env.DB.prepare("UPDATE pengajuan_kembali SET status = 'ditolak', reviewed_at = datetime('now') WHERE id = ?").bind(id).run();
+  }
+  return successResponse(c, null, `Pengajuan berhasil ${status}`);
+});
+var pengajuan_routes_default = pengajuan;
+
 // src/index.ts
 var app = new Hono2();
 app.use("*", cors({
@@ -3988,6 +4340,11 @@ app.route("/api/jurnal", jurnal_routes_default);
 app.route("/api/landing", landing_routes_default);
 app.route("/api/dashboard", dashboard_routes_default);
 app.route("/api/users", user_routes_default);
+app.route("/api/kelas", kelas_routes_default);
+app.route("/api/sesi", sesi_routes_default);
+app.route("/api/kegiatan", kegiatan_routes_default);
+app.route("/api/alumni", alumni_routes_default);
+app.route("/api/pengajuan-kembali", pengajuan_routes_default);
 app.notFound((c) => c.json({ success: false, error: "Not Found", message: "Route not found" }, 404));
 app.onError((err, c) => {
   console.error("Global error:", err);

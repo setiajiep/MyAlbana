@@ -18,6 +18,13 @@ import { JurnalPengajianPage } from './pages/dashboard/JurnalPengajianPage';
 import { UserManagementPage } from './pages/dashboard/UserManagementPage';
 import { LandingContentPage } from './pages/dashboard/LandingContentPage';
 
+// New Dashboard pages
+import { KelasListPage } from './pages/dashboard/kelas/KelasListPage';
+import { KelasDetailPage } from './pages/dashboard/kelas/KelasDetailPage';
+import { SesiPage } from './pages/dashboard/sesi/SesiPage';
+import { AlumniPage } from './pages/dashboard/alumni/AlumniPage';
+import { PengajuanPage } from './pages/dashboard/pengajuan/PengajuanPage';
+
 function NotFound() {
     return (
         <div style={{
@@ -54,6 +61,13 @@ export function AppRouter() {
                         <Route path="jurnal" element={<JurnalPengajianPage />} />
                         <Route path="users" element={<UserManagementPage />} />
                         <Route path="landing" element={<LandingContentPage />} />
+
+                        {/* New Modules */}
+                        <Route path="kelas" element={<KelasListPage />} />
+                        <Route path="kelas/:id" element={<KelasDetailPage />} />
+                        <Route path="sesi" element={<SesiPage />} />
+                        <Route path="alumni" element={<AlumniPage />} />
+                        <Route path="pengajuan" element={<PengajuanPage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

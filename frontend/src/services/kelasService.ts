@@ -1,0 +1,60 @@
+import apiClient from './api';
+
+export const kelasService = {
+    async getAll() {
+        const res = await apiClient.get('/api/kelas');
+        return res.data;
+    },
+    async getById(id: number) {
+        const res = await apiClient.get(`/api/kelas/${id}`);
+        return res.data;
+    },
+    async create(data: { nama_kelas: string; gedung?: string; keterangan?: string }) {
+        const res = await apiClient.post('/api/kelas', data);
+        return res.data;
+    },
+    async update(id: number, data: { nama_kelas: string; gedung?: string; keterangan?: string }) {
+        const res = await apiClient.put(`/api/kelas/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}`);
+        return res.data;
+    },
+    async getSantri(id: number) {
+        const res = await apiClient.get(`/api/kelas/${id}/santri`);
+        return res.data;
+    },
+    async addSantri(id: number, santri_ids: number[]) {
+        const res = await apiClient.post(`/api/kelas/${id}/santri`, { santri_ids });
+        return res.data;
+    },
+    async getGuru(id: number) {
+        const res = await apiClient.get(`/api/kelas/${id}/guru`);
+        return res.data;
+    },
+    async addGuru(id: number, data: { guru_id: number; kitab_id?: number; start_page?: number; end_page?: number; target_label?: string }) {
+        const res = await apiClient.post(`/api/kelas/${id}/guru`, data);
+        return res.data;
+    },
+    async deleteGuru(id: number, mapping_id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/guru/${mapping_id}`);
+        return res.data;
+    },
+    async getKitab(id: number) {
+        const res = await apiClient.get(`/api/kelas/${id}/kitab`);
+        return res.data;
+    },
+    async addKitab(id: number, data: { kitab_id: number; total_halaman?: number; keterangan?: string }) {
+        const res = await apiClient.post(`/api/kelas/${id}/kitab`, data);
+        return res.data;
+    },
+    async deleteKitab(id: number, mapping_id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/kitab/${mapping_id}`);
+        return res.data;
+    },
+    async getProgress(id: number) {
+        const res = await apiClient.get(`/api/kelas/${id}/progress`);
+        return res.data;
+    }
+};

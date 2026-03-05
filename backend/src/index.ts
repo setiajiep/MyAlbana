@@ -12,6 +12,11 @@ import jurnalRoutes from './routes/jurnal.routes';
 import landingRoutes from './routes/landing.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import userRoutes from './routes/user.routes';
+import kelasRoutes from './routes/kelas.routes';
+import sesiRoutes from './routes/sesi.routes';
+import kegiatanRoutes from './routes/kegiatan.routes';
+import alumniRoutes from './routes/alumni.routes';
+import pengajuanRoutes from './routes/pengajuan.routes';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -40,6 +45,11 @@ app.route('/api/jurnal', jurnalRoutes);
 app.route('/api/landing', landingRoutes);
 app.route('/api/dashboard', dashboardRoutes);
 app.route('/api/users', userRoutes);
+app.route('/api/kelas', kelasRoutes);
+app.route('/api/sesi', sesiRoutes);
+app.route('/api/kegiatan', kegiatanRoutes);
+app.route('/api/alumni', alumniRoutes);
+app.route('/api/pengajuan-kembali', pengajuanRoutes);
 
 // 404 handler
 app.notFound((c) => c.json({ success: false, error: 'Not Found', message: 'Route not found' }, 404));
