@@ -13,6 +13,8 @@ import type { LandingContent } from '../../types/models';
 export function LandingPage() {
     const [contents, setContents] = useState<LandingContent[]>([]);
 
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
     useEffect(() => {
         landingService.getAll().then(setContents).catch(() => { });
     }, []);
@@ -50,6 +52,8 @@ export function LandingPage() {
                             <div style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, letterSpacing: '0.5px' }}>IBSMS SYSTEM</div>
                         </div>
                     </div>
+
+                    {/* Desktop Links */}
                     <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
                         <a href="#hero" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontSize: 15, fontWeight: 600 }}>Beranda</a>
                         <a href="#tentang" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 15, fontWeight: 500 }}>Profil</a>
@@ -58,15 +62,40 @@ export function LandingPage() {
                         <Link to="/login" className="btn btn-ghost" style={{ fontWeight: 600 }}>Masuk</Link>
                         <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 10, padding: '10px 24px' }}>Daftar Santri</Link>
                     </div>
+
+                    {/* Mobile Menu Toggle */}
+                    <button className="mobile-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', display: 'none' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                            <div style={{ width: 24, height: 2, background: 'currentColor', transition: '0.3s', transform: isMenuOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }}></div>
+                            <div style={{ width: 24, height: 2, background: 'currentColor', opacity: isMenuOpen ? 0 : 1, transition: '0.3s' }}></div>
+                            <div style={{ width: 24, height: 2, background: 'currentColor', transition: '0.3s', transform: isMenuOpen ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }}></div>
+                        </div>
+                    </button>
+                </div>
+
+                {/* Mobile Menu Backdrop & Panel */}
+                <div style={{
+                    position: 'fixed', top: 80, left: 0, right: 0, bottom: 0,
+                    background: 'white', zIndex: 999, padding: '40px 24px',
+                    display: isMenuOpen ? 'flex' : 'none', flexDirection: 'column', gap: 24,
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.1)', overflowY: 'auto'
+                }}>
+                    <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>Beranda</a>
+                    <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Profil</a>
+                    <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Fitur</a>
+                    <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Berita</a>
+                    <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '12px 0' }} />
+                    <Link to="/login" className="btn btn-ghost btn-lg" style={{ width: '100%', fontSize: 20 }}>Masuk Portal</Link>
+                    <Link to="/daftar" className="btn btn-primary btn-lg" style={{ width: '100%', fontSize: 20 }}>Daftar Santri Baru</Link>
                 </div>
             </nav>
 
             {/* Section 1: Hero */}
             <section id="hero" style={{
-                paddingTop: 180, paddingBottom: 120,
+                paddingTop: 160, paddingBottom: 80,
                 background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
-                position: 'relative'
-            }}>
+                position: 'relative', overflow: 'hidden'
+            }} className="hero-section">
                 <div className="container" style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', position: 'relative', zIndex: 2 }}>
                     <div style={{
                         display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px',
@@ -75,15 +104,15 @@ export function LandingPage() {
                     }}>
                         Islamic Boarding School Management System
                     </div>
-                    <h1 style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.1, marginBottom: 24, color: '#1e293b' }}>
+                    <h1 className="hero-title" style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.1, marginBottom: 24, color: '#1e293b' }}>
                         Pondok Pesantren <br />
                         <span style={{ color: 'var(--primary)' }}>Burhan Albana</span>
                     </h1>
-                    <p style={{ fontSize: 20, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 48, maxWidth: 700, margin: '0 auto 48px' }}>
+                    <p className="hero-desc" style={{ fontSize: 20, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 48, maxWidth: 700, margin: '0 auto 48px' }}>
                         Satu platform digital terpadu untuk efisiensi manajemen, transparansi akademik,
                         dan kemajuan pendidikan santri di era modern.
                     </p>
-                    <div style={{ display: 'flex', gap: 16, justifyContent: 'center' }}>
+                    <div className="hero-btns" style={{ display: 'flex', gap: 16, justifyContent: 'center' }}>
                         <Link to="/login" className="btn btn-primary btn-lg" style={{ height: 58, padding: '0 36px', borderRadius: 12, fontSize: 16 }}>
                             Masuk Portal <ArrowRight size={20} style={{ marginLeft: 10 }} />
                         </Link>
@@ -95,9 +124,9 @@ export function LandingPage() {
             </section>
 
             {/* Section 2: Tentang Pesantren */}
-            <section id="tentang" style={{ padding: '120px 0', background: 'white' }}>
+            <section id="tentang" style={{ padding: '100px 0', background: 'white' }} className="section-padding">
                 <div className="container">
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
                         <div>
                             <div style={{
                                 width: 60, height: 4, background: 'var(--primary)', marginBottom: 24
@@ -114,12 +143,12 @@ export function LandingPage() {
                                 </p>
                             </div>
                         </div>
-                        <div style={{ position: 'relative' }}>
+                        <div style={{ position: 'relative' }} className="image-wrapper">
                             <div style={{
                                 background: '#f1f5f9', borderRadius: 32, height: 450,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 padding: 60, boxShadow: 'var(--shadow-medium)'
-                            }}>
+                            }} className="image-container-inner">
                                 <img src="/LOGO.png" alt="Pesantren Illustration" style={{ width: '100%', maxWidth: 280, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.1))' }} />
                             </div>
                         </div>
@@ -128,7 +157,7 @@ export function LandingPage() {
             </section>
 
             {/* Section 3: Fitur Sistem */}
-            <section id="fitur" style={{ padding: '120px 0', background: '#f8fafc' }}>
+            <section id="fitur" style={{ padding: '100px 0', background: '#f8fafc' }} className="section-padding">
                 <div className="container">
                     <div style={{ textAlign: 'center', marginBottom: 64 }}>
                         <h2 style={{ fontSize: 32, fontWeight: 800, marginBottom: 16 }}>Fitur Utama MyAlbana</h2>
@@ -140,7 +169,7 @@ export function LandingPage() {
                                 background: 'white', padding: 32, borderRadius: 20,
                                 border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-soft)',
                                 transition: 'var(--transition)'
-                            }}>
+                            }} className="feature-card">
                                 <div style={{
                                     width: 56, height: 56, borderRadius: 14, background: 'var(--primary-glow)',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -157,13 +186,13 @@ export function LandingPage() {
             </section>
 
             {/* Section 4: Visi Misi */}
-            <section style={{ padding: '120px 0', background: 'var(--primary)', color: 'white' }}>
+            <section style={{ padding: '100px 0', background: 'var(--primary)', color: 'white' }} className="section-padding">
                 <div className="container">
-                    <div style={{ textAlign: 'center', marginBottom: 80 }}>
+                    <div style={{ textAlign: 'center', marginBottom: 64 }}>
                         <h2 style={{ fontSize: 40, fontWeight: 900, color: 'white' }}>Visi & Misi Kami</h2>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 60 }}>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }}>
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 60 }}>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }} className="vision-card">
                             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
                                 <Globe size={40} />
                                 <h3 style={{ fontSize: 28, fontWeight: 800, color: 'white' }}>Visi</h3>
@@ -172,7 +201,7 @@ export function LandingPage() {
                                 {visiMisi?.title || "Menjadi lembaga pendidikan Islam unggulan yang melahirkan generasi hafidz, alim, dan berakhlak mulia melalui perpaduan tradisi dan teknologi."}
                             </p>
                         </div>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }} className="vision-card">
                             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
                                 <Shield size={40} />
                                 <h3 style={{ fontSize: 28, fontWeight: 800, color: 'white' }}>Misi</h3>
@@ -201,12 +230,12 @@ export function LandingPage() {
             </section>
 
             {/* Section 5: Pendaftaran Santri */}
-            <section id="pendaftaran" style={{ padding: '120px 0', background: 'white' }}>
+            <section id="pendaftaran" style={{ padding: '100px 0', background: 'white' }} className="section-padding">
                 <div className="container">
                     <div style={{
                         background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
                         padding: 80, borderRadius: 32, color: 'white', textAlign: 'center'
-                    }}>
+                    }} className="promo-banner">
                         <h2 style={{ fontSize: 40, fontWeight: 900, marginBottom: 24, color: 'white' }}>Penerimaan Santri Baru</h2>
                         <p style={{ fontSize: 18, color: 'rgba(255,255,255,0.7)', marginBottom: 48, maxWidth: 640, margin: '0 auto 48px' }}>
                             {infoPendaftaran?.content || 'Pendaftaran kini dapat dilakukan secara online. Bergabunglah menjadi bagian dari keluarga besar Pondok Pesantren Burhan Albana.'}
@@ -219,9 +248,9 @@ export function LandingPage() {
             </section>
 
             {/* Section 6: Berita */}
-            <section id="berita" style={{ padding: '120px 0', background: '#f8fafc' }}>
+            <section id="berita" style={{ padding: '100px 0', background: '#f8fafc' }} className="section-padding">
                 <div className="container">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 48 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 48 }} className="news-header">
                         <div>
                             <h2 style={{ fontSize: 32, fontWeight: 800, marginBottom: 12 }}>Warta Pesantren</h2>
                             <p style={{ color: 'var(--text-secondary)' }}>Berita dan pengumuman terbaru dari kami.</p>
@@ -259,9 +288,9 @@ export function LandingPage() {
             </section>
 
             {/* Footer */}
-            <footer style={{ background: '#0f172a', color: 'rgba(255,255,255,0.6)', padding: '100px 0 40px' }}>
+            <footer style={{ background: '#0f172a', color: 'rgba(255,255,255,0.6)', padding: '80px 0 40px' }} className="footer-padding">
                 <div className="container">
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr', gap: 60, marginBottom: 80 }}>
+                    <div className="footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr', gap: 60, marginBottom: 80 }}>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 24 }}>
                                 <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: 44, height: 44, objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
@@ -319,8 +348,38 @@ export function LandingPage() {
             <style>{`
                 .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
                 .nav-links { display: flex; }
+                .mobile-toggle { display: none !important; }
+                
                 @media (max-width: 1024px) {
                     .nav-links { display: none; }
+                    .mobile-toggle { display: block !important; }
+                    .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+                    .hero-title { fontSize: 48px !important; }
+                    .footer-grid { grid-template-columns: 1fr 1fr !important; }
+                }
+
+                @media (max-width: 768px) {
+                    .hero-section { paddingTop: 120px !important; paddingBottom: 60px !important; }
+                    .hero-title { fontSize: 36px !important; }
+                    .hero-desc { fontSize: 16px !important; marginBottom: 32px !important; }
+                    .hero-btns { flexDirection: column; gap: 12px !important; }
+                    .hero-btns .btn { width: 100%; height: 50px !important; }
+                    
+                    .section-padding { padding: 60px 0 !important; }
+                    .footer-padding { padding: 60px 0 30px !important; }
+                    .footer-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+                    
+                    .promo-banner { padding: 40px 24px !important; borderRadius: 20px !important; }
+                    .promo-banner h2 { fontSize: 28px !important; }
+                    .promo-banner p { fontSize: 14px !important; }
+                    
+                    .feature-card { padding: 24px !important; }
+                    .vision-card { padding: 32px 24px !important; }
+                    
+                    .image-container-inner { height: 300px !important; padding: 40px !important; }
+                    
+                    .news-header { flexDirection: column; alignItems: flex-start !important; gap: 20px; }
+                    .news-header .btn { alignSelf: flex-start; }
                 }
             `}</style>
         </div>
