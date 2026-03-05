@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, User, LogOut, Menu, Key, Mail, Shield, CheckCircle2 } from 'lucide-react';
+import { Bell, User, LogOut, Menu, Key, Shield, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SearchInput } from '../ui/SearchInput';
 import { Avatar } from '../ui/Avatar';
@@ -161,28 +161,67 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
             <Modal
                 isOpen={profileOpen}
                 onClose={() => setProfileOpen(false)}
-                title="Profil Pengguna"
-                size="sm"
+                title="Detail Profil Pengguna"
+                size="full"
             >
-                <div style={{ textAlign: 'center', padding: '10px 0 24px' }}>
-                    <Avatar name={user?.name || ''} size={80} style={{ margin: '0 auto 16px', fontSize: '28px' }} />
-                    <h3 style={{ fontSize: '20px', fontWeight: 800 }}>{user?.name}</h3>
-                    <p style={{ color: 'var(--text-secondary)', textTransform: 'capitalize', fontWeight: 600, marginTop: '4px' }}>{user?.role}</p>
-                </div>
-                <div style={{ background: '#f8fafc', borderRadius: '14px', padding: '20px', border: '1px solid var(--border-light)' }}>
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Email Address</label>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-                            <Mail size={16} style={{ color: 'var(--primary)' }} />
-                            <span style={{ fontWeight: 500 }}>{user?.email}</span>
+                <div style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 0' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '40px' }}>
+                        <Avatar name={user?.name || ''} size={120} style={{ fontSize: '40px', marginBottom: '24px', border: '4px solid white', boxShadow: '0 0 0 4px var(--primary-glow)' }} />
+                        <h2 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)' }}>{user?.name}</h2>
+                        <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                            <div style={{ background: 'var(--primary-glow)', color: 'var(--primary)', padding: '6px 16px', borderRadius: '99px', fontSize: '14px', fontWeight: 700, textTransform: 'capitalize' }}>
+                                {user?.role} Access
+                            </div>
                         </div>
                     </div>
-                    <div>
-                        <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Account Status</label>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-                            <div style={{ width: 8, height: 8, background: '#16a34a', borderRadius: '50%' }}></div>
-                            <span style={{ fontWeight: 600, color: '#16a34a' }}>Active</span>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+                        <div className="card" style={{ padding: '24px' }}>
+                            <h4 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <User size={18} className="text-primary" /> Informasi Akun
+                            </h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                <div>
+                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nama Lengkap</label>
+                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>{user?.name}</p>
+                                </div>
+                                <div style={{ height: '1px', background: 'var(--border-light)' }}></div>
+                                <div>
+                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Alamat Email</label>
+                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>{user?.email}</p>
+                                </div>
+                            </div>
                         </div>
+
+                        <div className="card" style={{ padding: '24px' }}>
+                            <h4 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <Shield size={18} className="text-primary" /> Keamanan & Status
+                            </h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                <div>
+                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Status Akun</label>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                                        <div style={{ width: 8, height: 8, background: '#16a34a', borderRadius: '50%' }}></div>
+                                        <span style={{ fontWeight: 600, color: '#16a34a' }}>Aktif</span>
+                                    </div>
+                                </div>
+                                <div style={{ height: '1px', background: 'var(--border-light)' }}></div>
+                                <div>
+                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Login Terakhir</label>
+                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>Hari ini, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style={{ marginTop: '40px', textAlign: 'center' }}>
+                        <button
+                            className="btn btn-primary btn-lg"
+                            style={{ padding: '0 40px' }}
+                            onClick={() => setProfileOpen(false)}
+                        >
+                            Kembali ke Dashboard
+                        </button>
                     </div>
                 </div>
             </Modal>
