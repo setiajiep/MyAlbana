@@ -5,7 +5,7 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Pagination } from '../../components/ui/Pagination';
-import { Plus, Edit, Trash2, BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Edit, Trash2, BookOpen, ChevronDown, ChevronRight, Search, Layers, Network } from 'lucide-react';
 import type { Kitab } from '../../types/models';
 
 const emptyForm = { nama_kitab: '', jumlah_jilid: 1, jilid: [] as { nomor_jilid: number; halaman_awal: number; halaman_akhir: number }[] };
@@ -100,85 +100,126 @@ export function KitabPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header">
-                <h1 className="page-title"><BookOpen size={24} />Manajemen Kitab</h1>
-                <button className="btn btn-primary btn-md" onClick={openCreate}><Plus size={16} />Tambah Kitab</button>
+            <div className="page-header" style={{ marginBottom: 32 }}>
+                <div>
+                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
+                            <BookOpen size={20} />
+                        </div>
+                        Manajemen Kitab
+                    </h1>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        Kelola data kitab kuning, struktur jilid, dan referensi halaman.
+                    </p>
+                </div>
+                <button className="btn btn-primary" onClick={openCreate} style={{ boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)' }}>
+                    <Plus size={16} /> Tambah Kitab Baru
+                </button>
             </div>
 
-            <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-                <input
-                    className="form-input"
-                    placeholder="Cari nama kitab..."
-                    value={search}
-                    onChange={e => { setSearch(e.target.value); setPage(1); }}
-                    style={{ maxWidth: 360 }}
-                />
+            <div className="card" style={{ padding: '16px 20px', marginBottom: 24, display: 'flex' }}>
+                <div style={{ position: 'relative', flex: 1, maxWidth: 400 }}>
+                    <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                        className="form-input"
+                        placeholder="Cari referensi atau nama kitab..."
+                        value={search}
+                        onChange={e => { setSearch(e.target.value); setPage(1); }}
+                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: '#f8fafc', width: '100%' }}
+                    />
+                </div>
             </div>
 
-            <div className="card">
+            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
                     <table className="data-table">
                         <thead>
-                            <tr>
-                                <th style={{ width: 40 }}></th>
+                            <tr style={{ background: '#f8fafc' }}>
+                                <th style={{ width: 40, textAlign: 'center' }}></th>
                                 <th>Nama Kitab</th>
-                                <th>Jumlah Jilid</th>
-                                <th>Aksi</th>
+                                <th>Struktur Jilid</th>
+                                <th style={{ textAlign: 'right', paddingRight: 24 }}>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i}>
+                                    <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
                                         {Array.from({ length: 4 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                         ))}
                                     </tr>
                                 ))
                             ) : list.length === 0 ? (
-                                <tr><td colSpan={4}><EmptyState message="Tidak ada kitab" /></td></tr>
+                                <tr>
+                                    <td colSpan={4} style={{ padding: '60px 0' }}>
+                                        <EmptyState message="Tidak ada kitab yang ditemukan dalam referensi." />
+                                    </td>
+                                </tr>
                             ) : list.map(k => (
                                 <React.Fragment key={k.id}>
-                                    <tr>
-                                        <td>
+                                    <tr style={{ transition: 'background 0.15s ease' }}>
+                                        <td style={{ textAlign: 'center' }}>
                                             <button
                                                 onClick={() => toggleExpand(k.id)}
-                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center' }}
+                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, transition: 'background 0.2s', ...(expanded.includes(k.id) ? { background: '#f1f5f9', color: 'var(--text-primary)' } : {}) }}
+                                                onMouseOver={(e) => (e.currentTarget.style.background = '#f1f5f9', e.currentTarget.style.color = 'var(--text-primary)')}
+                                                onMouseOut={(e) => (!expanded.includes(k.id) && (e.currentTarget.style.background = 'none', e.currentTarget.style.color = 'var(--text-muted)'))}
                                             >
-                                                {expanded.includes(k.id) ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                {expanded.includes(k.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                                             </button>
                                         </td>
                                         <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                                 <div style={{
-                                                    width: 32, height: 32, borderRadius: 6,
-                                                    background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                }}>📗</div>
-                                                <span style={{ fontWeight: 600 }}>{k.nama_kitab}</span>
+                                                    width: 40, height: 40, borderRadius: 12,
+                                                    background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
+                                                    color: '#b45309', fontWeight: 700, fontSize: 16,
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                                    border: '1px solid #fde68a'
+                                                }}>
+                                                    📚
+                                                </div>
+                                                <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>{k.nama_kitab}</span>
                                             </div>
                                         </td>
-                                        <td>{k.jumlah_jilid} Jilid</td>
                                         <td>
-                                            <div style={{ display: 'flex', gap: 6 }}>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(k)}><Edit size={14} /></button>
-                                                <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(k)}><Trash2 size={14} /></button>
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#f8fafc', color: '#475569', borderRadius: 6, fontSize: 13, fontWeight: 600, border: '1px solid #e2e8f0' }}>
+                                                <Layers size={13} style={{ color: '#94a3b8' }} /> {k.jumlah_jilid} Jilid
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(k)} title="Edit Kitab" style={{ width: 32, height: 32, padding: 0 }}>
+                                                    <Edit size={14} />
+                                                </button>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => setDeleteTarget(k)} title="Hapus Kitab" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
+                                                    <Trash2 size={14} />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
                                     {expanded.includes(k.id) && k.jilid && k.jilid.length > 0 && (
                                         <tr>
-                                            <td colSpan={4} style={{ background: '#F8FAFC', padding: '0 16px 16px 48px' }}>
-                                                <div style={{ paddingTop: 12 }}>
-                                                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Detail Jilid</div>
-                                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 }}>
+                                            <td colSpan={4} style={{ background: '#F8FAFC', padding: '0 24px 24px 64px', borderBottom: '1px solid var(--border)' }}>
+                                                <div style={{ paddingTop: 16 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                        <Network size={14} /> Detail Struktur Jilid
+                                                    </div>
+                                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
                                                         {k.jilid.map(j => (
                                                             <div key={j.id} style={{
-                                                                padding: '10px 12px', background: 'white', borderRadius: 8,
-                                                                border: '1px solid var(--border)', fontSize: 13,
+                                                                padding: '14px 16px', background: 'white', borderRadius: 10,
+                                                                border: '1px solid var(--border)', fontSize: 13, boxShadow: 'var(--shadow-sm)',
+                                                                display: 'flex', flexDirection: 'column', gap: 6
                                                             }}>
-                                                                <div style={{ fontWeight: 600 }}>Jilid {j.nomor_jilid}</div>
-                                                                <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>Hal. {j.halaman_awal}–{j.halaman_akhir}</div>
-                                                                <div style={{ color: 'var(--primary)', fontSize: 12, fontWeight: 600 }}>{j.halaman_akhir - j.halaman_awal + 1} halaman</div>
+                                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 14 }}>Jilid {j.nomor_jilid}</div>
+                                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                    <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>Hal. {j.halaman_awal} – {j.halaman_akhir}</div>
+                                                                    <div style={{ color: 'var(--primary)', background: 'var(--primary-glow)', padding: '2px 8px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>
+                                                                        {j.halaman_akhir - j.halaman_awal + 1} Halaman
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -191,51 +232,58 @@ export function KitabPage() {
                         </tbody>
                     </table>
                 </div>
-                <div style={{ padding: '0 20px' }}>
-                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
-                </div>
+                {totalPages > 1 && (
+                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
+                        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                    </div>
+                )}
             </div>
 
             {/* Modal */}
             <Modal
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title={editTarget ? 'Edit Kitab' : 'Tambah Kitab'}
+                title={editTarget ? 'Edit Buku Kitab' : 'Tambah Kitab Referensi'}
                 size="md"
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setModalOpen(false)}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleSave as unknown as React.MouseEventHandler<HTMLButtonElement>} disabled={saving}>
-                            {saving ? <span className="spinner" /> : 'Simpan'}
+                            {saving ? <span className="spinner" /> : 'Simpan Data'}
                         </button>
                     </>
                 }
             >
                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div className="form-group">
-                        <label className="form-label form-required">Nama Kitab</label>
-                        <input className="form-input" value={form.nama_kitab} onChange={e => setForm(p => ({ ...p, nama_kitab: e.target.value }))} required />
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label form-required" style={{ fontWeight: 600 }}>Nama Kitab / Referensi</label>
+                        <input className="form-input" style={{ background: '#f8fafc' }} value={form.nama_kitab} onChange={e => setForm(p => ({ ...p, nama_kitab: e.target.value }))} required />
                     </div>
-                    <div className="form-group">
-                        <label className="form-label form-required">Jumlah Jilid</label>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label form-required" style={{ fontWeight: 600 }}>Jumlah Jilid / Bagian</label>
                         <input
-                            type="number" min={1} max={20} className="form-input"
+                            type="number" min={1} max={20} className="form-input" style={{ background: '#f8fafc' }}
                             value={form.jumlah_jilid}
                             onChange={e => updateJilidCount(parseInt(e.target.value) || 1)}
                         />
                     </div>
                     {form.jumlah_jilid > 0 && (
                         <div>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 10 }}>Detail Jilid</div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12, marginTop: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Konfigurasi Struktur Jilid</div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                 {form.jilid.map((j, i) => (
-                                    <div key={i} style={{ background: '#F8FAFC', borderRadius: 8, padding: 14 }}>
-                                        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Jilid {j.nomor_jilid}</div>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                                            <div className="form-group">
-                                                <label className="form-label" style={{ fontSize: 12 }}>Hal. Awal</label>
+                                    <div key={i} style={{ background: '#f1f5f9', borderRadius: 12, padding: 16, border: '1px solid #e2e8f0' }}>
+                                        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                                            <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>
+                                                {j.nomor_jilid}
+                                            </div>
+                                            Jilid {j.nomor_jilid}
+                                        </div>
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                                <label className="form-label" style={{ fontSize: 12, fontWeight: 600 }}>Halaman Awal</label>
                                                 <input
-                                                    type="number" className="form-input" value={j.halaman_awal}
+                                                    type="number" min={1} className="form-input" value={j.halaman_awal} style={{ border: 'none', background: 'white', boxShadow: 'var(--shadow-sm)' }}
                                                     onChange={e => {
                                                         const newJilid = [...form.jilid];
                                                         newJilid[i] = { ...newJilid[i], halaman_awal: parseInt(e.target.value) || 1 };
@@ -243,10 +291,10 @@ export function KitabPage() {
                                                     }}
                                                 />
                                             </div>
-                                            <div className="form-group">
-                                                <label className="form-label" style={{ fontSize: 12 }}>Hal. Akhir</label>
+                                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                                <label className="form-label" style={{ fontSize: 12, fontWeight: 600 }}>Halaman Akhir</label>
                                                 <input
-                                                    type="number" className="form-input" value={j.halaman_akhir}
+                                                    type="number" min={1} className="form-input" value={j.halaman_akhir} style={{ border: 'none', background: 'white', boxShadow: 'var(--shadow-sm)' }}
                                                     onChange={e => {
                                                         const newJilid = [...form.jilid];
                                                         newJilid[i] = { ...newJilid[i], halaman_akhir: parseInt(e.target.value) || 1 };
@@ -265,11 +313,11 @@ export function KitabPage() {
 
             <ConfirmDialog
                 isOpen={!!deleteTarget}
-                title="Hapus Kitab"
-                message={`Yakin ingin menghapus "${deleteTarget?.nama_kitab}"? Semua data jilid dan referensi akan ikut terhapus.`}
+                title="Hapus Data Referensi Kitab"
+                message={`Anda yakin ingin menghapus "${deleteTarget?.nama_kitab}"? Seluruh data struktur halaman jilid dan referensi ke guru/jurnal yang menggunakan kitab ini dapat terpengaruh.`}
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteTarget(null)}
-                confirmText="Hapus"
+                confirmText="Ya, Hapus"
                 loading={deleteLoading}
             />
         </div>

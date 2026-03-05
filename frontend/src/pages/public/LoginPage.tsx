@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft, LogIn } from 'lucide-react';
 
 export function LoginPage() {
     const { login } = useAuth();
@@ -31,49 +30,50 @@ export function LoginPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'radial-gradient(circle at top right, #1E293B, #0F172A)',
+            background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: 24,
-            position: 'relative',
-            overflow: 'hidden',
-            fontFamily: 'Plus Jakarta Sans'
+            fontFamily: "'Inter', sans-serif"
         }}>
-            {/* Background elements */}
-            <div className="hero-glow" style={{ top: '-10%', right: '-5%', opacity: 0.6 }} />
-            <div className="hero-glow" style={{ bottom: '-15%', left: '-10%', width: 500, height: 500, background: 'radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%)' }} />
-
             <div style={{
-                width: '100%', maxWidth: 460,
-                background: 'rgba(255, 255, 255, 0.02)',
-                backdropFilter: 'blur(20px)',
-                borderRadius: 'var(--radius-xl)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                boxShadow: 'var(--shadow-xl)',
-                overflow: 'hidden', zIndex: 10
+                width: '100%', maxWidth: 440,
+                background: 'white',
+                borderRadius: 24,
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.08)',
+                border: '1px solid var(--border-light)',
+                overflow: 'hidden',
+                position: 'relative'
             }}>
+                {/* Visual Top Bar */}
+                <div style={{ height: 6, background: 'var(--primary)' }} />
+
                 <div style={{ padding: '48px 40px' }}>
                     {/* Header */}
                     <div style={{ textAlign: 'center', marginBottom: 40 }}>
                         <div style={{
-                            width: 64, height: 64, borderRadius: 20,
-                            background: 'linear-gradient(135deg, var(--primary), var(--accent))',
+                            width: 72, height: 72, borderRadius: 16,
+                            background: 'white',
+                            padding: 12,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 32, margin: '0 auto 20px',
-                            boxShadow: '0 12px 24px rgba(14, 124, 97, 0.3)'
-                        }}>🕌</div>
-                        <h1 style={{ color: 'white', fontSize: 32, fontWeight: 800, fontFamily: 'Outfit', letterSpacing: -1, marginBottom: 8 }}>
-                            MyAlbana
+                            margin: '0 auto 20px',
+                            boxShadow: '0 8px 20px rgba(0,0,0,0.05)',
+                            border: '1px solid var(--border-light)'
+                        }}>
+                            <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                        </div>
+                        <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8, letterSpacing: '-0.5px' }}>
+                            Selamat Datang
                         </h1>
-                        <p style={{ color: '#94A3B8', fontSize: 14 }}>
-                            Akses Portal Manajemen Pesantren
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500 }}>
+                            Masuk ke Portal Manajemen MyAlbana
                         </p>
                     </div>
 
                     {error && (
                         <div style={{
-                            background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)',
-                            borderRadius: 'var(--radius-md)', padding: '12px 16px', marginBottom: 24,
-                            fontSize: 14, color: '#FCA5A5', display: 'flex', gap: 10, alignItems: 'center'
+                            background: '#fef2f2', border: '1px solid #fee2e2',
+                            borderRadius: 12, padding: '12px 16px', marginBottom: 24,
+                            fontSize: 14, color: '#991b1b', display: 'flex', gap: 10, alignItems: 'center'
                         }}>
                             <ShieldCheck size={18} />
                             {error}
@@ -81,36 +81,36 @@ export function LoginPage() {
                     )}
 
                     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                        <div className="form-group">
-                            <label className="form-label" style={{ color: '#E2E8F0' }}>Alamat Email</label>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginLeft: 4 }}>Alamat Email</label>
                             <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+                                <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                 <input
                                     type="email"
                                     className="form-input"
-                                    style={{ background: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', paddingLeft: 44 }}
+                                    style={{ paddingLeft: 44, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: '#f8fafc' }}
                                     value={email}
                                     onChange={e => setEmail(e.target.value)}
-                                    placeholder="nama@domain.com"
+                                    placeholder="nama@email.com"
                                     required
                                 />
                             </div>
                         </div>
 
-                        <div className="form-group" style={{ marginBottom: 4 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                                <label className="form-label" style={{ color: '#E2E8F0', margin: 0 }}>Kata Sandi</label>
-                                <a href="#" style={{ fontSize: 13, color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>Lupa?</a>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginLeft: 4 }}>Kata Sandi</label>
+                                <a href="#" style={{ fontSize: 12, color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>Lupa Password?</a>
                             </div>
                             <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+                                <Lock size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     className="form-input"
-                                    style={{ background: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', paddingLeft: 44, paddingRight: 44 }}
+                                    style={{ paddingLeft: 44, paddingRight: 44, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: '#f8fafc' }}
                                     value={password}
                                     onChange={e => setPassword(e.target.value)}
-                                    placeholder="••••••••"
+                                    placeholder="Masukkan kata sandi"
                                     required
                                 />
                                 <button
@@ -119,7 +119,7 @@ export function LoginPage() {
                                     style={{
                                         position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
                                         background: 'none', border: 'none', cursor: 'pointer',
-                                        color: '#64748B', display: 'flex'
+                                        color: 'var(--text-muted)', display: 'flex'
                                     }}
                                 >
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -127,27 +127,34 @@ export function LoginPage() {
                             </div>
                         </div>
 
-                        <Button
+                        <button
                             type="submit"
-                            variant="primary"
-                            size="lg"
-                            loading={loading}
-                            style={{ width: '100%', height: 52, fontSize: 16 }}
+                            disabled={loading}
+                            className="btn btn-primary"
+                            style={{
+                                width: '100%', height: 52, fontSize: 15, fontWeight: 700, borderRadius: 12,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                                marginTop: 8
+                            }}
                         >
-                            Masuk Portal
-                        </Button>
+                            {loading ? <span className="spinner" /> : (
+                                <>
+                                    <LogIn size={18} /> Masuk Sekarang
+                                </>
+                            )}
+                        </button>
                     </form>
 
-                    <div style={{ textAlign: 'center', marginTop: 32, fontSize: 14, color: '#94A3B8' }}>
-                        Belum terdaftar?{' '}
-                        <Link to="/daftar" style={{ color: 'white', fontWeight: 700, textDecoration: 'none', borderBottom: '1px solid var(--primary)' }}>
-                            Buat Akun Santri
+                    <div style={{ textAlign: 'center', marginTop: 32, fontSize: 14, color: 'var(--text-secondary)' }}>
+                        Belum punya akun?{' '}
+                        <Link to="/daftar" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>
+                            Daftar Disini
                         </Link>
                     </div>
                 </div>
 
-                <div style={{ padding: '20px 40px', background: 'rgba(0,0,0,0.15)', borderTop: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
-                    <Link to="/" style={{ color: '#64748B', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ padding: '20px 40px', background: '#f8fafc', borderTop: '1px solid var(--border-light)', textAlign: 'center' }}>
+                    <Link to="/" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
                         <ArrowLeft size={14} /> Kembali ke Beranda
                     </Link>
                 </div>

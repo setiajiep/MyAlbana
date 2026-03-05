@@ -7,7 +7,7 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Search, Edit, Trash2, Users } from 'lucide-react';
+import { Search, Edit, Trash2, Users, MapPin } from 'lucide-react';
 import type { Santri } from '../../types/models';
 
 export function SantriPage() {
@@ -93,29 +93,48 @@ export function SantriPage() {
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header">
-                <h1 className="page-title"><Users size={24} />Daftar Santri</h1>
+            <div className="page-header" style={{ marginBottom: 32 }}>
+                <div>
+                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
+                            <Users size={20} />
+                        </div>
+                        Direktori Santri
+                    </h1>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        Kelola data santri, profil, dan informasi kelompok.
+                    </p>
+                </div>
+                {total > 0 && !loading && (
+                    <div style={{ padding: '6px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', boxShadow: 'var(--shadow-sm)' }}>
+                        <span style={{ color: 'var(--primary)', marginRight: 6 }}>●</span>
+                        Total {total} Santri
+                    </div>
+                )}
             </div>
 
             {/* Filters */}
-            <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-                <div className="search-filter">
-                    <div className="search-input-wrapper">
-                        <Search size={16} />
-                        <input
-                            className="form-input search-input"
-                            placeholder="Cari nama santri..."
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                        />
-                    </div>
+            <div className="card" style={{ padding: '16px 20px', marginBottom: 24, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', flex: 1, minWidth: 280, maxWidth: 400 }}>
+                    <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                        className="form-input"
+                        placeholder="Cari berdasarkan nama, email, atau asal..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: '#f8fafc', width: '100%' }}
+                    />
+                </div>
+                <div style={{ width: '1px', height: 24, background: 'var(--border-light)', margin: '0 8px' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Status:</span>
                     <select
                         className="form-input"
-                        style={{ width: 160 }}
+                        style={{ width: 140, border: '1px solid var(--border-light)', background: '#f8fafc', padding: '8px 12px' }}
                         value={statusFilter}
                         onChange={e => setStatusFilter(e.target.value)}
                     >
-                        <option value="">Semua Status</option>
+                        <option value="">Semua</option>
                         <option value="aktif">Aktif</option>
                         <option value="pending">Pending</option>
                         <option value="ditolak">Ditolak</option>
@@ -124,60 +143,80 @@ export function SantriPage() {
             </div>
 
             {/* Table */}
-            <div className="card">
+            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
                     <table className="data-table">
                         <thead>
-                            <tr>
-                                <th>No</th>
-                                <th>Nama</th>
+                            <tr style={{ background: '#f8fafc' }}>
+                                <th style={{ width: 60, textAlign: 'center' }}>No</th>
+                                <th>Profil Santri</th>
                                 <th>Kelompok</th>
-                                <th>Wali</th>
-                                <th>WhatsApp</th>
+                                <th>Informasi Wali</th>
                                 <th>Status</th>
-                                <th>Aksi</th>
+                                <th style={{ textAlign: 'right', paddingRight: 24 }}>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        {Array.from({ length: 7 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        {Array.from({ length: 6 }).map((_, j) => (
+                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                         ))}
                                     </tr>
                                 ))
                             ) : santriList.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7}>
-                                        <EmptyState message="Tidak ada data santri" />
+                                    <td colSpan={6} style={{ padding: '60px 0' }}>
+                                        <EmptyState message={search || statusFilter ? "Tidak ada santri yang cocok dengan filter." : "Belum ada data santri terdaftar."} />
                                     </td>
                                 </tr>
                             ) : (
                                 santriList.map((s, i) => (
-                                    <tr key={s.id}>
-                                        <td style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{(page - 1) * LIMIT + i + 1}</td>
+                                    <tr key={s.id} style={{ transition: 'background 0.15s ease' }}>
+                                        <td style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>{(page - 1) * LIMIT + i + 1}</td>
                                         <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                <div className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                                <div style={{
+                                                    width: 38, height: 38, borderRadius: 10,
+                                                    background: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
+                                                    color: '#3730a3', fontWeight: 700, fontSize: 13,
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                                    border: '1px solid #c7d2fe'
+                                                }}>
                                                     {s.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
                                                 </div>
                                                 <div>
-                                                    <div style={{ fontWeight: 600, fontSize: 14 }}>{s.nama}</div>
-                                                    {s.email && <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.email}</div>}
+                                                    <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{s.nama}</div>
+                                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                                        <MapPin size={10} /> {s.desa}, {s.daerah}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td>{s.kelompok ? <Badge variant="info">{`Kel. ${s.kelompok}`}</Badge> : <span style={{ color: '#CBD5E1' }}>-</span>}</td>
-                                        <td style={{ fontSize: 14 }}>{s.wali}</td>
-                                        <td style={{ fontSize: 14 }}>{s.nomor_whatsapp}</td>
-                                        <td><Badge variant={statusBadge(s.status)}>{statusLabel(s.status)}</Badge></td>
                                         <td>
-                                            <div style={{ display: 'flex', gap: 6 }}>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit">
+                                            {s.kelompok ? (
+                                                <span style={{
+                                                    padding: '4px 10px', background: '#f1f5f9', color: '#475569',
+                                                    borderRadius: 6, fontSize: 12, fontWeight: 600, border: '1px solid #e2e8f0'
+                                                }}>{s.kelompok}</span>
+                                            ) : <span style={{ color: 'var(--text-muted)' }}>-</span>}
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{s.wali}</span>
+                                                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.nomor_whatsapp}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <Badge variant={statusBadge(s.status)}>{statusLabel(s.status)}</Badge>
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" style={{ width: 32, height: 32, padding: 0 }}>
                                                     <Edit size={14} />
                                                 </button>
-                                                <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(s)} title="Hapus">
+                                                <button className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(s)} title="Nonaktifkan Santri" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
                                                     <Trash2 size={14} />
                                                 </button>
                                             </div>
@@ -188,47 +227,107 @@ export function SantriPage() {
                         </tbody>
                     </table>
                 </div>
-                <div style={{ padding: '0 20px' }}>
-                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
-                </div>
+                {totalPages > 1 && (
+                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
+                        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                    </div>
+                )}
             </div>
 
             {/* Edit Modal */}
             <Modal
                 isOpen={!!editModal}
                 onClose={() => setEditModal(null)}
-                title="Edit Data Santri"
+                title="Edit Profil Santri"
                 size="md"
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setEditModal(null)}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleEdit as unknown as React.MouseEventHandler<HTMLButtonElement>} disabled={editLoading}>
-                            {editLoading ? <span className="spinner" /> : 'Simpan'}
+                            {editLoading ? <span className="spinner" /> : 'Simpan Perubahan'}
                         </button>
                     </>
                 }
             >
-                <form onSubmit={handleEdit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {[
-                        { label: 'Nama Lengkap', key: 'nama' as keyof Santri },
-                        { label: 'Tanggal Lahir', key: 'tanggal_lahir' as keyof Santri, type: 'date' },
-                        { label: 'Alamat', key: 'alamat' as keyof Santri },
-                        { label: 'Daerah', key: 'daerah' as keyof Santri },
-                        { label: 'Desa', key: 'desa' as keyof Santri },
-                        { label: 'Kelompok', key: 'kelompok' as keyof Santri },
-                        { label: 'Nama Wali', key: 'wali' as keyof Santri },
-                        { label: 'Nomor WhatsApp', key: 'nomor_whatsapp' as keyof Santri },
-                    ].map(({ label, key, type }) => (
-                        <div key={key} className="form-group">
-                            <label className="form-label">{label}</label>
+                <form onSubmit={handleEdit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontWeight: 600 }}>Nama Lengkap</label>
+                        <input
+                            required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                            value={editForm.nama || ''}
+                            onChange={e => setEditForm(prev => ({ ...prev, nama: e.target.value }))}
+                        />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Kelompok</label>
                             <input
-                                type={type || 'text'}
-                                className="form-input"
-                                value={(editForm[key] as string) || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, [key]: e.target.value }))}
+                                type="text" className="form-input" placeholder="A, B, Ula..." style={{ background: '#f8fafc' }}
+                                value={editForm.kelompok || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, kelompok: e.target.value }))}
                             />
                         </div>
-                    ))}
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Tanggal Lahir</label>
+                            <input
+                                required type="date" className="form-input" style={{ background: '#f8fafc' }}
+                                value={editForm.tanggal_lahir?.toString().split('T')[0] || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, tanggal_lahir: e.target.value as any }))}
+                            />
+                        </div>
+                    </div>
+
+                    <div style={{ height: 1, background: 'var(--border-light)', margin: '4px 0' }} />
+
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Informasi Alamat & Wali</div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Daerah Asal</label>
+                            <input
+                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                                value={editForm.daerah || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, daerah: e.target.value }))}
+                            />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Desa</label>
+                            <input
+                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                                value={editForm.desa || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, desa: e.target.value }))}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontWeight: 600 }}>Alamat Lengkap</label>
+                        <input
+                            required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                            value={editForm.alamat || ''}
+                            onChange={e => setEditForm(prev => ({ ...prev, alamat: e.target.value }))}
+                        />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Nama Wali</label>
+                            <input
+                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                                value={editForm.wali || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, wali: e.target.value }))}
+                            />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Nomor WhatsApp</label>
+                            <input
+                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
+                                value={editForm.nomor_whatsapp || ''}
+                                onChange={e => setEditForm(prev => ({ ...prev, nomor_whatsapp: e.target.value }))}
+                            />
+                        </div>
+                    </div>
                 </form>
             </Modal>
 
@@ -236,10 +335,10 @@ export function SantriPage() {
             <ConfirmDialog
                 isOpen={!!deleteConfirm}
                 title="Nonaktifkan Santri"
-                message={`Yakin ingin menonaktifkan ${deleteConfirm?.nama}? Akun santri ini akan dinonaktifkan.`}
+                message={`Anda yakin ingin menonaktifkan akun santri ${deleteConfirm?.nama}? Status santri ini akan diubah dan aksesnya ditangguhkan.`}
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteConfirm(null)}
-                confirmText="Nonaktifkan"
+                confirmText="Ya, Nonaktifkan"
                 loading={deleteLoading}
             />
         </div>

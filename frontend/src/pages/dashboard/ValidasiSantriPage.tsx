@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { santriService } from '../../services/services';
-import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
 import { LoadingSpinner, EmptyState } from '../../components/ui/LoadingSpinner';
-import { CheckCircle, XCircle, UserCheck, Phone, MapPin, User } from 'lucide-react';
+import { CheckCircle, XCircle, UserCheck, Phone, MapPin, User, Mail } from 'lucide-react';
 import type { Santri } from '../../types/models';
 
 export function ValidasiSantriPage() {
@@ -52,66 +51,95 @@ export function ValidasiSantriPage() {
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header">
-                <h1 className="page-title"><UserCheck size={24} />Validasi Santri</h1>
-                <div style={{ padding: '6px 14px', background: 'var(--primary-light)', borderRadius: 20, fontSize: 13, fontWeight: 600, color: 'var(--primary)' }}>
-                    {pendingList.length} menunggu validasi
+            <div className="page-header" style={{ marginBottom: 32 }}>
+                <div>
+                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
+                            <UserCheck size={20} />
+                        </div>
+                        Validasi Santri Baru
+                    </h1>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        Tinjau dan proses pendaftaran calon santri baru.
+                    </p>
+                </div>
+                <div style={{ padding: '6px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', boxShadow: 'var(--shadow-sm)' }}>
+                    <span style={{ color: 'var(--warning)', marginRight: 6 }}>●</span>
+                    {pendingList.length} Menunggu Validasi
                 </div>
             </div>
 
             {loading ? (
-                <LoadingSpinner />
+                <div style={{ padding: '60px 0', display: 'flex', justifyContent: 'center' }}>
+                    <LoadingSpinner />
+                </div>
             ) : pendingList.length === 0 ? (
-                <div className="card" style={{ padding: 40 }}>
-                    <EmptyState message="Tidak ada santri yang menunggu validasi" icon={<UserCheck size={48} style={{ opacity: 0.3 }} />} />
+                <div className="card" style={{ padding: '60px 20px', textAlign: 'center', borderStyle: 'dashed', background: '#f8fafc' }}>
+                    <EmptyState message="Tidak ada pendaftar santri baru saat ini." icon={<UserCheck size={48} style={{ opacity: 0.2, color: 'var(--text-secondary)' }} />} />
                 </div>
             ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 20 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 24 }}>
                     {pendingList.map(s => (
-                        <div key={s.id} className="card" style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                                <div className="avatar" style={{ width: 48, height: 48, fontSize: 16 }}>
-                                    {s.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                                </div>
-                                <div>
-                                    <h3 style={{ fontSize: 16, fontWeight: 700 }}>{s.nama}</h3>
-                                    <Badge variant="warning">Menunggu Validasi</Badge>
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-                                {[
-                                    { icon: <User size={13} />, label: 'Wali', value: s.wali },
-                                    { icon: <MapPin size={13} />, label: 'Asal', value: `${s.desa}, ${s.daerah}` },
-                                    { icon: <Phone size={13} />, label: 'WhatsApp', value: s.nomor_whatsapp },
-                                ].map(({ icon, label, value }) => (
-                                    <div key={label} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                                        <div style={{ color: 'var(--text-secondary)', marginTop: 1, flexShrink: 0 }}>{icon}</div>
-                                        <div style={{ fontSize: 13 }}>
-                                            <span style={{ color: 'var(--text-secondary)' }}>{label}: </span>
-                                            <span style={{ fontWeight: 500 }}>{value}</span>
-                                        </div>
+                        <div key={s.id} className="card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                            <div style={{ height: 4, background: 'var(--warning)' }} />
+                            <div style={{ padding: '24px' }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 20 }}>
+                                    <div style={{
+                                        width: 52, height: 52, borderRadius: 16,
+                                        background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+                                        color: 'var(--text-primary)', fontWeight: 700, fontSize: 18,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                        border: '1px solid var(--border-light)'
+                                    }}>
+                                        {s.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
                                     </div>
-                                ))}
-                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                                    Lahir: {new Date(s.tanggal_lahir).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                    <div style={{ flex: 1 }}>
+                                        <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, lineHeight: 1.3 }}>{s.nama}</h3>
+                                        {s.email && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontSize: 12 }}>
+                                                <Mail size={12} /> {s.email}
+                                            </div>
+                                        )}
+                                        <span style={{
+                                            display: 'inline-block', marginTop: 8, padding: '2px 8px', borderRadius: 12,
+                                            background: '#fffbeb', color: '#d97706', fontSize: 11, fontWeight: 600, border: '1px solid #fde68a'
+                                        }}>
+                                            Pending
+                                        </span>
+                                    </div>
                                 </div>
-                                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                    Alamat: {s.alamat}
+
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px', background: '#f8fafc', borderRadius: 12, marginBottom: 24, border: '1px solid var(--border-light)' }}>
+                                    {[
+                                        { icon: <User size={14} />, label: 'Wali Santri', value: s.wali },
+                                        { icon: <Phone size={14} />, label: 'WhatsApp', value: s.nomor_whatsapp },
+                                        { icon: <MapPin size={14} />, label: 'Asal Daerah', value: `${s.desa}, ${s.daerah}` },
+                                    ].map(({ icon, label, value }) => (
+                                        <div key={label} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                                            <div style={{ color: 'var(--text-muted)', marginTop: 2, flexShrink: 0 }}>{icon}</div>
+                                            <div style={{ fontSize: 13, lineHeight: 1.4 }}>
+                                                <div style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+                                                <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{value}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 24 }}>
+                                    <strong>TTL:</strong> {new Date(s.tanggal_lahir).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}<br />
+                                    <strong>Alamat:</strong> {s.alamat}
                                 </div>
                             </div>
-
-                            <div style={{ display: 'flex', gap: 10 }}>
+                            <div style={{ marginTop: 'auto', padding: '16px 24px', background: 'var(--surface)', borderTop: '1px solid var(--border)', display: 'flex', gap: 12 }}>
                                 <button
-                                    className="btn btn-danger btn-sm"
-                                    style={{ flex: 1 }}
+                                    className="btn"
+                                    style={{ flex: 1, background: 'white', border: '1px solid var(--error)', color: 'var(--error)' }}
                                     onClick={() => { setSelected(s); setAction('tolak'); }}
                                 >
                                     <XCircle size={14} /> Tolak
                                 </button>
                                 <button
-                                    className="btn btn-primary btn-sm"
-                                    style={{ flex: 1 }}
+                                    className="btn btn-primary"
+                                    style={{ flex: 1, boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)' }}
                                     onClick={() => { setSelected(s); setAction('terima'); }}
                                 >
                                     <CheckCircle size={14} /> Terima
@@ -126,7 +154,7 @@ export function ValidasiSantriPage() {
             <Modal
                 isOpen={!!(selected && action)}
                 onClose={() => { setSelected(null); setAction(null); setKelompok(''); }}
-                title={action === 'terima' ? '✅ Terima Santri' : '❌ Tolak Santri'}
+                title={action === 'terima' ? 'Terima Pendaftaran Santri' : 'Tolak Pendaftaran Santri'}
                 size="sm"
                 footer={
                     <>
@@ -137,29 +165,46 @@ export function ValidasiSantriPage() {
                             className={`btn btn-${action === 'terima' ? 'primary' : 'danger'} btn-md`}
                             onClick={handleAction}
                             disabled={processing}
+                            style={action === 'terima' ? { boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)' } : {}}
                         >
-                            {processing ? <span className="spinner" /> : action === 'terima' ? 'Terima' : 'Tolak'}
+                            {processing ? <span className="spinner" /> : action === 'terima' ? 'Konfirmasi Terima' : 'Konfirmasi Tolak'}
                         </button>
                     </>
                 }
             >
-                <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 16 }}>
-                    {action === 'terima'
-                        ? `Terima ${selected?.nama} sebagai santri aktif?`
-                        : `Tolak pendaftaran ${selected?.nama}?`
-                    }
-                </p>
-                {action === 'terima' && (
-                    <div className="form-group">
-                        <label className="form-label">Kelompok (opsional)</label>
-                        <input
-                            className="form-input"
-                            value={kelompok}
-                            onChange={e => setKelompok(e.target.value)}
-                            placeholder="A, B, C, ..."
-                        />
+                <div style={{ padding: '0 4px' }}>
+                    <div style={{
+                        padding: 16, borderRadius: 12, marginBottom: 20,
+                        background: action === 'terima' ? '#f0fdf4' : '#fef2f2',
+                        border: `1px solid ${action === 'terima' ? '#bbf7d0' : '#fecaca'}`,
+                        color: action === 'terima' ? '#166534' : '#991b1b',
+                        display: 'flex', gap: 12, alignItems: 'flex-start'
+                    }}>
+                        <div style={{ marginTop: 2 }}>
+                            {action === 'terima' ? <CheckCircle size={18} /> : <XCircle size={18} />}
+                        </div>
+                        <div style={{ fontSize: 14 }}>
+                            Anda akan <strong style={{ fontWeight: 700 }}>{action}</strong> pendaftaran dari <strong>{selected?.nama}</strong>.
+                            {action === 'terima' ? ' Santri akan resmi terdaftar dan mendapat akses.' : ' Pendaftar akan ditolak permanen.'}
+                        </div>
                     </div>
-                )}
+
+                    {action === 'terima' && (
+                        <div className="form-group" style={{ marginBottom: 8 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Tentukan Kelompok (Opsional)</label>
+                            <input
+                                className="form-input"
+                                value={kelompok}
+                                onChange={e => setKelompok(e.target.value)}
+                                placeholder="Contoh: A, B, Ula, Wustho..."
+                                style={{ background: '#f8fafc', border: '1px solid var(--border)' }}
+                            />
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
+                                Kelompok dapat diubah di menu Daftar Santri nantinya.
+                            </div>
+                        </div>
+                    )}
+                </div>
             </Modal>
         </div>
     );

@@ -35,20 +35,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen }) => {
         <aside className={`sidebar ${open ? 'open' : ''}`}>
             <div className="sidebar-logo">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-                    <div style={{
-                        width: '32px',
-                        height: '32px',
-                        background: 'var(--primary)',
-                        borderRadius: '8px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white',
-                        fontSize: '18px'
-                    }}>
-                        A
-                    </div>
-                    MyAlbana
+                    <img
+                        src="/LOGO.png"
+                        alt="MyAlbana Logo"
+                        style={{ width: '32px', height: '32px', borderRadius: '6px', objectFit: 'contain' }}
+                    />
+                    <span style={{ fontWeight: 800, fontSize: '18px', letterSpacing: '-0.5px' }}>MyAlbana</span>
                 </div>
                 <button
                     onClick={() => setOpen(false)}

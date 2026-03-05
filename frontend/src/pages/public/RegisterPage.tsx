@@ -97,8 +97,13 @@ export function RegisterPage() {
                         <Link to="/" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: 13 }}>← Beranda</Link>
                         <Link to="/login" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: 13 }}>Login →</Link>
                     </div>
-                    <h1 style={{ fontSize: 22, fontWeight: 800 }}>Pendaftaran Santri</h1>
-                    <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 4 }}>Pondok Pesantren Burhan Albana</p>
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                        <img src="/LOGO.png" alt="Logo" style={{ width: 44, height: 44, objectFit: 'contain', background: 'white', borderRadius: 8, padding: 4 }} />
+                        <div>
+                            <h1 style={{ fontSize: 22, fontWeight: 800 }}>Pendaftaran Santri</h1>
+                            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 2 }}>Pondok Pesantren Burhan Albana</p>
+                        </div>
+                    </div>
                     {/* Steps */}
                     <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
                         {[1, 2].map(s => (

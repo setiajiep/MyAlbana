@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { guruService, kitabService } from '../../services/services';
-import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Pagination } from '../../components/ui/Pagination';
-import { Plus, Edit, Trash2, GraduationCap } from 'lucide-react';
+import { Plus, Edit, Trash2, GraduationCap, Search, Phone, Mail, BookOpen } from 'lucide-react';
 import type { Guru, Kitab } from '../../types/models';
 
 export function GuruPage() {
@@ -114,73 +113,125 @@ export function GuruPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header">
-                <h1 className="page-title"><GraduationCap size={24} />Daftar Guru</h1>
-                <button className="btn btn-primary btn-md" onClick={openCreate}><Plus size={16} />Tambah Guru</button>
+            <div className="page-header" style={{ marginBottom: 32 }}>
+                <div>
+                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
+                            <GraduationCap size={20} />
+                        </div>
+                        Daftar Guru / Asatidz
+                    </h1>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        Kelola data guru dan tugas mengajar kitab kuning.
+                    </p>
+                </div>
+                <button className="btn btn-primary" onClick={openCreate} style={{ boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)' }}>
+                    <Plus size={16} /> Tambah Guru
+                </button>
             </div>
 
-            <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-                <input
-                    className="form-input"
-                    placeholder="Cari nama guru..."
-                    value={search}
-                    onChange={e => { setSearch(e.target.value); setPage(1); }}
-                    style={{ maxWidth: 360 }}
-                />
+            <div className="card" style={{ padding: '16px 20px', marginBottom: 24, display: 'flex' }}>
+                <div style={{ position: 'relative', flex: 1, maxWidth: 400 }}>
+                    <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                        className="form-input"
+                        placeholder="Cari guru berdasarkan nama atau kontak..."
+                        value={search}
+                        onChange={e => { setSearch(e.target.value); setPage(1); }}
+                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: '#f8fafc', width: '100%' }}
+                    />
+                </div>
             </div>
 
-            <div className="card">
+            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
                     <table className="data-table">
                         <thead>
-                            <tr>
-                                <th>No</th>
-                                <th>Nama Guru</th>
-                                <th>Email</th>
-                                <th>WhatsApp</th>
+                            <tr style={{ background: '#f8fafc' }}>
+                                <th style={{ width: 60, textAlign: 'center' }}>No</th>
+                                <th>Profil Guru</th>
+                                <th>Kontak</th>
                                 <th>Kitab Diajarkan</th>
-                                <th>Aksi</th>
+                                <th style={{ textAlign: 'right', paddingRight: 24 }}>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i}>
-                                        {Array.from({ length: 6 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                    <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
+                                        {Array.from({ length: 5 }).map((_, j) => (
+                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                         ))}
                                     </tr>
                                 ))
                             ) : list.length === 0 ? (
-                                <tr><td colSpan={6}><EmptyState message="Tidak ada guru" /></td></tr>
+                                <tr>
+                                    <td colSpan={5} style={{ padding: '60px 0' }}>
+                                        <EmptyState message="Tidak ada data guru yang ditemukan." />
+                                    </td>
+                                </tr>
                             ) : list.map((g, i) => (
-                                <tr key={g.id}>
-                                    <td style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{(page - 1) * LIMIT + i + 1}</td>
+                                <tr key={g.id} style={{ transition: 'background 0.15s ease' }}>
+                                    <td style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>{(page - 1) * LIMIT + i + 1}</td>
                                     <td>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                            <div className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                            <div style={{
+                                                width: 40, height: 40, borderRadius: 12,
+                                                background: 'linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%)',
+                                                color: '#0f766e', fontWeight: 700, fontSize: 14,
+                                                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                                border: '1px solid #ccfbf1'
+                                            }}>
                                                 {g.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
                                             </div>
-                                            <div style={{ fontWeight: 600 }}>{g.nama}</div>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{g.nama}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Ust/Ustdz.</div>
+                                            </div>
                                         </div>
                                     </td>
-                                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{g.email || '-'}</td>
-                                    <td style={{ fontSize: 13 }}>{g.nomor_whatsapp || '-'}</td>
                                     <td>
-                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                                            {(g.kitab_assignments || []).slice(0, 3).map((ka, j) => (
-                                                <Badge key={j} variant="info">{ka.nama_kitab}</Badge>
-                                            ))}
-                                            {(g.kitab_assignments || []).length > 3 && (
-                                                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>+{(g.kitab_assignments || []).length - 3}</span>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                            {g.nomor_whatsapp ? (
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-primary)' }}>
+                                                    <Phone size={12} style={{ color: 'var(--text-muted)' }} /> {g.nomor_whatsapp}
+                                                </div>
+                                            ) : <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>-</span>}
+                                            {g.email && (
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                                                    <Mail size={12} style={{ color: 'var(--text-muted)' }} /> {g.email}
+                                                </div>
                                             )}
-                                            {(g.kitab_assignments || []).length === 0 && <span style={{ color: '#CBD5E1', fontSize: 12 }}>-</span>}
                                         </div>
                                     </td>
                                     <td>
-                                        <div style={{ display: 'flex', gap: 6 }}>
-                                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(g)}><Edit size={14} /></button>
-                                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(g)}><Trash2 size={14} /></button>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                            {(g.kitab_assignments || []).slice(0, 2).map((ka, j) => (
+                                                <div key={j} style={{
+                                                    padding: '4px 10px', background: '#f8fafc', color: '#475569',
+                                                    borderRadius: 6, fontSize: 12, fontWeight: 600, border: '1px solid #e2e8f0',
+                                                    display: 'flex', alignItems: 'center', gap: 4
+                                                }}>
+                                                    <BookOpen size={12} style={{ color: 'var(--text-muted)' }} />
+                                                    {ka.nama_kitab}
+                                                </div>
+                                            ))}
+                                            {(g.kitab_assignments || []).length > 2 && (
+                                                <div style={{ padding: '4px 8px', background: '#f1f5f9', color: '#64748b', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>
+                                                    +{(g.kitab_assignments || []).length - 2}
+                                                </div>
+                                            )}
+                                            {(g.kitab_assignments || []).length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Belum ada kitab</span>}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
+                                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(g)} title="Edit Guru" style={{ width: 32, height: 32, padding: 0 }}>
+                                                <Edit size={14} />
+                                            </button>
+                                            <button className="btn btn-ghost btn-sm" onClick={() => setDeleteTarget(g)} title="Hapus Guru" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
+                                                <Trash2 size={14} />
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -188,61 +239,76 @@ export function GuruPage() {
                         </tbody>
                     </table>
                 </div>
-                <div style={{ padding: '0 20px' }}>
-                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
-                </div>
+                {totalPages > 1 && (
+                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
+                        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                    </div>
+                )}
             </div>
 
             {/* Save Modal */}
             <Modal
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title={editTarget ? 'Edit Guru' : 'Tambah Guru'}
+                title={editTarget ? 'Edit Profil Guru' : 'Tambah Guru Baru'}
                 size="md"
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setModalOpen(false)}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleSave as unknown as React.MouseEventHandler<HTMLButtonElement>} disabled={saving}>
-                            {saving ? <span className="spinner" /> : 'Simpan'}
+                            {saving ? <span className="spinner" /> : 'Simpan Data'}
                         </button>
                     </>
                 }
             >
-                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div className="form-group">
-                        <label className="form-label form-required">Nama</label>
-                        <input className="form-input" value={form.nama} onChange={e => setForm(p => ({ ...p, nama: e.target.value }))} required />
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label form-required" style={{ fontWeight: 600 }}>Nama Lengkap</label>
+                        <input className="form-input" style={{ background: '#f8fafc' }} value={form.nama} onChange={e => setForm(p => ({ ...p, nama: e.target.value }))} required />
                     </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600 }}>Nomor WhatsApp</label>
+                            <input className="form-input" style={{ background: '#f8fafc' }} placeholder="08..." value={form.nomor_whatsapp} onChange={e => setForm(p => ({ ...p, nomor_whatsapp: e.target.value }))} />
+                        </div>
+                        {editTarget && (
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label" style={{ fontWeight: 600 }}>Email</label>
+                                <input type="email" disabled className="form-input" style={{ background: '#f1f5f9', color: 'var(--text-muted)' }} value={form.email} />
+                            </div>
+                        )}
+                    </div>
+
                     {!editTarget && (
-                        <>
-                            <div className="form-group">
-                                <label className="form-label form-required">Email</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 4, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid var(--border-light)' }}>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label form-required" style={{ fontWeight: 600 }}>Alamat Email (Login)</label>
                                 <input type="email" className="form-input" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} required />
                             </div>
-                            <div className="form-group">
-                                <label className="form-label form-required">Password</label>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label form-required" style={{ fontWeight: 600 }}>Password Awal</label>
                                 <input type="password" className="form-input" minLength={8} value={form.password} onChange={e => setForm(p => ({ ...p, password: e.target.value }))} required />
                             </div>
-                        </>
+                        </div>
                     )}
-                    <div className="form-group">
-                        <label className="form-label">Nomor WhatsApp</label>
-                        <input className="form-input" value={form.nomor_whatsapp} onChange={e => setForm(p => ({ ...p, nomor_whatsapp: e.target.value }))} />
-                    </div>
+
+                    <div style={{ height: 1, background: 'var(--border-light)', margin: '4px 0' }} />
 
                     {/* Kitab assignments */}
                     <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                            <label className="form-label">Kitab Diajarkan</label>
-                            <button type="button" className="btn btn-ghost btn-sm" onClick={addKitabAssignment}>
-                                <Plus size={12} /> Tambah
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                            <label className="form-label" style={{ margin: 0, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Tugas Mengajar Kitab</label>
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={addKitabAssignment} style={{ color: 'var(--primary)', background: 'var(--primary-light)' }}>
+                                <Plus size={12} /> Tambah Kitab
                             </button>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {form.kitab_assignments.map((ka, i) => (
-                                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#F8FAFC', padding: 10, borderRadius: 8 }}>
+                                <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#f1f5f9', padding: 12, border: '1px solid #e2e8f0', borderRadius: 10 }}>
                                     <select
                                         className="form-input"
+                                        style={{ flex: 1, border: 'none', background: 'white', padding: '6px 10px', boxShadow: 'var(--shadow-sm)' }}
                                         value={ka.kitab_id}
                                         onChange={e => {
                                             const newKa = [...form.kitab_assignments];
@@ -252,14 +318,14 @@ export function GuruPage() {
                                     >
                                         {kitabList.map(k => <option key={k.id} value={k.id}>{k.nama_kitab}</option>)}
                                     </select>
-                                    <button type="button" className="btn btn-danger btn-sm" onClick={() => removeKitabAssignment(i)}>
-                                        <Trash2 size={12} />
+                                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeKitabAssignment(i)} style={{ color: 'var(--error)', width: 32, height: 32, padding: 0, background: 'white', border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-sm)' }}>
+                                        <Trash2 size={14} />
                                     </button>
                                 </div>
                             ))}
                             {form.kitab_assignments.length === 0 && (
-                                <div style={{ fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', padding: '10px 0' }}>
-                                    Belum ada kitab yang ditetapkan
+                                <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0', border: '1px dashed var(--border)', borderRadius: 10, background: '#f8fafc' }}>
+                                    Belum ada kitab yang ditugaskan kepada guru ini.
                                 </div>
                             )}
                         </div>
@@ -269,11 +335,11 @@ export function GuruPage() {
 
             <ConfirmDialog
                 isOpen={!!deleteTarget}
-                title="Hapus Guru"
-                message={`Yakin ingin menonaktifkan ${deleteTarget?.nama}?`}
+                title="Hapus Data Guru"
+                message={`Anda yakin ingin menghapus guru ${deleteTarget?.nama}? Data yang sudah dihapus tidak dapat dikembalikan.`}
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteTarget(null)}
-                confirmText="Hapus"
+                confirmText="Ya, Hapus"
                 loading={deleteLoading}
             />
         </div>
