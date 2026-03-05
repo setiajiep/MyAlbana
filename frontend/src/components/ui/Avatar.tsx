@@ -5,13 +5,15 @@ interface AvatarProps {
     name: string;
     size?: number;
     className?: string;
+    style?: React.CSSProperties;
 }
 
 export const Avatar: React.FC<AvatarProps> = ({
     src,
     name,
     size = 32,
-    className = ''
+    className = '',
+    style = {}
 }) => {
     const initials = name
         .split(' ')
@@ -35,7 +37,8 @@ export const Avatar: React.FC<AvatarProps> = ({
                 fontWeight: 600,
                 color: 'var(--text-secondary)',
                 overflow: 'hidden',
-                border: '1px solid var(--border)'
+                border: '1px solid var(--border)',
+                ...style
             }}
         >
             {src ? (

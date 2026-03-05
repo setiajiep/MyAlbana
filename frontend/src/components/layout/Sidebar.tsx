@@ -72,18 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen }) => {
                 })}
             </nav>
 
-            <div style={{ marginTop: 'auto', padding: '12px' }}>
-                <div style={{
-                    background: 'var(--border-light)',
-                    padding: '12px',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '12px',
-                    color: 'var(--text-secondary)'
-                }}>
-                    <p style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Pro v2.0</p>
-                    <p>System Information Management for Modern Islamic Ecosystem.</p>
-                </div>
-            </div>
+
 
             <style>{`
         @media (max-width: 1024px) {
