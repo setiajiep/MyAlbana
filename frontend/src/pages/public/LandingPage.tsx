@@ -48,8 +48,8 @@ export function LandingPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                         <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: 44, height: 44, objectFit: 'contain' }} />
                         <div>
-                            <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.5px' }}>MyAlbana</div>
-                            <div style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, letterSpacing: '0.5px' }}>IBSMS SYSTEM</div>
+                            <div className="logo-text" style={{ color: 'var(--primary)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.5px' }}>MyAlbana</div>
+                            <div className="logo-subtext" style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, letterSpacing: '0.5px' }}>IBSMS SYSTEM</div>
                         </div>
                     </div>
 
@@ -351,35 +351,45 @@ export function LandingPage() {
                 .mobile-toggle { display: none !important; }
                 
                 @media (max-width: 1024px) {
-                    .nav-links { display: none; }
+                    .nav-links { display: none !important; }
                     .mobile-toggle { display: block !important; }
                     .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
-                    .hero-title { fontSize: 48px !important; }
+                    .hero-title { font-size: 48px !important; }
                     .footer-grid { grid-template-columns: 1fr 1fr !important; }
                 }
 
                 @media (max-width: 768px) {
-                    .hero-section { paddingTop: 120px !important; paddingBottom: 60px !important; }
-                    .hero-title { fontSize: 36px !important; }
-                    .hero-desc { fontSize: 16px !important; marginBottom: 32px !important; }
-                    .hero-btns { flexDirection: column; gap: 12px !important; }
+                    .container { padding: 0 16px; }
+                    .hero-section { padding-top: 120px !important; padding-bottom: 60px !important; }
+                    .hero-title { font-size: 32px !important; line-height: 1.2 !important; }
+                    .hero-desc { font-size: 16px !important; margin-bottom: 32px !important; }
+                    .hero-btns { flex-direction: column; gap: 12px !important; }
                     .hero-btns .btn { width: 100%; height: 50px !important; }
                     
                     .section-padding { padding: 60px 0 !important; }
                     .footer-padding { padding: 60px 0 30px !important; }
                     .footer-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
                     
-                    .promo-banner { padding: 40px 24px !important; borderRadius: 20px !important; }
-                    .promo-banner h2 { fontSize: 28px !important; }
-                    .promo-banner p { fontSize: 14px !important; }
+                    .promo-banner { padding: 40px 20px !important; border-radius: 20px !important; }
+                    .promo-banner h2 { font-size: 24px !important; }
+                    .promo-banner p { font-size: 14px !important; }
                     
                     .feature-card { padding: 24px !important; }
-                    .vision-card { padding: 32px 24px !important; }
+                    .vision-card { padding: 32px 20px !important; }
                     
-                    .image-container-inner { height: 300px !important; padding: 40px !important; }
+                    .image-container-inner { height: 260px !important; padding: 30px !important; }
                     
-                    .news-header { flexDirection: column; alignItems: flex-start !important; gap: 20px; }
-                    .news-header .btn { alignSelf: flex-start; }
+                    .news-header { flex-direction: column; align-items: flex-start !important; gap: 16px; }
+                    .news-header .btn { align-self: flex-start; }
+                    
+                    .logo-text { font-size: 18px !important; }
+                    .logo-subtext { font-size: 9px !important; }
+                }
+
+                @media (max-width: 380px) {
+                    .hero-title { font-size: 28px !important; }
+                    .logo-text { font-size: 16px !important; }
+                    .logo-subtext { display: none; }
                 }
             `}</style>
         </div>
