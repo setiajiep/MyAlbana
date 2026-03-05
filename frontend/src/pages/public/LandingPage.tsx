@@ -73,22 +73,34 @@ export function LandingPage() {
                     </button>
                 </div>
 
-                {/* Mobile Menu Backdrop & Panel */}
-                <div style={{
-                    position: 'fixed', top: 80, left: 0, right: 0, bottom: 0,
-                    background: 'white', zIndex: 999, padding: '40px 24px',
-                    display: isMenuOpen ? 'flex' : 'none', flexDirection: 'column', gap: 24,
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.1)', overflowY: 'auto'
-                }}>
-                    <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>Beranda</a>
-                    <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Profil</a>
-                    <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Fitur</a>
-                    <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)' }}>Berita</a>
-                    <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '12px 0' }} />
-                    <Link to="/login" className="btn btn-ghost btn-lg" style={{ width: '100%', fontSize: 20 }}>Masuk Portal</Link>
-                    <Link to="/daftar" className="btn btn-primary btn-lg" style={{ width: '100%', fontSize: 20 }}>Daftar Santri Baru</Link>
-                </div>
             </nav>
+
+            {/* Mobile Menu Backdrop & Panel */}
+            <div style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: 'white',
+                zIndex: 999,
+                padding: '100px 24px 40px',
+                display: isMenuOpen ? 'flex' : 'none',
+                flexDirection: 'column',
+                gap: 24,
+                boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
+                overflowY: 'auto',
+                height: '100dvh', // Use dynamic viewport height
+                maxHeight: '100dvh'
+            }}>
+                <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>Beranda</a>
+                <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Profil</a>
+                <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Fitur</a>
+                <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Berita</a>
+                <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '12px 0', flexShrink: 0 }} />
+                <Link to="/login" className="btn btn-ghost btn-lg" style={{ width: '100%', fontSize: 20, flexShrink: 0 }}>Masuk Portal</Link>
+                <Link to="/daftar" className="btn btn-primary btn-lg" style={{ width: '100%', fontSize: 20, flexShrink: 0 }}>Daftar Santri Baru</Link>
+            </div>
 
             {/* Section 1: Hero */}
             <section id="hero" style={{
