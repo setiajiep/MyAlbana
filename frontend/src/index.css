@@ -96,11 +96,43 @@ button {
   width: 100%;
 }
 
+.topbar {
+  height: 64px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
 .page-container {
   padding: 32px;
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.grid-2-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.auto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
 }
 
 /* Card System */
@@ -240,21 +272,27 @@ button {
 }
 
 /* Table Style Refined */
-.table-container {
+.table-container,
+.table-wrapper {
   width: 100%;
   overflow-x: auto;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
+  -webkit-overflow-scrolling: touch;
 }
 
-.modern-table {
+.modern-table,
+.data-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  min-width: 600px;
+  /* Ensure table doesn't squish too much */
 }
 
-.modern-table th {
+.modern-table th,
+.data-table th {
   padding: 16px;
   background: var(--border-light);
   color: var(--text-secondary);
@@ -262,15 +300,18 @@ button {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
-.modern-table td {
+.modern-table td,
+.data-table td {
   padding: 16px;
   border-top: 1px solid var(--border-light);
   color: var(--text-primary);
 }
 
-.modern-table tr:hover td {
+.modern-table tr:hover td,
+.data-table tr:hover td {
   background: var(--surface-hover);
 }
 
@@ -304,6 +345,38 @@ button {
   }
 
   .dashboard-container {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 16px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .form-input {
+    font-size: 16px;
+    /* Prevent iOS zoom on focus */
+  }
+
+  .btn {
+    padding: 10px 16px;
+  }
+
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .grid-2-cols,
+  .auto-grid {
     grid-template-columns: 1fr;
   }
 }

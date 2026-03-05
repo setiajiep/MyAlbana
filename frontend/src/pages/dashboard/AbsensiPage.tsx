@@ -156,7 +156,7 @@ export function AbsensiPage() {
                 <>
                     {/* Filters */}
                     <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
+                        <div className="auto-grid" style={{ gap: 16 }}>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                                     <CalendarDays size={14} style={{ color: 'var(--primary)' }} /> Tanggal

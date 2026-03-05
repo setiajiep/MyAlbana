@@ -77,12 +77,7 @@ export function DashboardPage() {
                 />
             </div>
 
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: '2fr 1fr',
-                gap: '24px',
-                alignItems: 'start'
-            }}>
+            <div className="dashboard-grid">
                 {/* Main Content Area */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                     <Card title="Attendance Overview" subtitle="Weekly students attendance reports">
@@ -170,13 +165,6 @@ export function DashboardPage() {
                 </div>
             </div>
 
-            <style>{`
-                @media (max-width: 1024px) {
-                    div[style*="grid-template-columns: 2fr 1fr"] {
-                        grid-template-columns: 1fr !important;
-                    }
-                }
-            `}</style>
         </div>
     );
 }

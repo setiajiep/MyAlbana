@@ -206,7 +206,7 @@ export function KitabPage() {
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                                         <Network size={14} /> Detail Struktur Jilid
                                                     </div>
-                                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+                                                    <div className="auto-grid" style={{ gap: 12 }}>
                                                         {k.jilid.map(j => (
                                                             <div key={j.id} style={{
                                                                 padding: '14px 16px', background: 'white', borderRadius: 10,
@@ -279,7 +279,7 @@ export function KitabPage() {
                                             </div>
                                             Jilid {j.nomor_jilid}
                                         </div>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                        <div className="grid-2-cols" style={{ gap: 12 }}>
                                             <div className="form-group" style={{ marginBottom: 0 }}>
                                                 <label className="form-label" style={{ fontSize: 12, fontWeight: 600 }}>Halaman Awal</label>
                                                 <input

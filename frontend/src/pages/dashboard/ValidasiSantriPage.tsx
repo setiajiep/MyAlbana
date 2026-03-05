@@ -78,7 +78,7 @@ export function ValidasiSantriPage() {
                     <EmptyState message="Tidak ada pendaftar santri baru saat ini." icon={<UserCheck size={48} style={{ opacity: 0.2, color: 'var(--text-secondary)' }} />} />
                 </div>
             ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 24 }}>
+                <div className="auto-grid" style={{ gap: 24 }}>
                     {pendingList.map(s => (
                         <div key={s.id} className="card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                             <div style={{ height: 4, background: 'var(--warning)' }} />

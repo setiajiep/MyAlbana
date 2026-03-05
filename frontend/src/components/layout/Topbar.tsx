@@ -13,18 +13,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick }) => {
     const [userMenuOpen, setUserMenuOpen] = React.useState(false);
 
     return (
-        <header style={{
-            height: '64px',
-            background: 'var(--surface)',
-            borderBottom: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 32px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 50
-        }}>
+        <header className="topbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
                 <button
                     onClick={onMenuClick}

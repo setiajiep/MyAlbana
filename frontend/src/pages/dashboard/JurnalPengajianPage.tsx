@@ -310,7 +310,7 @@ export function JurnalPengajianPage() {
                 }
             >
                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label form-required" style={{ fontWeight: 600 }}>Tanggal</label>
                             <input type="date" className="form-input" style={{ background: '#f8fafc' }} value={form.tanggal} onChange={e => setForm(p => ({ ...p, tanggal: e.target.value }))} required />

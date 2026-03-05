@@ -267,7 +267,7 @@ export function GuruPage() {
                         <input className="form-input" style={{ background: '#f8fafc' }} value={form.nama} onChange={e => setForm(p => ({ ...p, nama: e.target.value }))} required />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600 }}>Nomor WhatsApp</label>
                             <input className="form-input" style={{ background: '#f8fafc' }} placeholder="08..." value={form.nomor_whatsapp} onChange={e => setForm(p => ({ ...p, nomor_whatsapp: e.target.value }))} />
@@ -281,7 +281,7 @@ export function GuruPage() {
                     </div>
 
                     {!editTarget && (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 4, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid var(--border-light)' }}>
+                        <div className="grid-2-cols" style={{ marginTop: 4, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid var(--border-light)' }}>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label form-required" style={{ fontWeight: 600 }}>Alamat Email (Login)</label>
                                 <input type="email" className="form-input" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} required />

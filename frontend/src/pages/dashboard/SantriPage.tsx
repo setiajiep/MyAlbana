@@ -259,7 +259,7 @@ export function SantriPage() {
                         />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600 }}>Kelompok</label>
                             <input
@@ -282,7 +282,7 @@ export function SantriPage() {
 
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Informasi Alamat & Wali</div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600 }}>Daerah Asal</label>
                             <input
@@ -310,7 +310,7 @@ export function SantriPage() {
                         />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600 }}>Nama Wali</label>
                             <input
