@@ -1,0 +1,28 @@
+import apiClient from './api';
+import type { User } from '../types/auth';
+
+export const authService = {
+    async login(email: string, password: string): Promise<{ token: string; user: User }> {
+        const res = await apiClient.post('/api/auth/login', { email, password });
+        return res.data.data;
+    },
+
+    async register(data: {
+        nama: string; tanggal_lahir: string; alamat: string; daerah: string;
+        desa: string; kelompok?: string; wali: string; email: string;
+        password: string; nomor_whatsapp: string;
+    }) {
+        const res = await apiClient.post('/api/auth/register', data);
+        return res.data;
+    },
+
+    async me(): Promise<User> {
+        const res = await apiClient.get('/api/auth/me');
+        return res.data.data;
+    },
+
+    async changePassword(current_password: string, new_password: string) {
+        const res = await apiClient.post('/api/auth/change-password', { current_password, new_password });
+        return res.data;
+    },
+};

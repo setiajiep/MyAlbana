@@ -1,0 +1,64 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { DashboardLayout } from './components/layout/DashboardLayout';
+
+// Public pages
+import { LandingPage } from './pages/public/LandingPage';
+import { LoginPage } from './pages/public/LoginPage';
+import { RegisterPage } from './pages/public/RegisterPage';
+
+// Dashboard pages
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { SantriPage } from './pages/dashboard/SantriPage';
+import { ValidasiSantriPage } from './pages/dashboard/ValidasiSantriPage';
+import { GuruPage } from './pages/dashboard/GuruPage';
+import { KitabPage } from './pages/dashboard/KitabPage';
+import { AbsensiPage } from './pages/dashboard/AbsensiPage';
+import { JurnalPengajianPage } from './pages/dashboard/JurnalPengajianPage';
+import { UserManagementPage } from './pages/dashboard/UserManagementPage';
+import { LandingContentPage } from './pages/dashboard/LandingContentPage';
+
+function NotFound() {
+    return (
+        <div style={{
+            minHeight: '100vh', display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center',
+            background: 'var(--bg)',
+        }}>
+            <div style={{ fontSize: 80, marginBottom: 16 }}>404</div>
+            <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>Halaman Tidak Ditemukan</h1>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>Halaman yang Anda cari tidak ada.</p>
+            <a href="/" className="btn btn-primary btn-md">Kembali ke Beranda</a>
+        </div>
+    );
+}
+
+export function AppRouter() {
+    return (
+        <BrowserRouter>
+            <AuthProvider>
+                <Routes>
+                    {/* Public routes */}
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/daftar" element={<RegisterPage />} />
+
+                    {/* Dashboard routes */}
+                    <Route path="/dashboard" element={<DashboardLayout />}>
+                        <Route index element={<DashboardPage />} />
+                        <Route path="santri" element={<SantriPage />} />
+                        <Route path="validasi" element={<ValidasiSantriPage />} />
+                        <Route path="guru" element={<GuruPage />} />
+                        <Route path="kitab" element={<KitabPage />} />
+                        <Route path="absensi" element={<AbsensiPage />} />
+                        <Route path="jurnal" element={<JurnalPengajianPage />} />
+                        <Route path="users" element={<UserManagementPage />} />
+                        <Route path="landing" element={<LandingContentPage />} />
+                    </Route>
+
+                    <Route path="*" element={<NotFound />} />
+                </Routes>
+            </AuthProvider>
+        </BrowserRouter>
+    );
+}

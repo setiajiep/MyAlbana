@@ -1,0 +1,151 @@
+import apiClient from './api';
+import type { Santri } from '../types/models';
+import type { ApiResponse } from '../types/api';
+
+export const santriService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/santri', { params });
+        return res.data;
+    },
+    async getPending() {
+        const res = await apiClient.get('/api/santri/pending');
+        return res.data.data as Santri[];
+    },
+    async getById(id: number) {
+        const res = await apiClient.get(`/api/santri/${id}`);
+        return res.data.data as Santri;
+    },
+    async update(id: number, data: Partial<Santri>): Promise<ApiResponse<Santri>> {
+        const res = await apiClient.put(`/api/santri/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/santri/${id}`);
+        return res.data;
+    },
+    async validate(id: number, action: 'terima' | 'tolak', kelompok?: string) {
+        const res = await apiClient.put(`/api/santri/${id}/validate`, { action, kelompok });
+        return res.data;
+    },
+};
+
+export const guruService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/guru', { params });
+        return res.data;
+    },
+    async getById(id: number) {
+        const res = await apiClient.get(`/api/guru/${id}`);
+        return res.data.data;
+    },
+    async create(data: unknown) {
+        const res = await apiClient.post('/api/guru', data);
+        return res.data;
+    },
+    async update(id: number, data: unknown) {
+        const res = await apiClient.put(`/api/guru/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/guru/${id}`);
+        return res.data;
+    },
+};
+
+export const kitabService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/kitab', { params });
+        return res.data;
+    },
+    async getById(id: number) {
+        const res = await apiClient.get(`/api/kitab/${id}`);
+        return res.data.data;
+    },
+    async create(data: unknown) {
+        const res = await apiClient.post('/api/kitab', data);
+        return res.data;
+    },
+    async update(id: number, data: unknown) {
+        const res = await apiClient.put(`/api/kitab/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/kitab/${id}`);
+        return res.data;
+    },
+};
+
+export const absensiService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/absensi', { params });
+        return res.data;
+    },
+    async create(data: unknown) {
+        const res = await apiClient.post('/api/absensi', data);
+        return res.data;
+    },
+    async update(id: number, data: unknown) {
+        const res = await apiClient.put(`/api/absensi/${id}`, data);
+        return res.data;
+    },
+    async getRekap(params?: Record<string, string>) {
+        const res = await apiClient.get('/api/absensi/rekap', { params });
+        return res.data.data;
+    },
+};
+
+export const jurnalService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/jurnal', { params });
+        return res.data;
+    },
+    async create(data: unknown) {
+        const res = await apiClient.post('/api/jurnal', data);
+        return res.data;
+    },
+    async update(id: number, data: unknown) {
+        const res = await apiClient.put(`/api/jurnal/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/jurnal/${id}`);
+        return res.data;
+    },
+};
+
+export const landingService = {
+    async getAll() {
+        const res = await apiClient.get('/api/landing');
+        return res.data.data;
+    },
+    async getAllAdmin() {
+        const res = await apiClient.get('/api/landing/all');
+        return res.data.data;
+    },
+    async update(section_key: string, data: unknown) {
+        const res = await apiClient.put(`/api/landing/${section_key}`, data);
+        return res.data;
+    },
+};
+
+export const dashboardService = {
+    async getStats() {
+        const res = await apiClient.get('/api/dashboard/stats');
+        return res.data.data;
+    },
+};
+
+export const userService = {
+    async getAll(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/users', { params });
+        return res.data;
+    },
+    async update(id: number, data: unknown) {
+        const res = await apiClient.put(`/api/users/${id}`, data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/users/${id}`);
+        return res.data;
+    },
+};

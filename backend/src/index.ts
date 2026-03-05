@@ -1,0 +1,53 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { Env } from './types/env.d';
+
+// Import routes
+import authRoutes from './routes/auth.routes';
+import santriRoutes from './routes/santri.routes';
+import guruRoutes from './routes/guru.routes';
+import kitabRoutes from './routes/kitab.routes';
+import absensiRoutes from './routes/absensi.routes';
+import jurnalRoutes from './routes/jurnal.routes';
+import landingRoutes from './routes/landing.routes';
+import dashboardRoutes from './routes/dashboard.routes';
+import userRoutes from './routes/user.routes';
+
+const app = new Hono<{ Bindings: Env }>();
+
+// CORS middleware
+app.use('*', cors({
+    origin: (origin) => {
+        const allowed = ['http://localhost:5173', 'https://myalbana.pages.dev'];
+        if (!origin || allowed.includes(origin) || origin.endsWith('.pages.dev')) return origin;
+        return null;
+    },
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+}));
+
+// Health check
+app.get('/', (c) => c.json({ success: true, message: 'MyAlbana API v1.0' }));
+
+// Routes
+app.route('/api/auth', authRoutes);
+app.route('/api/santri', santriRoutes);
+app.route('/api/guru', guruRoutes);
+app.route('/api/kitab', kitabRoutes);
+app.route('/api/absensi', absensiRoutes);
+app.route('/api/jurnal', jurnalRoutes);
+app.route('/api/landing', landingRoutes);
+app.route('/api/dashboard', dashboardRoutes);
+app.route('/api/users', userRoutes);
+
+// 404 handler
+app.notFound((c) => c.json({ success: false, error: 'Not Found', message: 'Route not found' }, 404));
+
+// Global error handler
+app.onError((err, c) => {
+    console.error('Global error:', err);
+    return c.json({ success: false, error: 'Internal Server Error', message: 'Something went wrong' }, 500);
+});
+
+export default app;

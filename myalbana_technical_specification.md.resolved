@@ -1,0 +1,1247 @@
+# MyAlbana - Technical Specification Document
+## Sistem Manajemen Pondok Pesantren Burhan Albana
+
+> [!IMPORTANT]
+> Dokumen ini adalah **blueprint implementasi penuh** untuk aplikasi MyAlbana. Dirancang agar AI coding agent dapat langsung mengimplementasikannya step-by-step tanpa ambiguitas.
+
+---
+
+## 1. System Architecture
+
+### 1.1 Overview Arsitektur
+
+```mermaid
+graph TD
+    subgraph "Client Layer"
+        A["React Frontend<br/>(Cloudflare Pages)"]
+    end
+
+    subgraph "API Layer"
+        B["Cloudflare Worker<br/>(Hono.js REST API)"]
+    end
+
+    subgraph "Data Layer"
+        C["Cloudflare D1<br/>(SQLite Database)"]
+    end
+
+    A -->|"HTTPS REST API Calls<br/>+ JWT Bearer Token"| B
+    B -->|"D1 Binding<br/>(env.DB)"| C
+```
+
+### 1.2 Deployment Topology
+
+| Layer | Service | Domain |
+|-------|---------|--------|
+| Frontend | Cloudflare Pages | `myalbana.pages.dev` |
+| Backend API | Cloudflare Workers | `api-myalbana.<domain>.workers.dev` |
+| Database | Cloudflare D1 | Internal binding via `wrangler.toml` |
+
+### 1.3 Authentication Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User (Browser)
+    participant F as React Frontend
+    participant W as Cloudflare Worker API
+    participant D as D1 Database
+
+    U->>F: Akses halaman login
+    F->>W: POST /api/auth/login {email, password}
+    W->>D: SELECT user WHERE email
+    D-->>W: User record
+    W->>W: bcrypt.compare(password, hash)
+    alt Password valid
+        W->>W: Generate JWT {userId, role, exp: 24h}
+        W-->>F: {success: true, token, user}
+        F->>F: Simpan token di localStorage
+        F->>F: Redirect ke dashboard berdasarkan role
+    else Password invalid
+        W-->>F: {success: false, error: "Invalid credentials"}
+    end
+```
+
+### 1.4 Role-Based Access Flow
+
+```mermaid
+graph LR
+    subgraph "Middleware Pipeline"
+        M1["authMiddleware<br/>Verify JWT"]
+        M2["roleMiddleware<br/>Check Permission"]
+        M3["Route Handler"]
+    end
+
+    REQ["Incoming Request"] --> M1
+    M1 -->|"Valid Token"| M2
+    M1 -->|"Invalid/Expired"| R1["401 Unauthorized"]
+    M2 -->|"Role Allowed"| M3
+    M2 -->|"Role Denied"| R2["403 Forbidden"]
+```
+
+| Akses | Admin | Guru | Santri | Public |
+|-------|:-----:|:----:|:------:|:------:|
+| Landing Page (view) | ✅ | ✅ | ✅ | ✅ |
+| Landing Page (edit) | ✅ | ❌ | ❌ | ❌ |
+| Pendaftaran Santri | ❌ | ❌ | ❌ | ✅ |
+| Validasi Santri | ✅ | ❌ | ❌ | ❌ |
+| Manajemen Santri | ✅ | 👁️ | ❌ | ❌ |
+| Manajemen Guru | ✅ | ❌ | ❌ | ❌ |
+| Manajemen Kitab | ✅ | 👁️ | 👁️ | ❌ |
+| Input Absensi | ✅ | ✅ | ❌ | ❌ |
+| Lihat Absensi | ✅ (semua) | ✅ (kelasnya) | ✅ (sendiri) | ❌ |
+| Input Jurnal | ✅ | ✅ | ❌ | ❌ |
+| Lihat Jurnal | ✅ (semua) | ✅ (sendiri) | 👁️ | ❌ |
+| Dashboard | ✅ | ✅ | ✅ | ❌ |
+| Manajemen User | ✅ | ❌ | ❌ | ❌ |
+
+> 👁️ = View only
+
+---
+
+## 2. Project Structure
+
+### 2.1 Monorepo Root
+
+```
+NewMyAlbana/
+├── frontend/                    # React + Vite + TypeScript
+├── backend/                     # Cloudflare Workers + Hono.js
+├── shared/                      # Shared types & constants
+├── PlanMyAlbana.txt             # Dokumen perencanaan
+└── README.md
+```
+
+### 2.2 Frontend Structure
+
+```
+frontend/
+├── public/
+│   ├── favicon.ico
+│   └── logo.png
+├── src/
+│   ├── components/
+│   │   ├── ui/                  # Reusable UI components
+│   │   │   ├── Button.tsx
+│   │   │   ├── Input.tsx
+│   │   │   ├── Select.tsx
+│   │   │   ├── Modal.tsx
+│   │   │   ├── Table.tsx
+│   │   │   ├── Pagination.tsx
+│   │   │   ├── SearchFilter.tsx
+│   │   │   ├── StatCard.tsx
+│   │   │   ├── Badge.tsx
+│   │   │   ├── Toast.tsx
+│   │   │   ├── LoadingSpinner.tsx
+│   │   │   └── ConfirmDialog.tsx
+│   │   ├── layout/
+│   │   │   ├── Sidebar.tsx
+│   │   │   ├── Header.tsx
+│   │   │   ├── DashboardLayout.tsx
+│   │   │   └── PublicLayout.tsx
+│   │   ├── forms/
+│   │   │   ├── SantriRegistrationForm.tsx
+│   │   │   ├── AbsensiForm.tsx
+│   │   │   ├── JurnalForm.tsx
+│   │   │   ├── KitabForm.tsx
+│   │   │   └── GuruForm.tsx
+│   │   └── landing/
+│   │       ├── HeroSection.tsx
+│   │       ├── AboutSection.tsx
+│   │       ├── VisiMisiSection.tsx
+│   │       ├── InfoPendaftaranSection.tsx
+│   │       └── BeritaSection.tsx
+│   ├── pages/
+│   │   ├── public/
+│   │   │   ├── LandingPage.tsx
+│   │   │   ├── RegisterPage.tsx
+│   │   │   └── LoginPage.tsx
+│   │   ├── dashboard/
+│   │   │   ├── DashboardPage.tsx
+│   │   │   ├── SantriPage.tsx
+│   │   │   ├── ValidasiSantriPage.tsx
+│   │   │   ├── AbsensiPage.tsx
+│   │   │   ├── KitabPage.tsx
+│   │   │   ├── GuruPage.tsx
+│   │   │   ├── JurnalPengajianPage.tsx
+│   │   │   ├── UserManagementPage.tsx
+│   │   │   └── LandingContentPage.tsx
+│   │   └── NotFoundPage.tsx
+│   ├── hooks/
+│   │   ├── useAuth.ts
+│   │   ├── useApi.ts
+│   │   ├── usePagination.ts
+│   │   ├── useDebounce.ts
+│   │   └── useToast.ts
+│   ├── services/
+│   │   ├── api.ts                # Axios/fetch instance + interceptors
+│   │   ├── authService.ts
+│   │   ├── santriService.ts
+│   │   ├── guruService.ts
+│   │   ├── absensiService.ts
+│   │   ├── kitabService.ts
+│   │   ├── jurnalService.ts
+│   │   ├── landingService.ts
+│   │   └── userService.ts
+│   ├── contexts/
+│   │   └── AuthContext.tsx
+│   ├── utils/
+│   │   ├── constants.ts
+│   │   ├── formatters.ts
+│   │   └── validators.ts
+│   ├── types/
+│   │   ├── auth.ts
+│   │   ├── santri.ts
+│   │   ├── guru.ts
+│   │   ├── absensi.ts
+│   │   ├── kitab.ts
+│   │   ├── jurnal.ts
+│   │   └── api.ts
+│   ├── router.tsx
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── tailwind.config.js
+```
+
+### 2.3 Backend Structure
+
+```
+backend/
+├── src/
+│   ├── routes/
+│   │   ├── auth.routes.ts
+│   │   ├── santri.routes.ts
+│   │   ├── guru.routes.ts
+│   │   ├── absensi.routes.ts
+│   │   ├── kitab.routes.ts
+│   │   ├── jurnal.routes.ts
+│   │   ├── landing.routes.ts
+│   │   ├── user.routes.ts
+│   │   └── dashboard.routes.ts
+│   ├── controllers/
+│   │   ├── auth.controller.ts
+│   │   ├── santri.controller.ts
+│   │   ├── guru.controller.ts
+│   │   ├── absensi.controller.ts
+│   │   ├── kitab.controller.ts
+│   │   ├── jurnal.controller.ts
+│   │   ├── landing.controller.ts
+│   │   ├── user.controller.ts
+│   │   └── dashboard.controller.ts
+│   ├── middleware/
+│   │   ├── auth.middleware.ts
+│   │   ├── role.middleware.ts
+│   │   ├── cors.middleware.ts
+│   │   └── validation.middleware.ts
+│   ├── services/
+│   │   ├── auth.service.ts
+│   │   ├── santri.service.ts
+│   │   ├── guru.service.ts
+│   │   ├── absensi.service.ts
+│   │   ├── kitab.service.ts
+│   │   ├── jurnal.service.ts
+│   │   ├── landing.service.ts
+│   │   ├── user.service.ts
+│   │   └── dashboard.service.ts
+│   ├── utils/
+│   │   ├── jwt.ts
+│   │   ├── password.ts
+│   │   ├── response.ts
+│   │   └── validators.ts
+│   ├── types/
+│   │   ├── env.d.ts
+│   │   └── models.ts
+│   └── index.ts                  # Entry point Hono app
+├── migrations/
+│   └── 0001_initial_schema.sql
+├── package.json
+├── tsconfig.json
+├── wrangler.toml
+└── vitest.config.ts
+```
+
+### 2.4 Shared Types
+
+```
+shared/
+├── types/
+│   ├── user.ts
+│   ├── santri.ts
+│   ├── guru.ts
+│   ├── absensi.ts
+│   ├── kitab.ts
+│   ├── jurnal.ts
+│   └── api.ts
+└── constants/
+    ├── roles.ts
+    ├── status.ts
+    └── sessions.ts
+```
+
+---
+
+## 3. Database Design
+
+### 3.1 Entity Relationship Diagram (ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o| SANTRI : "has profile"
+    USERS ||--o| GURU : "has profile"
+    GURU ||--o{ GURU_KITAB : "mengajar"
+    KITAB ||--o{ GURU_KITAB : "diajarkan oleh"
+    KITAB ||--o{ KITAB_JILID : "memiliki"
+    SANTRI ||--o{ ABSENSI : "memiliki"
+    GURU ||--o{ ABSENSI : "mencatat"
+    GURU ||--o{ JURNAL_PENGAJIAN : "mencatat"
+    KITAB ||--o{ JURNAL_PENGAJIAN : "referensi"
+    KITAB_JILID ||--o{ JURNAL_PENGAJIAN : "referensi jilid"
+
+    USERS {
+        INTEGER id PK
+        TEXT email UK
+        TEXT password_hash
+        TEXT name
+        TEXT role "admin|guru|santri"
+        TEXT status "active|inactive|pending"
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    SANTRI {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT nama
+        TEXT tanggal_lahir
+        TEXT alamat
+        TEXT daerah
+        TEXT desa
+        TEXT kelompok
+        TEXT wali
+        TEXT nomor_whatsapp
+        TEXT status "pending|aktif|ditolak"
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    GURU {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT nama
+        TEXT nomor_whatsapp
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    GURU_KITAB {
+        INTEGER id PK
+        INTEGER guru_id FK
+        INTEGER kitab_id FK
+        INTEGER jilid_id FK
+        INTEGER halaman_awal
+        INTEGER halaman_akhir
+    }
+
+    KITAB {
+        INTEGER id PK
+        TEXT nama_kitab
+        INTEGER jumlah_jilid
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    KITAB_JILID {
+        INTEGER id PK
+        INTEGER kitab_id FK
+        INTEGER nomor_jilid
+        INTEGER halaman_awal
+        INTEGER halaman_akhir
+        INTEGER jumlah_halaman
+    }
+
+    ABSENSI {
+        INTEGER id PK
+        INTEGER santri_id FK
+        INTEGER guru_id FK
+        TEXT tanggal
+        TEXT sesi "fajar|pagi|siang|malam"
+        TEXT status "hadir|izin|sakit|alfa"
+        TEXT catatan
+        TEXT created_at
+    }
+
+    JURNAL_PENGAJIAN {
+        INTEGER id PK
+        INTEGER guru_id FK
+        INTEGER kitab_id FK
+        INTEGER jilid_id FK
+        TEXT tanggal
+        TEXT sesi "fajar|pagi|siang|malam"
+        INTEGER batas_halaman
+        TEXT catatan
+        TEXT created_at
+    }
+
+    LANDING_CONTENT {
+        INTEGER id PK
+        TEXT section_key UK "profil|visi_misi|info_pendaftaran|berita"
+        TEXT title
+        TEXT content
+        TEXT image_url
+        INTEGER sort_order
+        INTEGER is_active
+        TEXT updated_at
+        INTEGER updated_by FK
+    }
+```
+
+### 3.2 Table Definitions
+
+#### `users`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `email` | TEXT | NOT NULL, UNIQUE | Email login |
+| `password_hash` | TEXT | NOT NULL | Hashed password (bcrypt) |
+| `name` | TEXT | NOT NULL | Nama lengkap |
+| `role` | TEXT | NOT NULL, CHECK(role IN ('admin','guru','santri')) | Role user |
+| `status` | TEXT | DEFAULT 'active' | Status akun |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update |
+
+#### `santri`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `user_id` | INTEGER | REFERENCES users(id) | Relasi ke akun user |
+| `nama` | TEXT | NOT NULL | Nama lengkap |
+| `tanggal_lahir` | TEXT | NOT NULL | Format: YYYY-MM-DD |
+| `alamat` | TEXT | NOT NULL | Alamat lengkap |
+| `daerah` | TEXT | NOT NULL | Daerah asal |
+| `desa` | TEXT | NOT NULL | Desa asal |
+| `kelompok` | TEXT | | Kelompok ngaji |
+| `wali` | TEXT | NOT NULL | Nama wali |
+| `nomor_whatsapp` | TEXT | NOT NULL | Nomor WhatsApp |
+| `status` | TEXT | DEFAULT 'pending', CHECK(status IN ('pending','aktif','ditolak')) | Status santri |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update |
+
+#### `guru`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `user_id` | INTEGER | REFERENCES users(id) | Relasi ke akun user |
+| `nama` | TEXT | NOT NULL | Nama guru |
+| `nomor_whatsapp` | TEXT | | Nomor WhatsApp |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update |
+
+#### `guru_kitab`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `guru_id` | INTEGER | REFERENCES guru(id) ON DELETE CASCADE | FK Guru |
+| `kitab_id` | INTEGER | REFERENCES kitab(id) ON DELETE CASCADE | FK Kitab |
+| `jilid_id` | INTEGER | REFERENCES kitab_jilid(id) | FK Jilid (opsional) |
+| `halaman_awal` | INTEGER | | Marka halaman awal |
+| `halaman_akhir` | INTEGER | | Marka halaman akhir |
+
+#### `kitab`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `nama_kitab` | TEXT | NOT NULL, UNIQUE | Nama kitab |
+| `jumlah_jilid` | INTEGER | NOT NULL, DEFAULT 1 | Total jilid |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update |
+
+#### `kitab_jilid`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `kitab_id` | INTEGER | REFERENCES kitab(id) ON DELETE CASCADE | FK Kitab |
+| `nomor_jilid` | INTEGER | NOT NULL | Nomor jilid (1, 2, 3, ...) |
+| `halaman_awal` | INTEGER | NOT NULL | Halaman pertama jilid |
+| `halaman_akhir` | INTEGER | NOT NULL | Halaman terakhir jilid |
+| `jumlah_halaman` | INTEGER | GENERATED (halaman_akhir - halaman_awal + 1) | Auto-calc |
+
+#### `absensi`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `santri_id` | INTEGER | REFERENCES santri(id) ON DELETE CASCADE | FK Santri |
+| `guru_id` | INTEGER | REFERENCES guru(id) | FK Guru pencatat |
+| `tanggal` | TEXT | NOT NULL | Format: YYYY-MM-DD |
+| `sesi` | TEXT | NOT NULL, CHECK(sesi IN ('fajar','pagi','siang','malam')) | Sesi pengajian |
+| `status` | TEXT | NOT NULL, CHECK(status IN ('hadir','izin','sakit','alfa')) | Status absensi |
+| `catatan` | TEXT | | Catatan opsional |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+
+> **UNIQUE constraint**: `(santri_id, tanggal, sesi)` — 1 santri hanya 1 absensi per sesi per hari.
+
+#### `jurnal_pengajian`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `guru_id` | INTEGER | REFERENCES guru(id) ON DELETE CASCADE | FK Guru pencatat |
+| `kitab_id` | INTEGER | REFERENCES kitab(id) | FK Kitab |
+| `jilid_id` | INTEGER | REFERENCES kitab_jilid(id) | FK Jilid kitab |
+| `tanggal` | TEXT | NOT NULL | Format: YYYY-MM-DD |
+| `sesi` | TEXT | NOT NULL, CHECK(sesi IN ('fajar','pagi','siang','malam')) | Sesi pengajian |
+| `batas_halaman` | INTEGER | NOT NULL | Halaman terakhir yang dicapai |
+| `catatan` | TEXT | | Catatan opsional |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+
+#### `landing_content`
+
+| Column | Type | Constraint | Deskripsi |
+|--------|------|------------|-----------|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | ID unik |
+| `section_key` | TEXT | NOT NULL, UNIQUE | Key section: profil, visi_misi, info_pendaftaran, berita |
+| `title` | TEXT | NOT NULL | Judul section |
+| `content` | TEXT | NOT NULL | Konten (HTML/Markdown) |
+| `image_url` | TEXT | | URL gambar opsional |
+| `sort_order` | INTEGER | DEFAULT 0 | Urutan tampil |
+| `is_active` | INTEGER | DEFAULT 1 | 1=aktif, 0=hidden |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update |
+| `updated_by` | INTEGER | REFERENCES users(id) | Admin yang update |
+
+---
+
+## 4. API Specification
+
+### 4.1 Standard Response Format
+
+Semua API response menggunakan format standar:
+
+```json
+// Success Response
+{
+  "success": true,
+  "data": { ... },
+  "message": "Operation successful"
+}
+
+// Error Response
+{
+  "success": false,
+  "error": "Error description",
+  "message": "Human-readable error message"
+}
+
+// Paginated Response
+{
+  "success": true,
+  "data": [ ... ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 100,
+    "totalPages": 10
+  }
+}
+```
+
+### 4.2 Authentication Endpoints
+
+#### `POST /api/auth/register`
+> **Access**: Public (pendaftaran santri baru)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, email, password, nomor_whatsapp }` |
+| **Response** | `{ success, data: { user_id, santri_id }, message: "Pendaftaran berhasil, menunggu validasi" }` |
+| **Logic** | 1. Cek email unik → 2. Hash password → 3. Insert users (role=santri, status=pending) → 4. Insert santri (status=pending) |
+
+#### `POST /api/auth/login`
+> **Access**: Public
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ email, password }` |
+| **Response** | `{ success, data: { token, user: { id, name, email, role } } }` |
+| **Logic** | 1. Cek email ada → 2. Cek user status=active → 3. bcrypt.compare → 4. Generate JWT (exp 24h) |
+
+#### `GET /api/auth/me`
+> **Access**: Authenticated
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Headers** | `Authorization: Bearer <token>` |
+| **Response** | `{ success, data: { id, name, email, role } }` |
+
+#### `POST /api/auth/change-password`
+> **Access**: Authenticated
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ current_password, new_password }` |
+| **Response** | `{ success, message: "Password berhasil diubah" }` |
+
+---
+
+### 4.3 Santri Endpoints
+
+#### `GET /api/santri`
+> **Access**: Admin, Guru (view only)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?page=1&limit=10&search=nama&status=aktif&kelompok=A` |
+| **Response** | Paginated list of santri |
+
+#### `GET /api/santri/:id`
+> **Access**: Admin, Guru, Santri (own only)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Response** | Detail data santri |
+
+#### `PUT /api/santri/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp }` |
+| **Response** | Updated santri data |
+
+#### `DELETE /api/santri/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Response** | `{ success, message: "Santri berhasil dihapus" }` |
+| **Logic** | Soft delete: set user status=inactive |
+
+---
+
+### 4.4 Validasi Santri Endpoints
+
+#### `GET /api/santri/pending`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Response** | List santri dengan status=pending |
+
+#### `PUT /api/santri/:id/validate`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ action: "terima" \| "tolak", kelompok?: "A" }` |
+| **Logic** | Jika terima: santri.status=aktif, users.status=active. Jika tolak: santri.status=ditolak |
+
+---
+
+### 4.5 Guru Endpoints
+
+#### `GET /api/guru`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?page=1&limit=10&search=nama` |
+| **Response** | Paginated list guru + kitab yang diajarkan |
+
+#### `POST /api/guru`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama, email, password, nomor_whatsapp, kitab_assignments: [{ kitab_id, jilid_id, halaman_awal, halaman_akhir }] }` |
+| **Logic** | 1. Create user (role=guru) → 2. Create guru → 3. Insert guru_kitab records |
+
+#### `PUT /api/guru/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama, nomor_whatsapp, kitab_assignments: [...] }` |
+| **Logic** | Update guru + replace guru_kitab records |
+
+#### `DELETE /api/guru/:id`
+> **Access**: Admin
+
+---
+
+### 4.6 Kitab Endpoints
+
+#### `GET /api/kitab`
+> **Access**: Admin, Guru, Santri
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?page=1&limit=10&search=nama_kitab` |
+| **Response** | List kitab + jilid |
+
+#### `POST /api/kitab`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama_kitab, jumlah_jilid, jilid: [{ nomor_jilid, halaman_awal, halaman_akhir }] }` |
+| **Logic** | 1. Insert kitab → 2. Insert kitab_jilid records |
+
+#### `PUT /api/kitab/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ nama_kitab, jumlah_jilid, jilid: [...] }` |
+| **Logic** | Update kitab + replace jilid records |
+
+#### `DELETE /api/kitab/:id`
+> **Access**: Admin
+
+---
+
+### 4.7 Absensi Endpoints
+
+#### `GET /api/absensi`
+> **Access**: Admin (semua), Guru (kelasnya), Santri (sendiri)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?tanggal=2026-03-05&sesi=pagi&kelompok=A&page=1&limit=20` |
+| **Response** | Paginated absensi records |
+| **Logic** | Filter berdasarkan role: Admin=all, Guru=by guru_id, Santri=by santri_id |
+
+#### `POST /api/absensi`
+> **Access**: Admin, Guru
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ tanggal, sesi, records: [{ santri_id, status, catatan }] }` |
+| **Logic** | Batch insert absensi. Cek unique constraint (santri_id, tanggal, sesi). |
+
+#### `PUT /api/absensi/:id`
+> **Access**: Admin, Guru (own records)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ status, catatan }` |
+
+#### `GET /api/absensi/rekap`
+> **Access**: Admin, Guru
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?bulan=2026-03&kelompok=A` |
+| **Response** | Rekap absensi per santri (total hadir, izin, sakit, alfa) |
+
+---
+
+### 4.8 Jurnal Pengajian Endpoints
+
+#### `GET /api/jurnal`
+> **Access**: Admin (semua), Guru (sendiri), Santri (view)
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?tanggal=2026-03-05&guru_id=1&kitab_id=1&sesi=pagi&page=1&limit=20` |
+| **Response** | Paginated jurnal records + relasi guru, kitab, jilid |
+
+#### `POST /api/jurnal`
+> **Access**: Admin, Guru
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ tanggal, sesi, kitab_id, jilid_id, batas_halaman, catatan }` |
+| **Logic** | Insert jurnal. `guru_id` otomatis dari JWT token. |
+
+#### `PUT /api/jurnal/:id`
+> **Access**: Admin, Guru (own records)
+
+#### `DELETE /api/jurnal/:id`
+> **Access**: Admin
+
+---
+
+### 4.9 Landing Content Endpoints
+
+#### `GET /api/landing`
+> **Access**: Public
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Response** | All active landing content sections |
+
+#### `PUT /api/landing/:section_key`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ title, content, image_url, is_active }` |
+
+---
+
+### 4.10 Dashboard Endpoints
+
+#### `GET /api/dashboard/stats`
+> **Access**: Admin, Guru, Santri
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Response (Admin)** | `{ total_santri, santri_aktif, santri_pending, total_guru, total_kitab, absensi_hari_ini, jurnal_hari_ini }` |
+| **Response (Guru)** | `{ total_santri_diajar, absensi_hari_ini, jurnal_saya, kitab_diajar }` |
+| **Response (Santri)** | `{ rekap_absensi: { hadir, izin, sakit, alfa }, jurnal_terbaru }` |
+
+---
+
+### 4.11 User Management Endpoints
+
+#### `GET /api/users`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Query Params** | `?page=1&limit=10&role=guru&search=nama` |
+| **Response** | Paginated user list |
+
+#### `PUT /api/users/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Request Body** | `{ name, email, role, status }` |
+
+#### `DELETE /api/users/:id`
+> **Access**: Admin
+
+| Field | Deskripsi |
+|-------|-----------|
+| **Logic** | Set status=inactive (soft delete) |
+
+---
+
+## 5. UI Page Structure & Design
+
+### 5.1 Design System
+
+| Token | Value |
+|-------|-------|
+| **Primary Color** | `#0E7C61` (emerald green — nuansa islami) |
+| **Primary Dark** | `#065F48` |
+| **Primary Light** | `#D1FAE5` |
+| **Secondary Color** | `#1E3A5F` (navy blue) |
+| **Accent Color** | `#F59E0B` (gold — ornamen islami) |
+| **Background** | `#F8FAFC` |
+| **Surface** | `#FFFFFF` |
+| **Text Primary** | `#1E293B` |
+| **Text Secondary** | `#64748B` |
+| **Error** | `#EF4444` |
+| **Success** | `#10B981` |
+| **Warning** | `#F59E0B` |
+| **Font Family** | `Inter` (heading) + `Plus Jakarta Sans` (body) |
+| **Border Radius** | `8px` (cards), `6px` (buttons), `4px` (inputs) |
+
+### 5.2 Public Pages
+
+#### Landing Page (`/`)
+```
+┌───────────────────────────────────────────────────┐
+│ [Logo]  MyAlbana  [Tentang] [Pendaftaran] [Login] │
+├───────────────────────────────────────────────────┤
+│                                                   │
+│   ╔═══════════════════════════════════════════╗    │
+│   ║  HERO SECTION                            ║    │
+│   ║  "Pondok Pesantren Burhan Albana"        ║    │
+│   ║  Tagline pesantren                       ║    │
+│   ║  [Daftar Sekarang]  [Selengkapnya]       ║    │
+│   ╚═══════════════════════════════════════════╝    │
+│                                                   │
+│   ┌─────────┐ ┌─────────┐ ┌─────────┐            │
+│   │ Santri  │ │  Guru   │ │  Kitab  │  ← Stats  │
+│   │  120+   │ │  15+    │ │  25+    │            │
+│   └─────────┘ └─────────┘ └─────────┘            │
+│                                                   │
+│   === PROFIL PESANTREN ===                        │
+│   (content dari landing_content)                  │
+│                                                   │
+│   === VISI & MISI ===                             │
+│   (content dari landing_content)                  │
+│                                                   │
+│   === INFORMASI PENDAFTARAN ===                   │
+│   (content dari landing_content)                  │
+│   [Daftar Sekarang]                               │
+│                                                   │
+│   === BERITA & PENGUMUMAN ===                     │
+│   (content dari landing_content)                  │
+│                                                   │
+│   ┌─────────────────────────────────────────┐     │
+│   │  FOOTER                                 │     │
+│   │  © 2026 Pondok Pesantren Burhan Albana  │     │
+│   │  Kontak | Alamat | Sosial Media          │     │
+│   └─────────────────────────────────────────┘     │
+└───────────────────────────────────────────────────┘
+```
+
+#### Register Page (`/daftar`)
+```
+Form pendaftaran santri baru:
+- Multi-step form (2 steps):
+  Step 1: Data Pribadi (nama, tanggal_lahir, alamat, daerah, desa, wali, nomor_whatsapp)
+  Step 2: Data Akun (email, password, confirm_password, kelompok)
+- Real-time validation
+- Success state: "Pendaftaran berhasil! Silakan tunggu validasi admin."
+```
+
+#### Login Page (`/login`)
+```
+- Email + password form
+- Remember me checkbox
+- Link ke halaman pendaftaran
+- Error handling untuk wrong credentials / pending account
+```
+
+### 5.3 Dashboard Pages
+
+#### Dashboard Layout
+```
+┌────────────────────────────────────────────────────────┐
+│ ┌──────────┐ ┌──────────────────────────────────────┐  │
+│ │          │ │ Header: [Search] [Notifications] [👤] │  │
+│ │ SIDEBAR  │ ├──────────────────────────────────────┤  │
+│ │          │ │                                      │  │
+│ │ [Logo]   │ │          MAIN CONTENT               │  │
+│ │          │ │                                      │  │
+│ │ Dashboard│ │                                      │  │
+│ │ Santri   │ │                                      │  │
+│ │ Validasi │ │                                      │  │
+│ │ Absensi  │ │                                      │  │
+│ │ Kitab    │ │                                      │  │
+│ │ Guru     │ │                                      │  │
+│ │ Jurnal   │ │                                      │  │
+│ │ Users    │ │                                      │  │
+│ │ Landing  │ │                                      │  │
+│ │          │ │                                      │  │
+│ │ [Logout] │ │                                      │  │
+│ └──────────┘ └──────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────┘
+```
+
+> Sidebar menu ditampilkan berdasarkan role user. Contoh: Santri hanya melihat Dashboard, Absensi Saya, Kitab, Jurnal.
+
+#### Dashboard Page (`/dashboard`)
+
+**Admin view:**
+```
+┌────────────────────────────────────────────────┐
+│  📊 Dashboard                                  │
+├────────────────────────────────────────────────┤
+│                                                │
+│  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐          │
+│  │ 120  │ │  5   │ │  15  │ │  25  │          │
+│  │Santri│ │Pending│ │ Guru │ │Kitab │          │
+│  │Aktif │ │      │ │      │ │      │          │
+│  └──────┘ └──────┘ └──────┘ └──────┘          │
+│                                                │
+│  ┌─── Absensi Hari Ini ───┐ ┌── Aktivitas ──┐ │
+│  │ Chart absensi harian   │ │ 5 jurnal baru  │ │
+│  │ (bar chart per sesi)   │ │ 3 santri baru  │ │
+│  └────────────────────────┘ └────────────────┘ │
+└────────────────────────────────────────────────┘
+```
+
+#### Santri Management Page (`/dashboard/santri`)
+```
+┌─────────────────────────────────────────────────┐
+│  👨‍🎓 Daftar Santri              [+ Tambah Santri]│
+├─────────────────────────────────────────────────┤
+│  [🔍 Search...] [Status ▼] [Kelompok ▼]        │
+│                                                 │
+│  ┌──────────────────────────────────────────┐   │
+│  │ No │ Nama    │ Kelompok │ Status │ Aksi  │   │
+│  ├────┼─────────┼──────────┼────────┼───────┤   │
+│  │ 1  │ Ahmad   │ A        │ Aktif  │ [✏️][🗑]│   │
+│  │ 2  │ Budi    │ B        │ Aktif  │ [✏️][🗑]│   │
+│  └──────────────────────────────────────────┘   │
+│                                                 │
+│  [◀ 1 2 3 ... 10 ▶]                            │
+└─────────────────────────────────────────────────┘
+```
+
+#### Validasi Santri Page (`/dashboard/validasi`)
+```
+Cards layout menampilkan santri pending.
+Setiap card:
+- Foto/avatar
+- Nama, alamat, wali, nomor WA
+- Tombol [✅ Terima] [❌ Tolak]
+- Modal konfirmasi + input kelompok (saat terima)
+```
+
+#### Absensi Page (`/dashboard/absensi`)
+```
+- Filter: tanggal, sesi, kelompok
+- Tabel batch input (checkbox per santri)
+- Guru memilih tanggal + sesi → muncul list santri
+- Status pilihan: hadir/izin/sakit/alfa (radio button per santri)
+- Tombol [Simpan Absensi]
+- Tab: [Input Absensi] [Rekap Absensi]
+```
+
+#### Kitab Page (`/dashboard/kitab`)
+```
+- Tabel daftar kitab + expandable jilid
+- CRUD operations via modal
+- Form: nama_kitab, jumlah_jilid, detail per jilid
+```
+
+#### Guru Page (`/dashboard/guru`)
+```
+- Tabel daftar guru + kitab yang diajarkan
+- CRUD via modal
+- Form: data guru + assignment kitab (multi-select)
+```
+
+#### Jurnal Pengajian Page (`/dashboard/jurnal`)
+```
+- Filter: tanggal, guru, kitab, sesi
+- Tabel jurnal with detail view
+- Form: tanggal, sesi, kitab (dropdown), jilid (dropdown berdasar kitab), batas halaman, catatan
+```
+
+---
+
+## 6. Component Design
+
+### 6.1 Reusable Components
+
+| Component | Props | Deskripsi |
+|-----------|-------|-----------|
+| `Button` | `variant: 'primary'\|'secondary'\|'danger'\|'ghost'`, `size: 'sm'\|'md'\|'lg'`, `loading`, `disabled`, `icon` | Tombol dengan loading state & variants |
+| `Input` | `label`, `type`, `error`, `helper`, `required` | Form input dengan label & error |
+| `Select` | `label`, `options`, `value`, `onChange`, `placeholder` | Dropdown select |
+| `Modal` | `isOpen`, `onClose`, `title`, `size: 'sm'\|'md'\|'lg'` | Dialog modal |
+| `Table` | `columns`, `data`, `sortable`, `onSort` | Data table dengan sorting |
+| `Pagination` | `currentPage`, `totalPages`, `onPageChange` | Navigasi halaman |
+| `SearchFilter` | `onSearch`, `filters[]`, `onFilter` | Search bar + filter dropdowns |
+| `StatCard` | `title`, `value`, `icon`, `color`, `trend` | Card statistik dashboard |
+| `Badge` | `variant: 'success'\|'warning'\|'danger'\|'info'`, `label` | Status badge |
+| `Toast` | `type: 'success'\|'error'\|'info'`, `message`, `duration` | Notifikasi toast |
+| `LoadingSpinner` | `size`, `fullPage` | Loading indicator |
+| `ConfirmDialog` | `title`, `message`, `onConfirm`, `onCancel` | Dialog konfirmasi |
+
+---
+
+## 7. State Management Strategy
+
+### 7.1 Auth State (React Context)
+
+```
+AuthContext:
+  state:
+    - user: { id, name, email, role } | null
+    - token: string | null
+    - isLoading: boolean
+    - isAuthenticated: boolean
+  
+  actions:
+    - login(email, password) → set user + token → localStorage
+    - logout() → clear user + token + localStorage
+    - checkAuth() → verify token → refresh user data
+```
+
+### 7.2 API Service Layer
+
+```
+apiClient (fetch wrapper):
+  - baseURL: API_URL from env
+  - Auto-attach Authorization header from localStorage
+  - Response interceptor:
+    - 401 → auto logout + redirect to login
+    - Transform response to standard format
+  - Request interceptor:
+    - Add Content-Type: application/json
+```
+
+### 7.3 Caching Strategy
+
+- **No external state library** — gunakan React state + useEffect
+- **Simple cache**: Store fetched data di component state
+- **Refetch on mutation**: Setelah CREATE/UPDATE/DELETE, refetch data terbaru
+- **Debounced search**: 300ms debounce pada search input
+
+### 7.4 Error Handling Strategy
+
+```
+Layer 1: API Service
+  - Network errors → "Koneksi bermasalah, coba lagi"
+  - 401 → Auto logout
+  - 403 → "Anda tidak memiliki akses"
+  - 422 → Show validation errors per field
+  - 500 → "Server error, hubungi admin"
+
+Layer 2: Component
+  - Try-catch di event handlers
+  - Error state per form/page
+  - Toast notifications for feedback
+
+Layer 3: Global
+  - Error boundary component
+  - Fallback UI untuk uncaught errors
+```
+
+---
+
+## 8. Security Design
+
+### 8.1 JWT Configuration
+
+| Setting | Value |
+|---------|-------|
+| Algorithm | HS256 |
+| Expiry | 24 jam |
+| Payload | `{ userId, role, iat, exp }` |
+| Secret | Environment variable `JWT_SECRET` |
+| Storage (client) | `localStorage` |
+
+### 8.2 Password Security
+
+| Setting | Value |
+|---------|-------|
+| Hashing | bcrypt |
+| Salt rounds | 10 |
+| Min length | 8 characters |
+| Complexity | At least 1 huruf besar, 1 angka |
+
+### 8.3 Middleware Pipeline
+
+```
+1. CORS Middleware
+   - Allow origin: frontend domain
+   - Allow methods: GET, POST, PUT, DELETE
+   - Allow headers: Content-Type, Authorization
+
+2. Auth Middleware (protected routes)
+   - Extract token from Authorization header
+   - Verify JWT signature + expiry
+   - Attach user to context: c.set('user', decoded)
+
+3. Role Middleware (role-specific routes)
+   - Check c.get('user').role against allowed roles
+   - Return 403 if not authorized
+```
+
+### 8.4 Input Validation
+
+- Semua input di-validate di backend menggunakan Zod
+- Sanitize HTML input pada landing content
+- Validate email format, date format, enum values
+- Limit request body size
+
+---
+
+## 9. Task Breakdown for AI Builder
+
+### Phase 1: Project Setup
+
+| Step | Task | Detail |
+|------|------|--------|
+| 1.1 | Setup monorepo | Buat folder structure root, shared types |
+| 1.2 | Setup frontend | `npm create vite@latest frontend -- --template react-ts`, install TailwindCSS, lucide-react, react-router-dom |
+| 1.3 | Setup backend | Init Cloudflare Worker project, install hono, install dev deps |
+| 1.4 | Setup database | Buat `wrangler.toml` dengan D1 binding, buat migration file `0001_initial_schema.sql` dengan semua tabel |
+| 1.5 | Setup design system | Konfigurasi TailwindCSS colors, fonts (Inter + Plus Jakarta Sans), global styles |
+
+### Phase 2: Backend Core
+
+| Step | Task | Detail |
+|------|------|--------|
+| 2.1 | Implement utils | JWT helper, password helper, response helper, validators (Zod) |
+| 2.2 | Implement middleware | CORS, auth middleware, role middleware |
+| 2.3 | Implement auth module | Register, login, me, change-password endpoints |
+| 2.4 | Seed admin user | Create default admin user di migration/seed |
+
+### Phase 3: Backend Modules
+
+| Step | Task | Detail |
+|------|------|--------|
+| 3.1 | Santri module | CRUD + validasi santri (pending/terima/tolak) |
+| 3.2 | Guru module | CRUD guru + guru_kitab assignments |
+| 3.3 | Kitab module | CRUD kitab + kitab_jilid |
+| 3.4 | Absensi module | Batch input, rekap, filtering per role |
+| 3.5 | Jurnal module | CRUD jurnal pengajian |
+| 3.6 | Landing module | CRUD landing content |
+| 3.7 | Dashboard module | Stats endpoint per role |
+| 3.8 | User management | CRUD users (admin only) |
+
+### Phase 4: Frontend Core
+
+| Step | Task | Detail |
+|------|------|--------|
+| 4.1 | Implement UI components | Button, Input, Select, Modal, Table, Pagination, Badge, Toast, StatCard, SearchFilter, LoadingSpinner, ConfirmDialog |
+| 4.2 | Implement layouts | PublicLayout, DashboardLayout (Sidebar + Header) |
+| 4.3 | Implement AuthContext | Login/logout flow, token management, route protection |
+| 4.4 | Implement API service | Fetch wrapper, service files per module |
+| 4.5 | Setup routing | React Router: public routes + protected routes per role |
+
+### Phase 5: Frontend Pages
+
+| Step | Task | Detail |
+|------|------|--------|
+| 5.1 | Landing page | Hero, profil, visi misi, info pendaftaran, berita, footer |
+| 5.2 | Auth pages | Login page + Register page (multi-step form) |
+| 5.3 | Dashboard page | Stat cards, charts, recent activity per role |
+| 5.4 | Santri pages | List santri + validasi santri |
+| 5.5 | Guru page | List guru + CRUD modal |
+| 5.6 | Kitab page | List kitab + jilid management |
+| 5.7 | Absensi page | Batch input + rekap absensi |
+| 5.8 | Jurnal page | List jurnal + input form |
+| 5.9 | User management page | Admin user CRUD |
+| 5.10 | Landing content page | Admin edit landing content |
+
+### Phase 6: Polish & Deploy
+
+| Step | Task | Detail |
+|------|------|--------|
+| 6.1 | Responsive design | Mobile-first responsive untuk semua pages |
+| 6.2 | Error handling | Error boundaries, toast feedback, loading states |
+| 6.3 | Testing | Manual testing semua flows per role |
+| 6.4 | Deploy backend | `wrangler deploy`, set secrets (JWT_SECRET) |
+| 6.5 | Deploy frontend | Connect repo ke Cloudflare Pages, set env vars |
+
+---
+
+## 10. Environment Variables
+
+### Backend (`wrangler.toml`)
+
+```toml
+[vars]
+FRONTEND_URL = "https://myalbana.pages.dev"
+JWT_EXPIRY = "24h"
+
+# Secrets (via wrangler secret put)
+# JWT_SECRET = "..."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "myalbana-db"
+database_id = "<auto-generated>"
+```
+
+### Frontend (`.env`)
+
+```env
+VITE_API_URL=https://api-myalbana.<domain>.workers.dev
+VITE_APP_NAME=MyAlbana
+```
+
+---
+
+> [!TIP]
+> Untuk development lokal, gunakan `wrangler dev` untuk backend dan `npm run dev` untuk frontend. Pastikan CORS dikonfigurasi untuk `http://localhost:5173`.
