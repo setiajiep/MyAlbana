@@ -452,48 +452,59 @@ export function KelasDetailPage() {
 
                 {activeTab === 'sesi_kalender' && (
                     <div style={{ padding: 24 }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
                             {/* Management Sesi */}
-                            <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                                    <h4 style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Clock size={18} /> Master Sesi Pengajian</h4>
-                                    {isAdmin && <button className="btn btn-ghost btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Sesi</button>}
+                            <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                    <div>
+                                        <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Clock className="text-primary" size={24} /> Master Sesi Pengajian</h4>
+                                        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Atur jadwal waktu belajar rutin harian.</p>
+                                    </div>
+                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Tambah Sesi</button>}
                                 </div>
                                 <TableWrapper
                                     header={['Urutan', 'Nama Sesi', 'Waktu', 'Status']}
                                     data={sesiList}
                                     renderRow={(s: any) => (
                                         <tr key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }} style={{ cursor: isAdmin ? 'pointer' : 'default' }}>
-                                            <td>{s.urutan}</td>
-                                            <td style={{ fontWeight: 600 }}>{s.nama_sesi}</td>
-                                            <td>{s.jam_mulai} - {s.jam_selesai}</td>
+                                            <td><div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{s.urutan}</div></td>
+                                            <td style={{ fontWeight: 700 }}>{s.nama_sesi}</td>
+                                            <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</td>
                                             <td><Badge variant={s.aktif ? 'success' : 'error'}>{s.aktif ? 'Aktif' : 'Nonaktif'}</Badge></td>
                                         </tr>
                                     )}
-                                    emptyMessage="Belum ada sesi."
+                                    emptyMessage="Belum ada sesi dikonfigurasi."
                                 />
                             </div>
 
                             {/* Kalender Kegiatan */}
-                            <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                                    <h4 style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Calendar size={18} /> Kalender Libur/Agenda</h4>
-                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Libur</button>}
+                            <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                    <div>
+                                        <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Calendar className="text-primary" size={24} /> Kalender Libur & Agenda</h4>
+                                        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Tandai hari libur agar sistem target tidak menghitungnya sebagai jam efektif.</p>
+                                    </div>
+                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Hari Libur</button>}
                                 </div>
                                 <TableWrapper
-                                    header={['Tanggal', 'Sesi', 'Status', 'Aksi']}
+                                    header={['Tanggal', 'Sesi', 'Status / Agenda', 'Aksi']}
                                     data={kalenderList}
                                     renderRow={(kl: any) => (
                                         <tr key={kl.id}>
-                                            <td style={{ fontSize: 13 }}>{kl.tanggal}</td>
-                                            <td>{kl.nama_sesi || <Badge variant="info">Full Day</Badge>}</td>
-                                            <td><Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge></td>
+                                            <td style={{ fontWeight: 600 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
+                                            <td>{kl.nama_sesi || <Badge variant="info">Full Day (Libur Total)</Badge>}</td>
                                             <td>
-                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda?')) { await kalenderService.delete(kl.id); fetchData(); } }}><Trash2 size={14} /></button>}
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
+                                                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{kl.keterangan ? `- ${kl.keterangan}` : ''}</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini dari kalender?')) { await kalenderService.delete(kl.id); fetchData(); } }} title="Hapus"><Trash2 size={16} /></button>}
                                             </td>
                                         </tr>
                                     )}
-                                    emptyMessage="Belum ada agenda luar biasa."
+                                    emptyMessage="Belum ada agenda libur/kegiatan luar biasa."
                                 />
                             </div>
                         </div>
