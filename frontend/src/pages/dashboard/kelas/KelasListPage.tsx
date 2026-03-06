@@ -68,20 +68,22 @@ export function KelasListPage() {
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header" style={{ marginBottom: 32 }}>
-                <div>
-                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
-                            <Users size={20} />
+            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                            <Users size={24} />
                         </div>
-                        Manajemen Kelas
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
-                        Kelola kelompok santri dan pembagian gedung hunian.
+                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            Manajemen Kelas
+                        </h1>
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
+                        Kelola kelompok santri dan pembagian ruang kelas.
                     </p>
                 </div>
-                <button className="btn btn-primary" onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}>
-                    <Plus size={18} /> Tambah Kelas
+                <button className="btn btn-primary" onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }} style={{ padding: '12px 24px', height: 'fit-content' }}>
+                    <Plus size={20} /> Tambah Kelas
                 </button>
             </div>
 
