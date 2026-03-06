@@ -93,21 +93,23 @@ export function SantriPage() {
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header" style={{ marginBottom: 32 }}>
-                <div>
-                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
-                            <Users size={20} />
+            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                            <Users size={24} />
                         </div>
-                        Direktori Santri
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            Direktori Santri
+                        </h1>
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
                         Kelola data santri, profil, dan informasi kelompok.
                     </p>
                 </div>
                 {total > 0 && !loading && (
-                    <div style={{ padding: '6px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', boxShadow: 'var(--shadow-sm)' }}>
-                        <span style={{ color: 'var(--primary)', marginRight: 6 }}>●</span>
+                    <div style={{ padding: '8px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 24, fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', boxShadow: 'var(--shadow-sm)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 8, height: 8, background: 'var(--primary)', borderRadius: '50%', boxShadow: '0 0 0 4px var(--primary-glow)' }} />
                         Total {total} Santri
                     </div>
                 )}
