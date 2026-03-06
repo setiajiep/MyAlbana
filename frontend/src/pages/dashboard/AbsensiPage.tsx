@@ -119,32 +119,70 @@ export function AbsensiPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 40, flexDirection: 'column', alignItems: 'flex-start', gap: 20 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border-light)' }}>
+            <div className="page-header" style={{ marginBottom: 48, flexDirection: 'column', alignItems: 'flex-start', gap: 32 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 14, fontWeight: 600 }}>
                     <ArrowLeft size={16} /> Kembali
                 </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 20, width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%' }}>
                     <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                            <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
-                                <ClipboardList size={24} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 12 }}>
+                            <div style={{ background: 'var(--primary-glow)', padding: 14, borderRadius: 16, color: 'var(--primary)', display: 'flex', boxShadow: '0 6px 16px var(--primary-shadow)' }}>
+                                <ClipboardList size={28} />
                             </div>
-                            <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                                Absensi Pesantren
+                            <h1 className="page-title" style={{ fontSize: 32, fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+                                Absensi Kegiatan
                             </h1>
                         </div>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5, margin: 0 }}>
-                            Kelola kehadiran santri berdasarkan kelas dan sesi waktu.
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 17, maxWidth: 650, lineHeight: 1.6, margin: 0 }}>
+                            Kelola kehadiran santri berdasarkan kelas dan sesi waktu dengan rapi.
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div style={{ display: 'flex', borderBottom: '1px solid var(--border-light)', marginBottom: 24, gap: 24 }}>
+            <div style={{ display: 'flex', borderBottom: '2px solid var(--border-light)', marginBottom: 32, gap: 40, padding: '0 4px' }}>
                 {canInput && (
-                    <button onClick={() => setTab('input')} className={`tab-btn ${tab === 'input' ? 'active' : ''}`}>📝 Input & Riwayat</button>
+                    <button
+                        onClick={() => setTab('input')}
+                        style={{
+                            padding: '12px 0 16px 0',
+                            fontSize: 16,
+                            fontWeight: 700,
+                            color: tab === 'input' ? 'var(--primary)' : 'var(--text-secondary)',
+                            borderBottom: tab === 'input' ? '3px solid var(--primary)' : '3px solid transparent',
+                            marginBottom: -2,
+                            transition: 'all 0.2s',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        📝 Input & Riwayat
+                    </button>
                 )}
-                <button onClick={() => setTab('rekap')} className={`tab-btn ${tab === 'rekap' ? 'active' : ''}`}>📊 Rekapitulasi</button>
+                <button
+                    onClick={() => setTab('rekap')}
+                    style={{
+                        padding: '12px 0 16px 0',
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: tab === 'rekap' ? 'var(--primary)' : 'var(--text-secondary)',
+                        borderBottom: tab === 'rekap' ? '3px solid var(--primary)' : '3px solid transparent',
+                        marginBottom: -2,
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer'
+                    }}
+                >
+                    📊 Rekapitulasi
+                </button>
             </div>
 
             <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>

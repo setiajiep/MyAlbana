@@ -103,39 +103,44 @@ export function JurnalPengajianPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 40, flexDirection: 'column', alignItems: 'flex-start', gap: 20 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border-light)' }}>
+            <div className="page-header" style={{ marginBottom: 48, flexDirection: 'column', alignItems: 'flex-start', gap: 32 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 14, fontWeight: 600 }}>
                     <ArrowLeft size={16} /> Kembali
                 </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 20, width: '100%' }}>
-                    <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                            <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
-                                <BookMarked size={24} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: 300 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 12 }}>
+                            <div style={{ background: 'var(--primary-glow)', padding: 14, borderRadius: 16, color: 'var(--primary)', display: 'flex', boxShadow: '0 6px 16px var(--primary-shadow)' }}>
+                                <BookMarked size={28} />
                             </div>
-                            <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            <h1 className="page-title" style={{ fontSize: 32, fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
                                 Jurnal Pengajian
                             </h1>
                         </div>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5, margin: 0 }}>
-                            Pencatatan progres pengajian kitab harian berdasarkan kelas dan sesi.
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 17, maxWidth: 650, lineHeight: 1.6, margin: 0 }}>
+                            Pencatatan progres pengajian kitab harian berdasarkan kelas dan sesi yang terintegrasi.
                         </p>
                     </div>
                     {canInput && (
-                        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ padding: '12px 24px', height: 'fit-content' }}>
-                            <Plus size={20} /> Isi Jurnal Hari Ini
+                        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ padding: '14px 28px', height: 'fit-content', fontSize: 15, fontWeight: 700, borderRadius: 14, boxShadow: '0 8px 20px var(--primary-shadow)' }}>
+                            <Plus size={22} /> Isi Jurnal Hari Ini
                         </button>
                     )}
                 </div>
             </div>
 
-            <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Landmark size={18} style={{ color: 'var(--text-muted)' }} />
-                    <select className="form-input" style={{ maxWidth: 240, background: '#f8fafc' }} value={filterKelas} onChange={e => setFilterKelas(parseInt(e.target.value))}>
-                        <option value={0}>Semua Kelas</option>
-                        {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
-                    </select>
+            <div className="card" style={{ padding: '20px 24px', marginBottom: 32, border: '1px solid var(--border-light)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                    <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)' }}>
+                        <Landmark size={20} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 4, display: 'block' }}>Filter Kelas</label>
+                        <select className="form-input" style={{ maxWidth: 300, background: '#f8fafc', border: '1px solid var(--border-light)', height: 44 }} value={filterKelas} onChange={e => setFilterKelas(parseInt(e.target.value))}>
+                            <option value={0}>Semua Kelas</option>
+                            {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
+                        </select>
+                    </div>
                 </div>
             </div>
 
