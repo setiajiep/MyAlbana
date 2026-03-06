@@ -7,14 +7,15 @@ import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { statusLabel } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 type AbsenStatus = 'hadir' | 'izin' | 'sakit' | 'alfa';
 
 export function AbsensiPage() {
     const { user } = useAuth();
+    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const [tab, setTab] = useState<'input' | 'rekap'>(user?.role === 'santri' ? 'rekap' : 'input');
     const { toasts, addToast, removeToast } = useToast();
@@ -120,6 +121,9 @@ export function AbsensiPage() {
             <ToastContainer toasts={toasts} removeToast={removeToast} />
             <div className="page-header" style={{ marginBottom: 24 }}>
                 <div>
+                    <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <ArrowLeft size={16} /> Kembali
+                    </button>
                     <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
                             <ClipboardList size={20} />

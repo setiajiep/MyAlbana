@@ -109,7 +109,7 @@ kelas.post('/:id/santri', authMiddleware, requireRole('admin'), async (c) => {
 kelas.get('/:id/guru', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const results = await c.env.DB.prepare(
-        `SELECT kg.id, g.nama, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label, kg.guru_id, kg.kitab_id 
+        `SELECT kg.*, g.nama, kt.nama_kitab 
          FROM kelas_guru kg
          JOIN guru g ON kg.guru_id = g.id 
          LEFT JOIN kitab kt ON kg.kitab_id = kt.id
@@ -122,13 +122,19 @@ kelas.get('/:id/guru', authMiddleware, requireRole('admin', 'guru'), async (c) =
 // POST /api/kelas/:id/guru - Admin only
 kelas.post('/:id/guru', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { guru_id, kitab_id, start_page, end_page, target_label } = await c.req.json();
+    const { guru_id, kitab_id, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
 
     if (!guru_id) return errorResponse(c, 'Validation Error', 'Guru wajib dipilih', 422);
 
     await c.env.DB.prepare(
-        'INSERT INTO kelas_guru (kelas_id, guru_id, kitab_id, start_page, end_page, target_label) VALUES (?, ?, ?, ?, ?, ?)'
-    ).bind(kelas_id, guru_id, kitab_id || null, start_page || null, end_page || null, target_label || null).run();
+        `INSERT INTO kelas_guru (
+            kelas_id, guru_id, kitab_id, start_page, end_page, target_label, 
+            start_date, start_sesi_id, target_date, target_sesi_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+        kelas_id, guru_id, kitab_id || null, start_page || null, end_page || null, target_label || null,
+        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null
+    ).run();
 
     return successResponse(c, null, 'Target guru berhasil dikonfigurasi', 201);
 });
@@ -144,7 +150,7 @@ kelas.delete('/:id/guru/:mapping_id', authMiddleware, requireRole('admin'), asyn
 kelas.get('/:id/kitab', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const results = await c.env.DB.prepare(
-        `SELECT kk.id, kt.nama_kitab, kt.pengarang, kk.total_halaman, kk.keterangan, kk.kitab_id 
+        `SELECT kk.*, kt.nama_kitab, kt.pengarang 
          FROM kelas_kitab kk
          JOIN kitab kt ON kk.kitab_id = kt.id
          WHERE kk.kelas_id = ? 
@@ -156,12 +162,18 @@ kelas.get('/:id/kitab', authMiddleware, requireRole('admin', 'guru'), async (c) 
 // POST /api/kelas/:id/kitab - Admin only
 kelas.post('/:id/kitab', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { kitab_id, total_halaman, keterangan } = await c.req.json();
+    const { kitab_id, total_halaman, keterangan, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
     if (!kitab_id) return errorResponse(c, 'Validation Error', 'Kitab wajib dipilih', 422);
 
     await c.env.DB.prepare(
-        'INSERT OR REPLACE INTO kelas_kitab (kelas_id, kitab_id, total_halaman, keterangan) VALUES (?, ?, ?, ?)'
-    ).bind(kelas_id, kitab_id, total_halaman || null, keterangan || null).run();
+        `INSERT OR REPLACE INTO kelas_kitab (
+            kelas_id, kitab_id, total_halaman, keterangan, 
+            start_date, start_sesi_id, target_date, target_sesi_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+        kelas_id, kitab_id, total_halaman || 0, keterangan || null,
+        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null
+    ).run();
 
     return successResponse(c, null, 'Kompetensi materi berhasil ditambahkan');
 });
@@ -173,14 +185,74 @@ kelas.delete('/:id/kitab/:mapping_id', authMiddleware, requireRole('admin'), asy
     return successResponse(c, null, 'Materi berhasil dihapus dari kelas');
 });
 
+// Helper for pacing calculation
+async function getEffectiveSessionsCount(DB: any, startDate: string, startSesiId: number, endDate: string, endSesiId: number) {
+    if (!startDate || !endDate) return 0;
+
+    // Get all active sessions
+    const sessions = (await DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all()).results;
+    if (sessions.length === 0) return 0;
+
+    // Get all calendar exceptions
+    const exceptions = (await DB.prepare('SELECT * FROM kalender_kegiatan WHERE tanggal BETWEEN ? AND ?').bind(startDate, endDate).all()).results;
+    const exceptionMap = new Map();
+    exceptions.forEach((ex: any) => {
+        const key = `${ex.tanggal}_${ex.sesi_id || 'ALL'}`;
+        exceptionMap.set(key, ex.status);
+    });
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    let total = 0;
+
+    const startSesi = sessions.find((s: any) => s.id === startSesiId) || sessions[0];
+    const endSesi = sessions.find((s: any) => s.id === endSesiId) || sessions[sessions.length - 1];
+
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const dateStr = d.toISOString().split('T')[0];
+
+        // Skip if entire day is libur
+        if (exceptionMap.get(`${dateStr}_ALL`) === 'libur') continue;
+
+        for (const s of sessions) {
+            // Check boundaries
+            if (dateStr === startDate && (s as any).urutan < (startSesi as any).urutan) continue;
+            if (dateStr === endDate && (s as any).urutan > (endSesi as any).urutan) continue;
+
+            // Check session exception
+            if (exceptionMap.get(`${dateStr}_${s.id}`) === 'libur') continue;
+
+            total++;
+        }
+    }
+    return total;
+}
+
 // GET /api/kelas/:id/progress - Admin, Guru
 kelas.get('/:id/progress', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+
+    // Find current session based on time
+    const timeNow = now.toLocaleTimeString('en-GB', { hour12: false });
+    const currentSesi = await c.env.DB.prepare(
+        'SELECT * FROM sesi WHERE aktif = 1 AND ? BETWEEN jam_mulai AND jam_selesai LIMIT 1'
+    ).bind(timeNow).first();
+
+    // Fallback if between sessions: find the next one or last one
+    const activeSessions = (await c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all()).results;
+    let effectiveNowSesi: any = currentSesi;
+    if (!effectiveNowSesi && activeSessions.length > 0) {
+        // Just pick the one that has urutan closest to current time logic or just latest finished
+        effectiveNowSesi = activeSessions.find((s: any) => s.jam_mulai > timeNow) || activeSessions[activeSessions.length - 1];
+    }
+    const currentSesiId = effectiveNowSesi?.id || 0;
 
     // Guru Progress
-    const guruProgress = await c.env.DB.prepare(`
+    const guruRaw = await c.env.DB.prepare(`
         SELECT 
-            kg.id, g.nama as nama_guru, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label,
+            kg.*, g.nama as nama_guru, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
              WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id) as last_page
         FROM kelas_guru kg
@@ -189,10 +261,24 @@ kelas.get('/:id/progress', authMiddleware, requireRole('admin', 'guru'), async (
         WHERE kg.kelas_id = ?
     `).bind(id).all();
 
+    const guruWithPacing = await Promise.all(guruRaw.results.map(async (kg: any) => {
+        if (!kg.start_date || !kg.target_date || !kg.start_page || !kg.end_page) return kg;
+
+        const totalSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, kg.target_date, kg.target_sesi_id);
+        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, todayStr, currentSesiId);
+
+        const totalPages = kg.end_page - kg.start_page;
+        const targetPage = totalSessions > 0
+            ? Math.min(kg.end_page, kg.start_page + Math.round((totalPages * elapsedSessions) / totalSessions))
+            : kg.start_page;
+
+        return { ...kg, target_page_should: targetPage };
+    }));
+
     // Kitab Progress
-    const kitabProgress = await c.env.DB.prepare(`
+    const kitabRaw = await c.env.DB.prepare(`
         SELECT 
-            kk.id, kt.nama_kitab, kk.total_halaman,
+            kk.*, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
              WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id) as current_page
         FROM kelas_kitab kk
@@ -200,9 +286,23 @@ kelas.get('/:id/progress', authMiddleware, requireRole('admin', 'guru'), async (
         WHERE kk.kelas_id = ?
     `).bind(id).all();
 
+    const kitabWithPacing = await Promise.all(kitabRaw.results.map(async (kk: any) => {
+        if (!kk.start_date || !kk.target_date || !kk.total_halaman) return kk;
+
+        const totalSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, kk.target_date, kk.target_sesi_id);
+        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, todayStr, currentSesiId);
+
+        const targetPage = totalSessions > 0
+            ? Math.min(kk.total_halaman, Math.round((kk.total_halaman * elapsedSessions) / totalSessions))
+            : 0;
+
+        return { ...kk, target_page_should: targetPage };
+    }));
+
     return successResponse(c, {
-        guru: guruProgress.results,
-        kitab: kitabProgress.results
+        guru: guruWithPacing,
+        kitab: kitabWithPacing,
+        current_sesi: effectiveNowSesi
     });
 });
 

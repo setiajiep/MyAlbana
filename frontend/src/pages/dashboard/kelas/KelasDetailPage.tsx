@@ -12,10 +12,13 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked,
-    Trash2, Save, BarChart3, TrendingUp
+    Trash2, Save, BarChart3, TrendingUp, Clock, Calendar, AlertCircle
 } from 'lucide-react';
 
-type TabType = 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi';
+import { sesiService } from '../../../services/sesiService';
+import { kalenderService } from '../../../services/kalenderService';
+
+type TabType = 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
 
 export function KelasDetailPage() {
     const { id } = useParams();
@@ -34,12 +37,16 @@ export function KelasDetailPage() {
     const [kitabInKelas, setKitabInKelas] = useState<any[]>([]);
     const [absensiHistory, setAbsensiHistory] = useState<any[]>([]);
     const [jurnalHistory, setJurnalHistory] = useState<any[]>([]);
-    const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[] }>({ guru: [], kitab: [] });
+    const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; current_sesi?: any }>({ guru: [], kitab: [] });
+    const [sesiList, setSesiList] = useState<any[]>([]);
+    const [kalenderList, setKalenderList] = useState<any[]>([]);
 
     // Modals & Forms
     const [isSantriModalOpen, setIsSantriModalOpen] = useState(false);
     const [isGuruModalOpen, setIsGuruModalOpen] = useState(false);
     const [isKitabModalOpen, setIsKitabModalOpen] = useState(false);
+    const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
+    const [isSesiEditModalOpen, setIsSesiEditModalOpen] = useState(false);
 
     const [availableSantri, setAvailableSantri] = useState<any[]>([]);
     const [availableGuru, setAvailableGuru] = useState<any[]>([]);
@@ -48,8 +55,18 @@ export function KelasDetailPage() {
     const [selectedSantri, setSelectedSantri] = useState<number[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
 
-    const [guruForm, setGuruForm] = useState({ guru_id: 0, kitab_id: 0, start_page: '', end_page: '', target_label: '' });
-    const [kitabForm, setKitabForm] = useState({ kitab_id: 0, total_halaman: '', keterangan: '' });
+    const [guruForm, setGuruForm] = useState({
+        guru_id: 0, kitab_id: 0, start_page: '', end_page: '', target_label: '',
+        start_date: new Date().toISOString().split('T')[0], start_sesi_id: 0,
+        target_date: '', target_sesi_id: 0
+    });
+    const [kitabForm, setKitabForm] = useState({
+        kitab_id: 0, total_halaman: '', keterangan: '',
+        start_date: new Date().toISOString().split('T')[0], start_sesi_id: 0,
+        target_date: '', target_sesi_id: 0
+    });
+    const [agendaForm, setAgendaForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: '', status: 'libur', keterangan: '' });
+    const [sesiForm, setSesiForm] = useState({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: 0, aktif: 1 });
 
     const isAdmin = user?.role === 'admin';
 
@@ -57,14 +74,16 @@ export function KelasDetailPage() {
         if (!id) return;
         setLoading(true);
         try {
-            const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes] = await Promise.all([
+            const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes, sRes, klRes] = await Promise.all([
                 kelasService.getById(parseInt(id)).catch(() => ({ data: null })),
                 kelasService.getSantri(parseInt(id)).catch(() => ({ data: [] })),
                 kelasService.getGuru(parseInt(id)).catch(() => ({ data: [] })),
                 kelasService.getKitab(parseInt(id)).catch(() => ({ data: [] })),
                 absensiService.getAll({ kelas_id: id, limit: 10 }).catch(() => ({ data: [] })),
                 kegiatanService.getAll({ kelas_id: id, limit: 10 }).catch(() => ({ data: [] })),
-                kelasService.getProgress(parseInt(id)).catch(() => ({ data: { guru: [], kitab: [] } }))
+                kelasService.getProgress(parseInt(id)).catch(() => ({ data: { guru: [], kitab: [] } })),
+                sesiService.getAll().catch(() => ({ data: [] })),
+                kalenderService.getAll().catch(() => ({ data: [] }))
             ]);
 
             setKelasData(kRes.data);
@@ -74,6 +93,13 @@ export function KelasDetailPage() {
             setAbsensiHistory(abRes.data || []);
             setJurnalHistory(jrRes.data || []);
             setProgressData(pRes.data);
+            setSesiList(sRes.data);
+            setKalenderList(klRes.data);
+
+            if (sRes.data.length > 0) {
+                setGuruForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
+                setKitabForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
+            }
         } catch (err: any) {
             addToast('error', 'Gagal memuat detail kelas: ' + (err.message || 'Error Unknown'));
         } finally {
@@ -103,7 +129,9 @@ export function KelasDetailPage() {
             await kelasService.addGuru(parseInt(id!), {
                 ...guruForm,
                 start_page: parseInt(guruForm.start_page),
-                end_page: parseInt(guruForm.end_page)
+                end_page: parseInt(guruForm.end_page),
+                start_sesi_id: parseInt(guruForm.start_sesi_id as any),
+                target_sesi_id: parseInt(guruForm.target_sesi_id as any)
             });
             addToast('success', 'Target guru berhasil dikonfigurasi');
             setIsGuruModalOpen(false);
@@ -118,12 +146,46 @@ export function KelasDetailPage() {
         try {
             await kelasService.addKitab(parseInt(id!), {
                 ...kitabForm,
-                total_halaman: parseInt(kitabForm.total_halaman)
+                total_halaman: parseInt(kitabForm.total_halaman),
+                start_sesi_id: parseInt(kitabForm.start_sesi_id as any),
+                target_sesi_id: parseInt(kitabForm.target_sesi_id as any)
             });
             addToast('success', 'Materi berhasil ditambahkan');
             setIsKitabModalOpen(false);
             fetchData();
         } catch { addToast('error', 'Gagal menambahkan materi'); }
+        finally { setSubmitting(false); }
+    };
+
+    const handleAddAgenda = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            await kalenderService.create({
+                ...agendaForm,
+                sesi_id: agendaForm.sesi_id ? parseInt(agendaForm.sesi_id) : null
+            } as any);
+            addToast('success', 'Agenda berhasil disimpan');
+            setIsAgendaModalOpen(false);
+            fetchData();
+        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan agenda'); }
+        finally { setSubmitting(false); }
+    };
+
+    const handleUpdateSesi = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            if (sesiForm.id) {
+                await sesiService.update(sesiForm.id, sesiForm);
+                addToast('success', 'Sesi berhasil diperbarui');
+            } else {
+                await sesiService.create(sesiForm);
+                addToast('success', 'Sesi berhasil dibuat');
+            }
+            setIsSesiEditModalOpen(false);
+            fetchData();
+        } catch { addToast('error', 'Gagal menyimpan sesi'); }
         finally { setSubmitting(false); }
     };
 
@@ -201,6 +263,7 @@ export function KelasDetailPage() {
                 <TabBtn active={activeTab === 'progres_materi'} onClick={() => setActiveTab('progres_materi')} icon={<TrendingUp size={16} />} label="Progres Materi" />
                 <TabBtn active={activeTab === 'guru'} onClick={() => setActiveTab('guru')} icon={<GraduationCap size={16} />} label="Config Guru" />
                 <TabBtn active={activeTab === 'kitab'} onClick={() => setActiveTab('kitab')} icon={<BookOpen size={16} />} label="Config Materi" />
+                <TabBtn active={activeTab === 'sesi_kalender'} onClick={() => setActiveTab('sesi_kalender')} icon={<Clock size={16} />} label="Sesi & Kalender" />
                 <TabBtn active={activeTab === 'absensi'} onClick={() => setActiveTab('absensi')} icon={<ClipboardList size={16} />} label="Absensi" />
                 <TabBtn active={activeTab === 'jurnal'} onClick={() => setActiveTab('jurnal')} icon={<BookMarked size={16} />} label="Jurnal" />
             </div>
@@ -230,22 +293,48 @@ export function KelasDetailPage() {
 
                 {activeTab === 'progres_guru' && (
                     <div style={{ padding: 24 }}>
-                        <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Capaian Pengajaran Guru</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Capaian Pengajaran Guru</h3>
+                            {progressData.current_sesi && (
+                                <Badge variant="info">Sesi Aktif: {progressData.current_sesi.nama_sesi}</Badge>
+                            )}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
                             {progressData.guru.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada data progres guru.</p> :
                                 progressData.guru.map((g: any) => {
-                                    const rawPercent = g.end_page && g.start_page ? ((g.last_page || g.start_page) - g.start_page) / (g.end_page - g.start_page) * 100 : 0;
+                                    const totalRange = (g.end_page || 0) - (g.start_page || 0);
+                                    const rawPercent = totalRange > 0 ? ((g.last_page || g.start_page) - g.start_page) / totalRange * 100 : 0;
+                                    const targetPercent = totalRange > 0 ? ((g.target_page_should || g.start_page) - g.start_page) / totalRange * 100 : 0;
+
                                     const percent = Math.min(100, Math.max(0, rawPercent));
+                                    const tPercent = Math.min(100, Math.max(0, targetPercent));
+                                    const isBehind = percent < tPercent - 2; // Tolerance 2%
+
                                     return (
-                                        <div key={g.id} className="card" style={{ padding: 20, background: '#f8fafc', border: '1px solid var(--border)' }}>
-                                            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{g.nama_guru}</div>
-                                            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>{g.nama_kitab || 'General'} | {g.target_label || `Hal ${g.start_page}-${g.end_page}`}</div>
-                                            <div style={{ height: 8, background: '#e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
-                                                <div style={{ height: '100%', width: `${percent}%`, background: 'var(--primary)', transition: 'width 0.5s ease' }} />
+                                        <div key={g.id} className="card" style={{ padding: 20, background: '#f8fafc', border: `1px solid ${isBehind ? '#fee2e2' : 'var(--border)'}`, position: 'relative' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                                                <div style={{ fontWeight: 700, fontSize: 15 }}>{g.nama_guru}</div>
+                                                {isBehind && <span style={{ fontSize: 10 }}><Badge variant="error">Behind Pace</Badge></span>}
                                             </div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600 }}>
-                                                <span>{percent.toFixed(0)}% Selesai</span>
-                                                <span style={{ color: 'var(--primary)' }}>Progres: Hal {g.last_page || g.start_page}</span>
+                                            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>{g.nama_kitab || 'General'} | {g.target_label || `Hal ${g.start_page}-${g.end_page}`}</div>
+
+                                            <div style={{ height: 10, background: '#e2e8f0', borderRadius: 10, position: 'relative', marginBottom: 12, overflow: 'visible' }}>
+                                                {/* Actual Progress */}
+                                                <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? '#ef4444' : '#10b981', borderRadius: 10, transition: 'width 0.5s ease' }} />
+
+                                                {/* Target Marker (Ghost Marker) */}
+                                                <div style={{
+                                                    position: 'absolute', top: -4, left: `${tPercent}%`, height: 18, width: 2,
+                                                    background: 'var(--primary)', boxShadow: '0 0 4px var(--primary)',
+                                                    zIndex: 10
+                                                }}>
+                                                    <div style={{ position: 'absolute', top: -14, left: -20, width: 40, textAlign: 'center', fontSize: 9, fontWeight: 700, color: 'var(--primary)' }}>TARGET</div>
+                                                </div>
+                                            </div>
+
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600 }}>
+                                                <span style={{ color: isBehind ? '#ef4444' : 'inherit' }}>Riil: Hal {g.last_page || g.start_page} ({percent.toFixed(0)}%)</span>
+                                                <span style={{ color: 'var(--primary)' }}>Target Sesi ini: Hal {g.target_page_should || g.start_page}</span>
                                             </div>
                                         </div>
                                     );
@@ -257,24 +346,47 @@ export function KelasDetailPage() {
 
                 {activeTab === 'progres_materi' && (
                     <div style={{ padding: 24 }}>
-                        <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Progres Kitab Keseluruhan</h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                        <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 30 }}>Progres Kitab Keseluruhan</h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
                             {progressData.kitab.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada materi pelajaran yang dipantau.</p> :
                                 progressData.kitab.map((k: any) => {
                                     const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
+                                    const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
+                                    const isBehind = percent < targetPercent - 1;
+
                                     return (
                                         <div key={k.id}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'flex-end' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, alignItems: 'flex-end' }}>
                                                 <div>
-                                                    <div style={{ fontWeight: 700, fontSize: 16 }}>{k.nama_kitab}</div>
-                                                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Target: {k.total_halaman} Halaman</div>
+                                                    <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary)' }}>{k.nama_kitab}</div>
+                                                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', gap: 12 }}>
+                                                        <span>Target: {k.total_halaman} Hal</span>
+                                                        <span>•</span>
+                                                        <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Sasaran Sesi Ini: Hal {k.target_page_should || 0}</span>
+                                                    </div>
                                                 </div>
-                                                <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: 18 }}>{percent.toFixed(1)}%</div>
+                                                <div style={{ textAlign: 'right' }}>
+                                                    <div style={{ fontWeight: 800, color: isBehind ? '#ef4444' : 'var(--primary)', fontSize: 24 }}>{percent.toFixed(1)}%</div>
+                                                    {isBehind && <div style={{ fontSize: 11, color: '#ef4444', fontWeight: 700 }}>⚠️ BEHIND SCHEDULE</div>}
+                                                </div>
                                             </div>
-                                            <div style={{ height: 12, background: '#f1f5f9', borderRadius: 20, overflow: 'hidden' }}>
-                                                <div style={{ height: '100%', width: `${percent}%`, background: 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', boxShadow: '0 0 10px rgba(79, 70, 229, 0.2)' }} />
+                                            <div style={{ height: 16, background: '#f1f5f9', borderRadius: 20, position: 'relative', overflow: 'visible' }}>
+                                                {/* Actual Progress Bar */}
+                                                <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)' : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', borderRadius: 20, transition: 'width 0.5s ease', boxShadow: '0 0 10px rgba(79, 70, 229, 0.2)' }} />
+
+                                                {/* Target Marker */}
+                                                <div style={{
+                                                    position: 'absolute', top: -5, left: `${targetPercent}%`, height: 26, width: 3,
+                                                    background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)',
+                                                    zIndex: 10
+                                                }}>
+                                                    <div style={{ position: 'absolute', top: -16, left: -25, width: 50, textAlign: 'center', fontSize: 10, fontWeight: 800, color: 'var(--primary)' }}>TARGET</div>
+                                                </div>
                                             </div>
-                                            <div style={{ marginTop: 6, textAlign: 'right', fontSize: 12, color: 'var(--text-muted)' }}>Posisi terakhir: Halaman {k.current_page || 0}</div>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+                                                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai: {k.start_date || '-'}</span>
+                                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Saat ini: Halaman {k.current_page || 0}</span>
+                                            </div>
                                         </div>
                                     );
                                 })
@@ -290,14 +402,17 @@ export function KelasDetailPage() {
                             {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal}><Plus size={14} /> Atur Target Baru</button>}
                         </div>
                         <TableWrapper
-                            header={['Nama Guru', 'Kitab', 'Halaman', 'Label Target', 'Aksi']}
+                            header={['Nama Guru', 'Kitab', 'Rentang Halaman', 'Periode', 'Aksi']}
                             data={guruInKelas}
                             renderRow={(g: any) => (
                                 <tr key={g.id}>
                                     <td style={{ fontWeight: 600 }}>{g.nama}</td>
                                     <td>{g.nama_kitab || '-'}</td>
-                                    <td>{g.start_page} - {g.end_page}</td>
-                                    <td><Badge variant="info">{g.target_label || '-'}</Badge></td>
+                                    <td>{g.start_page} - {g.end_page} <span style={{ marginLeft: 6 }}><Badge variant="info">{g.target_label || '-'}</Badge></span></td>
+                                    <td style={{ fontSize: 12 }}>
+                                        <div>{g.start_date} s/d</div>
+                                        <div style={{ fontWeight: 600 }}>{g.target_date}</div>
+                                    </td>
                                     <td>
                                         {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={14} /></button>}
                                     </td>
@@ -315,14 +430,16 @@ export function KelasDetailPage() {
                             {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal}><Plus size={14} /> Tambah Materi</button>}
                         </div>
                         <TableWrapper
-                            header={['Kitab/Materi', 'Pengarang', 'Total Halaman', 'Keterangan', 'Aksi']}
+                            header={['Kitab/Materi', 'Total Hal', 'Target Khatam', 'Aksi']}
                             data={kitabInKelas}
                             renderRow={(k: any) => (
                                 <tr key={k.id}>
                                     <td style={{ fontWeight: 600 }}>{k.nama_kitab}</td>
-                                    <td>{k.pengarang || '-'}</td>
                                     <td><Badge variant="info">{k.total_halaman} Hal</Badge></td>
-                                    <td>{k.keterangan || '-'}</td>
+                                    <td style={{ fontSize: 12 }}>
+                                        <div>Mulai: {k.start_date}</div>
+                                        <div style={{ fontWeight: 600, color: 'var(--primary)' }}>Target: {k.target_date}</div>
+                                    </td>
                                     <td>
                                         {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={14} /></button>}
                                     </td>
@@ -330,6 +447,66 @@ export function KelasDetailPage() {
                             )}
                             emptyMessage="Belum ada materi pelajaran yang ditetapkan."
                         />
+                    </div>
+                )}
+
+                {activeTab === 'sesi_kalender' && (
+                    <div style={{ padding: 24 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+                            {/* Management Sesi */}
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                                    <h4 style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Clock size={18} /> Master Sesi Pengajian</h4>
+                                    {isAdmin && <button className="btn btn-ghost btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Sesi</button>}
+                                </div>
+                                <TableWrapper
+                                    header={['Urutan', 'Nama Sesi', 'Waktu', 'Status']}
+                                    data={sesiList}
+                                    renderRow={(s: any) => (
+                                        <tr key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }} style={{ cursor: isAdmin ? 'pointer' : 'default' }}>
+                                            <td>{s.urutan}</td>
+                                            <td style={{ fontWeight: 600 }}>{s.nama_sesi}</td>
+                                            <td>{s.jam_mulai} - {s.jam_selesai}</td>
+                                            <td><Badge variant={s.aktif ? 'success' : 'error'}>{s.aktif ? 'Aktif' : 'Nonaktif'}</Badge></td>
+                                        </tr>
+                                    )}
+                                    emptyMessage="Belum ada sesi."
+                                />
+                            </div>
+
+                            {/* Kalender Kegiatan */}
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                                    <h4 style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Calendar size={18} /> Kalender Libur/Agenda</h4>
+                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Libur</button>}
+                                </div>
+                                <TableWrapper
+                                    header={['Tanggal', 'Sesi', 'Status', 'Aksi']}
+                                    data={kalenderList}
+                                    renderRow={(kl: any) => (
+                                        <tr key={kl.id}>
+                                            <td style={{ fontSize: 13 }}>{kl.tanggal}</td>
+                                            <td>{kl.nama_sesi || <Badge variant="info">Full Day</Badge>}</td>
+                                            <td><Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge></td>
+                                            <td>
+                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda?')) { await kalenderService.delete(kl.id); fetchData(); } }}><Trash2 size={14} /></button>}
+                                            </td>
+                                        </tr>
+                                    )}
+                                    emptyMessage="Belum ada agenda luar biasa."
+                                />
+                            </div>
+                        </div>
+                        <div className="card" style={{ marginTop: 24, padding: 16, background: 'var(--primary-glow)', border: '1px solid var(--primary)' }}>
+                            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                                <AlertCircle className="text-primary" size={20} />
+                                <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0 }}>
+                                    <strong>Tips Arsitek:</strong> Gunakan Kalender ini untuk menandai hari libur atau sesi yang ditiadakan.
+                                    Sistem target akan secara otomatis mengabaikan sesi libur tersebut dalam penghitungan beban halaman per sesi,
+                                    sehingga target guru tetap realistis dan presisi.
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -422,6 +599,30 @@ export function KelasDetailPage() {
                             <input type="number" className="form-input" value={guruForm.end_page} onChange={e => setGuruForm(f => ({ ...f, end_page: e.target.value }))} required />
                         </div>
                     </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                            <label className="form-label">Tgl Mulai Pacing</label>
+                            <input type="date" className="form-input" value={guruForm.start_date} onChange={e => setGuruForm(f => ({ ...f, start_date: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi Mulai</label>
+                            <select className="form-input" value={guruForm.start_sesi_id} onChange={e => setGuruForm(f => ({ ...f, start_sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                            <label className="form-label">Tgl Target Khatam</label>
+                            <input type="date" className="form-input" value={guruForm.target_date} onChange={e => setGuruForm(f => ({ ...f, target_date: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi Target</label>
+                            <select className="form-input" value={guruForm.target_sesi_id} onChange={e => setGuruForm(f => ({ ...f, target_sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
                     <div className="form-group">
                         <label className="form-label">Label Target (Opsional)</label>
                         <input className="form-input" placeholder="Contoh: Bab I - III" value={guruForm.target_label} onChange={e => setGuruForm(f => ({ ...f, target_label: e.target.value }))} />
@@ -442,11 +643,94 @@ export function KelasDetailPage() {
                         <label className="form-label">Total Halaman</label>
                         <input type="number" className="form-input" placeholder="Contoh: 150" value={kitabForm.total_halaman} onChange={e => setKitabForm(f => ({ ...f, total_halaman: e.target.value }))} required />
                     </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                            <label className="form-label">Tgl Mulai</label>
+                            <input type="date" className="form-input" value={kitabForm.start_date} onChange={e => setKitabForm(f => ({ ...f, start_date: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi Mulai</label>
+                            <select className="form-input" value={kitabForm.start_sesi_id} onChange={e => setKitabForm(f => ({ ...f, start_sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                            <label className="form-label">Tgl Target Khatam</label>
+                            <input type="date" className="form-input" value={kitabForm.target_date} onChange={e => setKitabForm(f => ({ ...f, target_date: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi Target</label>
+                            <select className="form-input" value={kitabForm.target_sesi_id} onChange={e => setKitabForm(f => ({ ...f, target_sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
                     <div className="form-group">
                         <label className="form-label">Keterangan</label>
                         <input className="form-input" placeholder="Target 1 semester" value={kitabForm.keterangan} onChange={e => setKitabForm(f => ({ ...f, keterangan: e.target.value }))} />
                     </div>
                     <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Materi</button>
+                </form>
+            </Modal>
+
+            <Modal isOpen={isAgendaModalOpen} onClose={() => setIsAgendaModalOpen(false)} title="Atur Agenda / Libur" size="sm">
+                <form onSubmit={handleAddAgenda} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="form-group">
+                        <label className="form-label">Tanggal</label>
+                        <input type="date" className="form-input" value={agendaForm.tanggal} onChange={e => setAgendaForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Sesi (Pilih Full Day jika libur total)</label>
+                        <select className="form-input" value={agendaForm.sesi_id} onChange={e => setAgendaForm(f => ({ ...f, sesi_id: e.target.value }))}>
+                            <option value="">Full Day (Libur Total)</option>
+                            {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Status</label>
+                        <select className="form-input" value={agendaForm.status} onChange={e => setAgendaForm(f => ({ ...f, status: e.target.value as any }))}>
+                            <option value="libur">🛑 Libur / Off</option>
+                            <option value="aktif">✅ Aktif / Masuk Luar Biasa</option>
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Keterangan</label>
+                        <input className="form-input" value={agendaForm.keterangan} onChange={e => setAgendaForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Alasan: Haul / Reuni / Libur Nasional" />
+                    </div>
+                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Agenda</button>
+                </form>
+            </Modal>
+
+            <Modal isOpen={isSesiEditModalOpen} onClose={() => setIsSesiEditModalOpen(false)} title={sesiForm.id ? "Edit Sesi" : "Tambah Sesi Baru"} size="sm">
+                <form onSubmit={handleUpdateSesi} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="form-group">
+                        <label className="form-label">Nama Sesi</label>
+                        <input className="form-input" value={sesiForm.nama_sesi} onChange={e => setSesiForm(f => ({ ...f, nama_sesi: e.target.value }))} required placeholder="Contoh: Pagi / Sore" />
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                            <label className="form-label">Jam Mulai</label>
+                            <input type="time" className="form-input" value={sesiForm.jam_mulai} onChange={e => setSesiForm(f => ({ ...f, jam_mulai: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Jam Selesai</label>
+                            <input type="time" className="form-input" value={sesiForm.jam_selesai} onChange={e => setSesiForm(f => ({ ...f, jam_selesai: e.target.value }))} required />
+                        </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Urutan</label>
+                        <input type="number" className="form-input" value={sesiForm.urutan} onChange={e => setSesiForm(f => ({ ...f, urutan: parseInt(e.target.value) }))} required />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Status</label>
+                        <select className="form-input" value={sesiForm.aktif} onChange={e => setSesiForm(f => ({ ...f, aktif: parseInt(e.target.value) }))}>
+                            <option value={1}>Aktif</option>
+                            <option value={0}>Nonaktif</option>
+                        </select>
+                    </div>
+                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Sesi</button>
                 </form>
             </Modal>
         </div>

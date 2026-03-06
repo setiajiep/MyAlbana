@@ -9,11 +9,12 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
-import { Plus, BookMarked, Landmark } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Plus, BookMarked, Landmark, ArrowLeft } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export function JurnalPengajianPage() {
     const { user } = useAuth();
+    const navigate = useNavigate();
     const [list, setList] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -104,6 +105,9 @@ export function JurnalPengajianPage() {
             <ToastContainer toasts={toasts} removeToast={removeToast} />
             <div className="page-header" style={{ marginBottom: 24 }}>
                 <div>
+                    <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <ArrowLeft size={16} /> Kembali
+                    </button>
                     <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
                             <BookMarked size={20} />

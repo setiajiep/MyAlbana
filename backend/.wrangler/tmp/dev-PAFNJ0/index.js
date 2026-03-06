@@ -4026,7 +4026,7 @@ kelas.post("/:id/santri", authMiddleware, requireRole("admin"), async (c) => {
 kelas.get("/:id/guru", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const id = parseInt(c.req.param("id"));
   const results = await c.env.DB.prepare(
-    `SELECT kg.id, g.nama, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label, kg.guru_id, kg.kitab_id 
+    `SELECT kg.*, g.nama, kt.nama_kitab 
          FROM kelas_guru kg
          JOIN guru g ON kg.guru_id = g.id 
          LEFT JOIN kitab kt ON kg.kitab_id = kt.id
@@ -4037,12 +4037,26 @@ kelas.get("/:id/guru", authMiddleware, requireRole("admin", "guru"), async (c) =
 });
 kelas.post("/:id/guru", authMiddleware, requireRole("admin"), async (c) => {
   const kelas_id = parseInt(c.req.param("id"));
-  const { guru_id, kitab_id, start_page, end_page, target_label } = await c.req.json();
+  const { guru_id, kitab_id, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
   if (!guru_id)
     return errorResponse(c, "Validation Error", "Guru wajib dipilih", 422);
   await c.env.DB.prepare(
-    "INSERT INTO kelas_guru (kelas_id, guru_id, kitab_id, start_page, end_page, target_label) VALUES (?, ?, ?, ?, ?, ?)"
-  ).bind(kelas_id, guru_id, kitab_id || null, start_page || null, end_page || null, target_label || null).run();
+    `INSERT INTO kelas_guru (
+            kelas_id, guru_id, kitab_id, start_page, end_page, target_label, 
+            start_date, start_sesi_id, target_date, target_sesi_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    kelas_id,
+    guru_id,
+    kitab_id || null,
+    start_page || null,
+    end_page || null,
+    target_label || null,
+    start_date || null,
+    start_sesi_id || null,
+    target_date || null,
+    target_sesi_id || null
+  ).run();
   return successResponse(c, null, "Target guru berhasil dikonfigurasi", 201);
 });
 kelas.delete("/:id/guru/:mapping_id", authMiddleware, requireRole("admin"), async (c) => {
@@ -4053,7 +4067,7 @@ kelas.delete("/:id/guru/:mapping_id", authMiddleware, requireRole("admin"), asyn
 kelas.get("/:id/kitab", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const id = parseInt(c.req.param("id"));
   const results = await c.env.DB.prepare(
-    `SELECT kk.id, kt.nama_kitab, kt.pengarang, kk.total_halaman, kk.keterangan, kk.kitab_id 
+    `SELECT kk.*, kt.nama_kitab, kt.pengarang 
          FROM kelas_kitab kk
          JOIN kitab kt ON kk.kitab_id = kt.id
          WHERE kk.kelas_id = ? 
@@ -4063,12 +4077,24 @@ kelas.get("/:id/kitab", authMiddleware, requireRole("admin", "guru"), async (c) 
 });
 kelas.post("/:id/kitab", authMiddleware, requireRole("admin"), async (c) => {
   const kelas_id = parseInt(c.req.param("id"));
-  const { kitab_id, total_halaman, keterangan } = await c.req.json();
+  const { kitab_id, total_halaman, keterangan, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
   if (!kitab_id)
     return errorResponse(c, "Validation Error", "Kitab wajib dipilih", 422);
   await c.env.DB.prepare(
-    "INSERT OR REPLACE INTO kelas_kitab (kelas_id, kitab_id, total_halaman, keterangan) VALUES (?, ?, ?, ?)"
-  ).bind(kelas_id, kitab_id, total_halaman || null, keterangan || null).run();
+    `INSERT OR REPLACE INTO kelas_kitab (
+            kelas_id, kitab_id, total_halaman, keterangan, 
+            start_date, start_sesi_id, target_date, target_sesi_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    kelas_id,
+    kitab_id,
+    total_halaman || 0,
+    keterangan || null,
+    start_date || null,
+    start_sesi_id || null,
+    target_date || null,
+    target_sesi_id || null
+  ).run();
   return successResponse(c, null, "Kompetensi materi berhasil ditambahkan");
 });
 kelas.delete("/:id/kitab/:mapping_id", authMiddleware, requireRole("admin"), async (c) => {
@@ -4076,11 +4102,57 @@ kelas.delete("/:id/kitab/:mapping_id", authMiddleware, requireRole("admin"), asy
   await c.env.DB.prepare("DELETE FROM kelas_kitab WHERE id = ?").bind(mapping_id).run();
   return successResponse(c, null, "Materi berhasil dihapus dari kelas");
 });
+async function getEffectiveSessionsCount(DB, startDate, startSesiId, endDate, endSesiId) {
+  if (!startDate || !endDate)
+    return 0;
+  const sessions = (await DB.prepare("SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC").all()).results;
+  if (sessions.length === 0)
+    return 0;
+  const exceptions = (await DB.prepare("SELECT * FROM kalender_kegiatan WHERE tanggal BETWEEN ? AND ?").bind(startDate, endDate).all()).results;
+  const exceptionMap = /* @__PURE__ */ new Map();
+  exceptions.forEach((ex) => {
+    const key = `${ex.tanggal}_${ex.sesi_id || "ALL"}`;
+    exceptionMap.set(key, ex.status);
+  });
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  let total = 0;
+  const startSesi = sessions.find((s) => s.id === startSesiId) || sessions[0];
+  const endSesi = sessions.find((s) => s.id === endSesiId) || sessions[sessions.length - 1];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dateStr = d.toISOString().split("T")[0];
+    if (exceptionMap.get(`${dateStr}_ALL`) === "libur")
+      continue;
+    for (const s of sessions) {
+      if (dateStr === startDate && s.urutan < startSesi.urutan)
+        continue;
+      if (dateStr === endDate && s.urutan > endSesi.urutan)
+        continue;
+      if (exceptionMap.get(`${dateStr}_${s.id}`) === "libur")
+        continue;
+      total++;
+    }
+  }
+  return total;
+}
+__name(getEffectiveSessionsCount, "getEffectiveSessionsCount");
 kelas.get("/:id/progress", authMiddleware, requireRole("admin", "guru"), async (c) => {
   const id = parseInt(c.req.param("id"));
-  const guruProgress = await c.env.DB.prepare(`
+  const now = /* @__PURE__ */ new Date();
+  const todayStr = now.toISOString().split("T")[0];
+  const timeNow = now.toLocaleTimeString("en-GB", { hour12: false });
+  const currentSesi = await c.env.DB.prepare(
+    "SELECT * FROM sesi WHERE aktif = 1 AND ? BETWEEN jam_mulai AND jam_selesai LIMIT 1"
+  ).bind(timeNow).first();
+  const activeSessions = (await c.env.DB.prepare("SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC").all()).results;
+  let effectiveNowSesi = currentSesi;
+  if (!effectiveNowSesi && activeSessions.length > 0) {
+    effectiveNowSesi = activeSessions.find((s) => s.jam_mulai > timeNow) || activeSessions[activeSessions.length - 1];
+  }
+  const currentSesiId = effectiveNowSesi?.id || 0;
+  const guruRaw = await c.env.DB.prepare(`
         SELECT 
-            kg.id, g.nama as nama_guru, kt.nama_kitab, kg.start_page, kg.end_page, kg.target_label,
+            kg.*, g.nama as nama_guru, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
              WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id) as last_page
         FROM kelas_guru kg
@@ -4088,18 +4160,36 @@ kelas.get("/:id/progress", authMiddleware, requireRole("admin", "guru"), async (
         LEFT JOIN kitab kt ON kg.kitab_id = kt.id
         WHERE kg.kelas_id = ?
     `).bind(id).all();
-  const kitabProgress = await c.env.DB.prepare(`
+  const guruWithPacing = await Promise.all(guruRaw.results.map(async (kg) => {
+    if (!kg.start_date || !kg.target_date || !kg.start_page || !kg.end_page)
+      return kg;
+    const totalSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, kg.target_date, kg.target_sesi_id);
+    const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, todayStr, currentSesiId);
+    const totalPages = kg.end_page - kg.start_page;
+    const targetPage = totalSessions > 0 ? Math.min(kg.end_page, kg.start_page + Math.round(totalPages * elapsedSessions / totalSessions)) : kg.start_page;
+    return { ...kg, target_page_should: targetPage };
+  }));
+  const kitabRaw = await c.env.DB.prepare(`
         SELECT 
-            kk.id, kt.nama_kitab, kk.total_halaman,
+            kk.*, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
              WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id) as current_page
         FROM kelas_kitab kk
         JOIN kitab kt ON kk.kitab_id = kt.id
         WHERE kk.kelas_id = ?
     `).bind(id).all();
+  const kitabWithPacing = await Promise.all(kitabRaw.results.map(async (kk) => {
+    if (!kk.start_date || !kk.target_date || !kk.total_halaman)
+      return kk;
+    const totalSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, kk.target_date, kk.target_sesi_id);
+    const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, todayStr, currentSesiId);
+    const targetPage = totalSessions > 0 ? Math.min(kk.total_halaman, Math.round(kk.total_halaman * elapsedSessions / totalSessions)) : 0;
+    return { ...kk, target_page_should: targetPage };
+  }));
   return successResponse(c, {
-    guru: guruProgress.results,
-    kitab: kitabProgress.results
+    guru: guruWithPacing,
+    kitab: kitabWithPacing,
+    current_sesi: effectiveNowSesi
   });
 });
 var kelas_routes_default = kelas;
@@ -4108,26 +4198,26 @@ var kelas_routes_default = kelas;
 var sesi = new Hono2();
 sesi.get("/", authMiddleware, async (c) => {
   const results = await c.env.DB.prepare(
-    "SELECT * FROM sesi ORDER BY jam_mulai ASC"
+    "SELECT * FROM sesi ORDER BY urutan ASC"
   ).all();
   return successResponse(c, results.results);
 });
 sesi.post("/", authMiddleware, requireRole("admin"), async (c) => {
-  const { nama_sesi, jam_mulai, jam_selesai, aktif } = await c.req.json();
+  const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan } = await c.req.json();
   if (!nama_sesi || !jam_mulai || !jam_selesai) {
     return errorResponse(c, "Validation Error", "Nama sesi, jam mulai, dan jam selesai wajib diisi", 422);
   }
   const result = await c.env.DB.prepare(
-    "INSERT INTO sesi (nama_sesi, jam_mulai, jam_selesai, aktif) VALUES (?, ?, ?, ?)"
-  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif !== void 0 ? aktif : 1).run();
+    "INSERT INTO sesi (nama_sesi, jam_mulai, jam_selesai, aktif, urutan) VALUES (?, ?, ?, ?, ?)"
+  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif !== void 0 ? aktif : 1, urutan || 0).run();
   return successResponse(c, { id: result.meta.last_row_id }, "Sesi berhasil dibuat");
 });
 sesi.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
   const id = parseInt(c.req.param("id"));
-  const { nama_sesi, jam_mulai, jam_selesai, aktif } = await c.req.json();
+  const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan } = await c.req.json();
   await c.env.DB.prepare(
-    "UPDATE sesi SET nama_sesi = ?, jam_mulai = ?, jam_selesai = ?, aktif = ? WHERE id = ?"
-  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif, id).run();
+    "UPDATE sesi SET nama_sesi = ?, jam_mulai = ?, jam_selesai = ?, aktif = ?, urutan = ? WHERE id = ?"
+  ).bind(nama_sesi, jam_mulai, jam_selesai, aktif, urutan || 0, id).run();
   return successResponse(c, null, "Sesi berhasil diperbarui");
 });
 sesi.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
@@ -4317,6 +4407,45 @@ pengajuan.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
 });
 var pengajuan_routes_default = pengajuan;
 
+// src/routes/kalender.routes.ts
+var kalender = new Hono2();
+kalender.get("/", authMiddleware, async (c) => {
+  const start = c.req.query("start");
+  const end = c.req.query("end");
+  let query = "SELECT k.*, s.nama_sesi FROM kalender_kegiatan k LEFT JOIN sesi s ON k.sesi_id = s.id";
+  const params = [];
+  if (start && end) {
+    query += " WHERE tanggal BETWEEN ? AND ?";
+    params.push(start, end);
+  }
+  query += " ORDER BY tanggal ASC, (SELECT urutan FROM sesi WHERE id = k.sesi_id) ASC";
+  const results = await c.env.DB.prepare(query).bind(...params).all();
+  return successResponse(c, results.results);
+});
+kalender.post("/", authMiddleware, requireRole("admin"), async (c) => {
+  const { tanggal, sesi_id, status, keterangan } = await c.req.json();
+  if (!tanggal || !status) {
+    return errorResponse(c, "Validation Error", "Tanggal dan status wajib diisi", 422);
+  }
+  try {
+    const result = await c.env.DB.prepare(
+      "INSERT INTO kalender_kegiatan (tanggal, sesi_id, status, keterangan) VALUES (?, ?, ?, ?)"
+    ).bind(tanggal, sesi_id || null, status, keterangan || null).run();
+    return successResponse(c, { id: result.meta.last_row_id }, "Agenda berhasil disimpan");
+  } catch (err) {
+    if (err.message.includes("UNIQUE")) {
+      return errorResponse(c, "Bad Request", "Agenda untuk tanggal dan sesi ini sudah ada");
+    }
+    throw err;
+  }
+});
+kalender.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
+  const id = parseInt(c.req.param("id"));
+  await c.env.DB.prepare("DELETE FROM kalender_kegiatan WHERE id = ?").bind(id).run();
+  return successResponse(c, null, "Agenda berhasil dihapus");
+});
+var kalender_routes_default = kalender;
+
 // src/index.ts
 var app = new Hono2();
 app.use("*", cors({
@@ -4345,6 +4474,7 @@ app.route("/api/sesi", sesi_routes_default);
 app.route("/api/kegiatan", kegiatan_routes_default);
 app.route("/api/alumni", alumni_routes_default);
 app.route("/api/pengajuan-kembali", pengajuan_routes_default);
+app.route("/api/kalender", kalender_routes_default);
 app.notFound((c) => c.json({ success: false, error: "Not Found", message: "Route not found" }, 404));
 app.onError((err, c) => {
   console.error("Global error:", err);

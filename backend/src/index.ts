@@ -17,6 +17,7 @@ import sesiRoutes from './routes/sesi.routes';
 import kegiatanRoutes from './routes/kegiatan.routes';
 import alumniRoutes from './routes/alumni.routes';
 import pengajuanRoutes from './routes/pengajuan.routes';
+import kalenderRoutes from './routes/kalender.routes';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -50,6 +51,7 @@ app.route('/api/sesi', sesiRoutes);
 app.route('/api/kegiatan', kegiatanRoutes);
 app.route('/api/alumni', alumniRoutes);
 app.route('/api/pengajuan-kembali', pengajuanRoutes);
+app.route('/api/kalender', kalenderRoutes);
 
 // 404 handler
 app.notFound((c) => c.json({ success: false, error: 'Not Found', message: 'Route not found' }, 404));

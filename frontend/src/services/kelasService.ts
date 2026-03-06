@@ -33,7 +33,10 @@ export const kelasService = {
         const res = await apiClient.get(`/api/kelas/${id}/guru`);
         return res.data;
     },
-    async addGuru(id: number, data: { guru_id: number; kitab_id?: number; start_page?: number; end_page?: number; target_label?: string }) {
+    async addGuru(id: number, data: {
+        guru_id: number; kitab_id?: number; start_page?: number; end_page?: number; target_label?: string;
+        start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number;
+    }) {
         const res = await apiClient.post(`/api/kelas/${id}/guru`, data);
         return res.data;
     },
@@ -45,7 +48,10 @@ export const kelasService = {
         const res = await apiClient.get(`/api/kelas/${id}/kitab`);
         return res.data;
     },
-    async addKitab(id: number, data: { kitab_id: number; total_halaman?: number; keterangan?: string }) {
+    async addKitab(id: number, data: {
+        kitab_id: number; total_halaman?: number; keterangan?: string;
+        start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number;
+    }) {
         const res = await apiClient.post(`/api/kelas/${id}/kitab`, data);
         return res.data;
     },
