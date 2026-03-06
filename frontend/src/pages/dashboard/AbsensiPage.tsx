@@ -119,20 +119,24 @@ export function AbsensiPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 24 }}>
-                <div>
-                    <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <ArrowLeft size={16} /> Kembali
-                    </button>
-                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
-                            <ClipboardList size={20} />
+            <div className="page-header" style={{ marginBottom: 40, flexDirection: 'column', alignItems: 'flex-start', gap: 20 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border-light)' }}>
+                    <ArrowLeft size={16} /> Kembali
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 20, width: '100%' }}>
+                    <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                            <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                                <ClipboardList size={24} />
+                            </div>
+                            <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                                Absensi Pesantren
+                            </h1>
                         </div>
-                        Absensi Pesantren
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
-                        Kelola kehadiran santri berdasarkan kelas dan sesi waktu.
-                    </p>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5, margin: 0 }}>
+                            Kelola kehadiran santri berdasarkan kelas dan sesi waktu.
+                        </p>
+                    </div>
                 </div>
             </div>
 
