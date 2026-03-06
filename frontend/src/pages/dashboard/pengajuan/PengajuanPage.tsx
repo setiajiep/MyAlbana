@@ -61,15 +61,17 @@ export function PengajuanPage() {
         return (
             <div className="page-content">
                 <ToastContainer toasts={toasts} removeToast={removeToast} />
-                <div className="page-header" style={{ marginBottom: 32 }}>
-                    <div>
-                        <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
-                                <UserCheck size={20} />
+                <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                    <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                            <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                                <UserCheck size={24} />
                             </div>
-                            Ajukan Menjadi Santri Lagi
-                        </h1>
-                        <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                            <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                                Ajukan Menjadi Santri Lagi
+                            </h1>
+                        </div>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
                             Formulir permohonan untuk kembali aktif mengikuti pengajian di pesantren.
                         </p>
                     </div>
@@ -134,15 +136,17 @@ export function PengajuanPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 32 }}>
-                <div>
-                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)', display: 'flex' }}>
-                            <FileText size={20} />
+            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                            <FileText size={24} />
                         </div>
-                        Persetujuan Santri Kembali
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: 6, fontSize: 14 }}>
+                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            Persetujuan Santri Kembali
+                        </h1>
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
                         Review dan setujui alumni yang mengajukan untuk aktif kembali sebagai santri.
                     </p>
                 </div>

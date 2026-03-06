@@ -78,8 +78,20 @@ export function UserManagementPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header">
-                <h1 className="page-title"><Settings size={24} />Manajemen User</h1>
+            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                            <Settings size={24} />
+                        </div>
+                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            Manajemen User
+                        </h1>
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
+                        Kelola hak akses, peranan, dan status akun pengguna sistem.
+                    </p>
+                </div>
             </div>
 
             <div className="card" style={{ padding: 20, marginBottom: 20 }}>

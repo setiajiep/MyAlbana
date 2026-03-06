@@ -62,8 +62,20 @@ export function LandingContentPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header">
-                <h1 className="page-title"><BookText size={24} />Konten Landing Page</h1>
+            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                            <BookText size={24} />
+                        </div>
+                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            Konten Landing Page
+                        </h1>
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
+                        Kelola informasi yang ditampilkan pada halaman utama publik pesantren.
+                    </p>
+                </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 20 }}>
