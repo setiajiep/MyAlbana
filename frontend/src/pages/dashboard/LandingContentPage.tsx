@@ -8,9 +8,12 @@ import type { LandingContent } from '../../types/models';
 
 const SECTIONS = [
     { key: 'profil', label: '🏛️ Profil Pesantren' },
-    { key: 'visi_misi', label: '🎯 Visi & Misi' },
+    { key: 'visi', label: '🎯 Visi' },
+    { key: 'misi', label: '🚀 Misi' },
     { key: 'info_pendaftaran', label: '📋 Info Pendaftaran' },
     { key: 'berita', label: '📰 Berita & Pengumuman' },
+    { key: 'alamat', label: '📍 Alamat & Kontak' },
+    { key: 'footer', label: '🔗 Link Footer' },
 ];
 
 export function LandingContentPage() {
@@ -60,119 +63,155 @@ export function LandingContentPage() {
     if (loading) return <div className="page-content"><LoadingSpinner /></div>;
 
     return (
-        <div className="page-content">
+        <div className="page-content animate-fade-in" style={{ padding: '16px', maxWidth: '800px', margin: '0 auto' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
-                            <BookText size={24} />
-                        </div>
-                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                            Konten Landing Page
-                        </h1>
+
+            <div className="page-header" style={{ marginBottom: 32 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                    <div style={{
+                        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+                        padding: 12, borderRadius: 16, color: 'white', display: 'flex',
+                        boxShadow: '0 6px 20px rgba(22, 163, 74, 0.3)'
+                    }}>
+                        <BookText size={24} />
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
-                        Kelola informasi yang ditampilkan pada halaman utama publik pesantren.
-                    </p>
+                    <div>
+                        <h1 style={{ fontSize: 26, fontWeight: 900, letterSpacing: '-0.5px', margin: 0 }}>
+                            Konten Landing
+                        </h1>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: 0 }}>
+                            Update informasi publik pesantren
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 20 }}>
-                {/* Section selector */}
-                <div className="card" style={{ padding: 12, height: 'fit-content' }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8, padding: '0 8px' }}>
-                        Seksi
-                    </div>
-                    {SECTIONS.map(s => (
+            {/* Section Selector - Scrollable on Mobile */}
+            <div style={{
+                display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 16,
+                marginBottom: 24, scrollbarWidth: 'none', msOverflowStyle: 'none',
+                paddingRight: 16
+            }} className="hide-scrollbar">
+                {SECTIONS.map(s => (
+                    <button
+                        key={s.key}
+                        onClick={() => switchSection(s.key)}
+                        style={{
+                            padding: '10px 18px', borderRadius: '14px', whiteSpace: 'nowrap',
+                            fontSize: 14, fontWeight: 700, transition: 'all 0.2s',
+                            background: activeSection === s.key ? 'var(--primary)' : 'white',
+                            color: activeSection === s.key ? 'white' : 'var(--text-secondary)',
+                            border: '1px solid',
+                            borderColor: activeSection === s.key ? 'var(--primary)' : 'var(--border-light)',
+                            boxShadow: activeSection === s.key ? '0 4px 12px rgba(22, 163, 74, 0.2)' : 'none'
+                        }}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* Editor Card */}
+            <div className="card animate-fade-in" style={{
+                padding: '24px', borderRadius: '28px', border: '1px solid var(--border-light)',
+                boxShadow: '0 10px 30px rgba(0,0,0,0.04)', background: 'white'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
+                    <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)' }}>
+                        {SECTIONS.find(s => s.key === activeSection)?.label.split(' ')[1]} Edit
+                    </h2>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
                         <div
-                            key={s.key}
-                            onClick={() => switchSection(s.key)}
+                            onClick={() => setForm(p => ({ ...p, is_active: p.is_active ? 0 : 1 }))}
                             style={{
-                                padding: '10px 12px', borderRadius: 8, cursor: 'pointer',
-                                fontSize: 14, fontWeight: 500,
-                                background: activeSection === s.key ? 'var(--primary-light)' : 'transparent',
-                                color: activeSection === s.key ? 'var(--primary)' : 'var(--text-primary)',
-                                borderLeft: activeSection === s.key ? '3px solid var(--primary)' : '3px solid transparent',
-                                transition: 'all 0.15s',
+                                width: 44, height: 24, borderRadius: 12,
+                                background: form.is_active ? 'var(--primary)' : '#cbd5e1',
+                                position: 'relative', cursor: 'pointer', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                             }}
                         >
-                            {s.label}
+                            <div style={{
+                                position: 'absolute', top: 3, left: form.is_active ? 23 : 3,
+                                width: 18, height: 18, borderRadius: '50%', background: 'white',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                            }} />
                         </div>
-                    ))}
+                        <span style={{ fontSize: 13, fontWeight: 700, color: form.is_active ? 'var(--primary)' : 'var(--text-muted)' }}>
+                            {form.is_active ? 'PUBLISHED' : 'DRAFT'}
+                        </span>
+                    </label>
                 </div>
 
-                {/* Editor */}
-                <div className="card" style={{ padding: 28 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                        <h2 style={{ fontSize: 18, fontWeight: 700 }}>
-                            {SECTIONS.find(s => s.key === activeSection)?.label}
-                        </h2>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14 }}>
-                            <div
-                                onClick={() => setForm(p => ({ ...p, is_active: p.is_active ? 0 : 1 }))}
-                                style={{
-                                    width: 40, height: 22, borderRadius: 11,
-                                    background: form.is_active ? 'var(--primary)' : '#E2E8F0',
-                                    position: 'relative', cursor: 'pointer', transition: 'background 0.2s',
-                                }}
-                            >
-                                <div style={{
-                                    position: 'absolute', top: 3, left: form.is_active ? 21 : 3,
-                                    width: 16, height: 16, borderRadius: '50%', background: 'white',
-                                    transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                                }} />
-                            </div>
-                            <span>{form.is_active ? 'Aktif' : 'Disembunyikan'}</span>
-                        </label>
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    <div className="form-group">
+                        <label className="section-label" style={{ marginBottom: 8, display: 'block' }}>Judul Tampilan</label>
+                        <input
+                            className="form-input"
+                            value={form.title}
+                            onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
+                            placeholder="Contoh: Mengenal MyAlbana"
+                            required
+                            style={{
+                                padding: '14px 16px', borderRadius: '14px', fontSize: '16px',
+                                border: '1px solid var(--border-light)', background: 'var(--background)'
+                            }}
+                        />
                     </div>
 
-                    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div className="form-group">
-                            <label className="form-label form-required">Judul</label>
-                            <input
-                                className="form-input"
-                                value={form.title}
-                                onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
-                                placeholder="Judul section"
-                                required
-                            />
+                    <div className="form-group">
+                        <label className="section-label" style={{ marginBottom: 8, display: 'block' }}>Konten Narasi</label>
+                        <textarea
+                            className="form-input"
+                            rows={12}
+                            value={form.content}
+                            onChange={e => setForm(p => ({ ...p, content: e.target.value }))}
+                            placeholder="Tuliskan cerita pesantren di sini..."
+                            required
+                            style={{
+                                padding: '16px', borderRadius: '18px', fontSize: '15px',
+                                border: '1px solid var(--border-light)', background: 'var(--background)',
+                                lineHeight: '1.6', minHeight: '250px'
+                            }}
+                        />
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, padding: '0 4px' }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Dukung format Markdown</span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{form.content.length} karakter</span>
                         </div>
-                        <div className="form-group">
-                            <label className="form-label form-required">Konten</label>
-                            <textarea
-                                className="form-input"
-                                rows={14}
-                                value={form.content}
-                                onChange={e => setForm(p => ({ ...p, content: e.target.value }))}
-                                placeholder="Tulis konten di sini. Markdown dasar didukung (**tebal**, *miring*)."
-                                required
-                                style={{ fontFamily: 'monospace', fontSize: 13, resize: 'vertical' }}
-                            />
-                            <span className="form-helper">Mendukung teks biasa dan markdown sederhana</span>
-                        </div>
+                    </div>
 
-                        {/* Preview */}
-                        {form.content && (
-                            <div>
-                                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>PREVIEW</div>
+                    {/* Enhanced Preview Area */}
+                    {form.content && (
+                        <div style={{ marginTop: 8 }}>
+                            <div className="section-label" style={{ marginBottom: 12 }}>LIVE PREVIEW</div>
+                            <div className="glass-card" style={{
+                                border: '1px dashed var(--primary)', borderRadius: '20px',
+                                padding: '20px', background: 'rgba(22, 163, 74, 0.02)'
+                            }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)', marginBottom: 12 }}>{form.title || 'Judul Konten'}</h3>
                                 <div style={{
-                                    background: '#F8FAFC', border: '1px solid var(--border)', borderRadius: 8,
-                                    padding: 16, fontSize: 14, lineHeight: 1.8, color: 'var(--text-secondary)',
-                                    whiteSpace: 'pre-line', maxHeight: 200, overflowY: 'auto',
+                                    fontSize: 14, lineHeight: 1.8, color: 'var(--text-secondary)',
+                                    whiteSpace: 'pre-line'
                                 }}>
                                     {form.content}
                                 </div>
                             </div>
-                        )}
-
-                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                            <button type="submit" className="btn btn-primary btn-md" disabled={saving}>
-                                {saving ? <span className="spinner" /> : <><Save size={14} /> Simpan Konten</>}
-                            </button>
                         </div>
-                    </form>
-                </div>
+                    )}
+
+                    <div style={{ marginTop: 12 }}>
+                        <button
+                            type="submit"
+                            className="btn btn-primary"
+                            disabled={saving}
+                            style={{
+                                width: '100%', padding: '16px', borderRadius: '18px',
+                                fontWeight: 800, fontSize: 16, boxShadow: '0 10px 20px rgba(22, 163, 74, 0.2)'
+                            }}
+                        >
+                            {saving ? <div className="spinner" style={{ width: 20, height: 20 }} /> : <><Save size={20} /> Simpan Perubahan</>}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     );

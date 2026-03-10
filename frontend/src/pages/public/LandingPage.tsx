@@ -3,16 +3,15 @@ import { Link } from 'react-router-dom';
 import { landingService } from '../../services/services';
 import {
     Users, GraduationCap, BookOpen,
-    ArrowRight, CheckCircle2,
-    Globe, Shield, MapPin, Phone, Mail,
+    ArrowRight,
+    Globe, Shield, MapPin, Phone,
     ClipboardList, BookMarked, Settings, UserPlus,
-    Calendar, ExternalLink
+    Calendar, Instagram, Facebook, Youtube
 } from 'lucide-react';
 import type { LandingContent } from '../../types/models';
 
 export function LandingPage() {
     const [contents, setContents] = useState<LandingContent[]>([]);
-
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -20,10 +19,14 @@ export function LandingPage() {
     }, []);
 
     const getContent = (key: string) => contents.find(c => c.section_key === key);
+
+    // Dynamic Sections
     const profil = getContent('profil');
-    const visiMisi = getContent('visi_misi');
-    const infoPendaftaran = getContent('info_pendaftaran');
+    const visi = getContent('visi');
+    const misi = getContent('misi');
     const beritaItems = contents.filter(c => c.section_key === 'berita' && c.is_active);
+    const alamat = getContent('alamat');
+    const footerExtra = getContent('footer');
 
     const features = [
         { icon: Users, title: 'Manajemen Santri', desc: 'Pengelolaan data induk dan profil santri secara terpusat.' },
@@ -40,156 +43,139 @@ export function LandingPage() {
             {/* Header / Navbar */}
             <nav style={{
                 position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
-                background: 'rgba(255, 255, 255, 0.95)', backdropFilter: 'blur(10px)',
+                background: 'rgba(255, 255, 255, 0.9)', backdropFilter: 'blur(20px)',
                 borderBottom: '1px solid var(--border-light)',
-                transition: 'var(--transition)'
             }}>
                 <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 80 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: 44, height: 44, objectFit: 'contain' }} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <img src="/LOGO.png" alt="Logo" style={{ width: 42, height: 42, objectFit: 'contain' }} />
                         <div>
-                            <div className="logo-text" style={{ color: 'var(--primary)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.5px' }}>MyAlbana</div>
-                            <div className="logo-subtext" style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, letterSpacing: '0.5px' }}>IBSMS SYSTEM</div>
+                            <div className="logo-text" style={{ color: 'var(--primary)', fontWeight: 900, fontSize: 22, letterSpacing: '-1px' }}>MyAlbana</div>
+                            <div className="logo-subtext" style={{ color: 'var(--text-secondary)', fontSize: 10, fontWeight: 800, letterSpacing: '1px' }}>OFFICIAL IBSMS</div>
                         </div>
                     </div>
 
                     {/* Desktop Links */}
                     <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
-                        <a href="#hero" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontSize: 15, fontWeight: 600 }}>Beranda</a>
-                        <a href="#tentang" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 15, fontWeight: 500 }}>Profil</a>
-                        <a href="#fitur" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 15, fontWeight: 500 }}>Fitur</a>
-                        <a href="#berita" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 15, fontWeight: 500 }}>Berita</a>
-                        <Link to="/login" className="btn btn-ghost" style={{ fontWeight: 600 }}>Masuk</Link>
-                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 10, padding: '10px 24px' }}>Daftar Santri</Link>
+                        <a href="#hero" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontSize: 14, fontWeight: 700 }}>Beranda</a>
+                        <a href="#tentang" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Profil</a>
+                        <a href="#fitur" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Fitur</a>
+                        <a href="#berita" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Warta</a>
+                        <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }}></div>
+                        <link rel="stylesheet" href="" />
+                        <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>Log In</Link>
+                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 12, padding: '10px 24px', fontWeight: 800, fontSize: 14 }}>Daftar Santri</Link>
                     </div>
 
                     {/* Mobile Menu Toggle */}
-                    <button className="mobile-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', display: 'none' }}>
+                    <button className="mobile-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)} style={{ background: 'var(--background)', padding: 8, borderRadius: 10, border: 'none', cursor: 'pointer' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                            <div style={{ width: 24, height: 2, background: 'currentColor', transition: '0.3s', transform: isMenuOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }}></div>
-                            <div style={{ width: 24, height: 2, background: 'currentColor', opacity: isMenuOpen ? 0 : 1, transition: '0.3s' }}></div>
-                            <div style={{ width: 24, height: 2, background: 'currentColor', transition: '0.3s', transform: isMenuOpen ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }}></div>
+                            <div style={{ width: 20, height: 2, background: 'var(--primary)', borderRadius: 2 }}></div>
+                            <div style={{ width: 12, height: 2, background: 'var(--primary)', borderRadius: 2 }}></div>
+                            <div style={{ width: 20, height: 2, background: 'var(--primary)', borderRadius: 2 }}></div>
                         </div>
                     </button>
                 </div>
-
             </nav>
 
-            {/* Mobile Menu Backdrop & Panel */}
-            <div style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'white',
-                zIndex: 999,
-                padding: '100px 24px 40px',
-                display: isMenuOpen ? 'flex' : 'none',
-                flexDirection: 'column',
-                gap: 24,
-                boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
-                overflowY: 'auto',
-                height: '100dvh', // Use dynamic viewport height
-                maxHeight: '100dvh'
-            }}>
-                <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>Beranda</a>
-                <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Profil</a>
-                <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Fitur</a>
-                <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-secondary)', flexShrink: 0 }}>Berita</a>
-                <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '12px 0', flexShrink: 0 }} />
-                <Link to="/login" className="btn btn-ghost btn-lg" style={{ width: '100%', fontSize: 20, flexShrink: 0 }}>Masuk Portal</Link>
-                <Link to="/daftar" className="btn btn-primary btn-lg" style={{ width: '100%', fontSize: 20, flexShrink: 0 }}>Daftar Santri Baru</Link>
-            </div>
+            {/* Mobile Menu Overlay */}
+            {isMenuOpen && (
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'white', zIndex: 1100, padding: 32,
+                    display: 'flex', flexDirection: 'column', gap: 24,
+                    animation: 'fadeIn 0.3s ease'
+                }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <button onClick={() => setIsMenuOpen(false)} style={{ background: 'var(--background)', width: 40, height: 40, borderRadius: 20, border: 'none', fontSize: 20 }}>×</button>
+                    </div>
+                    <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Beranda</a>
+                    <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Profil</a>
+                    <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Fitur Utama</a>
+                    <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Warta Pesantren</a>
+                    <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        <Link to="/login" className="btn btn-ghost" style={{ borderRadius: 14, padding: 16 }}>Masuk Portal</Link>
+                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 14, padding: 16 }}>Registrasi Santri Baru</Link>
+                    </div>
+                </div>
+            )}
 
-            {/* Section 1: Hero */}
+            {/* Hero Section */}
             <section id="hero" style={{
-                paddingTop: 160, paddingBottom: 80,
-                background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
-                position: 'relative', overflow: 'hidden'
-            }} className="hero-section">
-                <div className="container" style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', position: 'relative', zIndex: 2 }}>
-                    <div style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px',
-                        background: 'rgba(22, 163, 74, 0.08)', borderRadius: 100,
-                        color: 'var(--primary)', fontSize: 13, fontWeight: 700, marginBottom: 32
-                    }}>
-                        Islamic Boarding School Management System
+                paddingTop: 140, paddingBottom: 80,
+                background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%)',
+                position: 'relative'
+            }}>
+                <div className="container" style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: 'var(--primary)', letterSpacing: '4px', marginBottom: 16 }}>
+                        ISLAMIC BOARDING SCHOOL MANAGEMENT SYSTEM
                     </div>
-                    <h1 className="hero-title" style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.1, marginBottom: 24, color: '#1e293b' }}>
-                        Pondok Pesantren <br />
-                        <span style={{ color: 'var(--primary)' }}>Burhan Albana</span>
+                    <h1 style={{ fontSize: 'clamp(36px, 7vw, 72px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-2px', marginBottom: 20 }}>
+                        Modern Way to <br />
+                        <span style={{ color: 'var(--primary)' }}>Manage Pesantren.</span>
                     </h1>
-                    <p className="hero-desc" style={{ fontSize: 20, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 48, maxWidth: 700, margin: '0 auto 48px' }}>
-                        Satu platform digital terpadu untuk efisiensi manajemen, transparansi akademik,
-                        dan kemajuan pendidikan santri di era modern.
+                    <p style={{ fontSize: 18, color: 'var(--text-secondary)', maxWidth: 700, margin: '0 auto 40px', lineHeight: 1.6 }}>
+                        Satu pintu manajemen pondok pesantren untuk monitoring santri,
+                        absensi digital, rekapitulasi progres kurikulum, dll.
                     </p>
-                    <div className="hero-btns" style={{ display: 'flex', gap: 16, justifyContent: 'center' }}>
-                        <Link to="/login" className="btn btn-primary btn-lg" style={{ height: 58, padding: '0 36px', borderRadius: 12, fontSize: 16 }}>
-                            Masuk Portal <ArrowRight size={20} style={{ marginLeft: 10 }} />
+                    <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <Link to="/login" className="btn btn-primary" style={{ padding: '16px 36px', borderRadius: 14, fontSize: 16, fontWeight: 800 }}>
+                            Mulai Sekarang <ArrowRight size={18} style={{ marginLeft: 8 }} />
                         </Link>
-                        <Link to="/daftar" className="btn btn-ghost btn-lg" style={{ height: 58, padding: '0 36px', borderRadius: 12, fontSize: 16 }}>
-                            Daftar Santri Baru
+                        <Link to="/daftar" className="btn" style={{
+                            padding: '16px 36px', borderRadius: 14, fontSize: 16, fontWeight: 800,
+                            background: '#f0fdf4', color: '#16a34a', border: '1px solid #dcfce7',
+                            boxShadow: '0 4px 12px rgba(22, 163, 74, 0.08)'
+                        }}>
+                            Pendaftaran Online
                         </Link>
                     </div>
                 </div>
             </section>
 
-            {/* Section 2: Tentang Pesantren */}
-            <section id="tentang" style={{ padding: '100px 0', background: 'white' }} className="section-padding">
+            {/* Profil Section */}
+            <section id="tentang" style={{ padding: '80px 0' }}>
                 <div className="container">
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 60, alignItems: 'center' }}>
+                        <div style={{ padding: 32, borderRadius: 32, background: '#f8fafc', border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'center' }}>
+                            <img src="/LOGO.png" alt="Profile" style={{ width: '100%', maxWidth: 300, filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.06))' }} />
+                        </div>
                         <div>
-                            <div style={{
-                                width: 60, height: 4, background: 'var(--primary)', marginBottom: 24
-                            }} />
-                            <h2 style={{ fontSize: 36, fontWeight: 800, marginBottom: 24, color: '#1e293b' }}>
-                                Profil Pesantren & MyAlbana
+                            <div className="section-label" style={{ marginBottom: 12 }}>{profil?.title || 'TENTANG KAMI'}</div>
+                            <h2 style={{ fontSize: 36, fontWeight: 900, lineHeight: 1.1, marginBottom: 20 }}>
+                                Mencetak Generus Muballigh <br /> yang memiliki <span style={{ color: 'var(--primary)' }}>29 Karakter Luhur.</span>
                             </h2>
-                            <div style={{ fontSize: 16, lineHeight: 1.8, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 20 }}>
-                                <p>
-                                    {profil?.content || 'Pondok Pesantren Burhan Albana adalah lembaga pendidikan formal dan non-formal yang berfokus pada pembentukan karakter Qurani dan penguasaan ilmu agama (Tafaqquh Fiddin) yang relevan dengan perkembangan zaman.'}
-                                </p>
-                                <p>
-                                    <strong>MyAlbana</strong> hadir sebagai solusi digital untuk mendukung visi pesantren dalam menciptakan tata kelola pendidikan yang modern. Sistem ini mengintegrasikan seluruh aspek dari kehadiran santri hingga evaluasi kurikulum kitab secara real-time.
-                                </p>
-                            </div>
-                        </div>
-                        <div style={{ position: 'relative' }} className="image-wrapper">
-                            <div style={{
-                                background: '#f1f5f9', borderRadius: 32, height: 450,
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                padding: 60, boxShadow: 'var(--shadow-medium)'
-                            }} className="image-container-inner">
-                                <img src="/LOGO.png" alt="Pesantren Illustration" style={{ width: '100%', maxWidth: 280, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.1))' }} />
+                            <div style={{ fontSize: 16, lineHeight: 1.8, color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}>
+                                {profil?.content}
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Section 3: Fitur Sistem */}
-            <section id="fitur" style={{ padding: '100px 0', background: '#f8fafc' }} className="section-padding">
+            {/* Fitur Section (Light Version) */}
+            <section id="fitur" style={{ padding: '80px 0', background: '#f8fafc' }}>
                 <div className="container">
-                    <div style={{ textAlign: 'center', marginBottom: 64 }}>
-                        <h2 style={{ fontSize: 32, fontWeight: 800, marginBottom: 16 }}>Fitur Utama MyAlbana</h2>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 16 }}>Ekosistem digital lengkap untuk seluruh warga pesantren.</p>
+                    <div style={{ textAlign: 'center', maxWidth: 700, margin: '0 auto 60px' }}>
+                        <div className="section-label" style={{ marginBottom: 12 }}>PLATFORM FEATURES</div>
+                        <h2 style={{ fontSize: 36, fontWeight: 900 }}>Manajemen Terpadu.</h2>
+                        <p style={{ color: 'var(--text-secondary)', marginTop: 12 }}>Solusi cerdas untuk efisiensi operasional dan transparansi akademik pesantren.</p>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 30 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
                         {features.map((f, i) => (
-                            <div key={i} style={{
-                                background: 'white', padding: 32, borderRadius: 20,
-                                border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-soft)',
-                                transition: 'var(--transition)'
-                            }} className="feature-card">
+                            <div key={i} className="card" style={{
+                                padding: 32, borderRadius: 24, background: 'white',
+                                border: '1px solid var(--border-light)', boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                            }}>
                                 <div style={{
-                                    width: 56, height: 56, borderRadius: 14, background: 'var(--primary-glow)',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    color: 'var(--primary)', marginBottom: 24
+                                    width: 52, height: 52, borderRadius: 14, background: 'var(--primary-glow)',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20,
+                                    color: 'var(--primary)'
                                 }}>
-                                    <f.icon size={28} />
+                                    <f.icon size={26} />
                                 </div>
-                                <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 12 }}>{f.title}</h3>
+                                <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>{f.title}</h3>
                                 <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{f.desc}</p>
                             </div>
                         ))}
@@ -197,211 +183,134 @@ export function LandingPage() {
                 </div>
             </section>
 
-            {/* Section 4: Visi Misi */}
-            <section style={{ padding: '100px 0', background: 'var(--primary)', color: 'white' }} className="section-padding">
+            {/* Visi Misi Section (Unified Cards) */}
+            <section style={{ padding: '80px 0' }}>
                 <div className="container">
-                    <div style={{ textAlign: 'center', marginBottom: 64 }}>
-                        <h2 style={{ fontSize: 40, fontWeight: 900, color: 'white' }}>Visi & Misi Kami</h2>
-                    </div>
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 60 }}>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }} className="vision-card">
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+                        <div style={{ padding: 48, borderRadius: 32, background: 'white', border: '1px solid var(--border-light)', boxShadow: '0 10px 30px rgba(0,0,0,0.03)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                                <Globe size={40} />
-                                <h3 style={{ fontSize: 28, fontWeight: 800, color: 'white' }}>Visi</h3>
+                                <div style={{ background: '#f0fdf4', color: '#16a34a', padding: 12, borderRadius: 14 }}><Globe size={28} /></div>
+                                <h3 style={{ fontSize: 26, fontWeight: 900 }}>Visi</h3>
                             </div>
-                            <p style={{ fontSize: 18, lineHeight: 1.8 }}>
-                                {visiMisi?.title || "Menjadi lembaga pendidikan Islam unggulan yang melahirkan generasi hafidz, alim, dan berakhlak mulia melalui perpaduan tradisi dan teknologi."}
-                            </p>
+                            <h4 style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)', marginBottom: 12 }}>{visi?.title}</h4>
+                            <div style={{ fontSize: 16, lineHeight: 1.8, color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}>
+                                {visi?.content}
+                            </div>
                         </div>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', padding: 48, borderRadius: 24, backdropFilter: 'blur(10px)' }} className="vision-card">
+                        <div style={{ padding: 48, borderRadius: 32, background: 'white', border: '1px solid var(--border-light)', boxShadow: '0 10px 30px rgba(0,0,0,0.03)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                                <Shield size={40} />
-                                <h3 style={{ fontSize: 28, fontWeight: 800, color: 'white' }}>Misi</h3>
+                                <div style={{ background: '#f0fdf4', color: '#16a34a', padding: 12, borderRadius: 14 }}><Shield size={28} /></div>
+                                <h3 style={{ fontSize: 26, fontWeight: 900 }}>Misi</h3>
                             </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontSize: 16, lineHeight: 1.7 }}>
-                                {visiMisi?.content || (
-                                    <>
-                                        <div style={{ display: 'flex', gap: 12 }}>
-                                            <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
-                                            <span>Menyelenggarakan pendidikan tahfidz Al-Quran dan kajian kitab kuning secara intensif.</span>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: 12 }}>
-                                            <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
-                                            <span>Mengembangkan sistem manajemen pendidikan modern untuk monitoring santri.</span>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: 12 }}>
-                                            <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
-                                            <span>Membekali santri dengan wawasan global dan keterampilan abad-21.</span>
-                                        </div>
-                                    </>
-                                )}
+                            <h4 style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)', marginBottom: 12 }}>{misi?.title}</h4>
+                            <div style={{ fontSize: 15, lineHeight: 1.8, color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}>
+                                {misi?.content}
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Section 5: Pendaftaran Santri */}
-            <section id="pendaftaran" style={{ padding: '100px 0', background: 'white' }} className="section-padding">
+            {/* Warta/News Section */}
+            <section id="berita" style={{ padding: '80px 0', background: 'white' }}>
                 <div className="container">
-                    <div style={{
-                        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-                        padding: 80, borderRadius: 32, color: 'white', textAlign: 'center'
-                    }} className="promo-banner">
-                        <h2 style={{ fontSize: 40, fontWeight: 900, marginBottom: 24, color: 'white' }}>Penerimaan Santri Baru</h2>
-                        <p style={{ fontSize: 18, color: 'rgba(255,255,255,0.7)', marginBottom: 48, maxWidth: 640, margin: '0 auto 48px' }}>
-                            {infoPendaftaran?.content || 'Pendaftaran kini dapat dilakukan secara online. Bergabunglah menjadi bagian dari keluarga besar Pondok Pesantren Burhan Albana.'}
-                        </p>
-                        <Link to="/daftar" className="btn btn-primary btn-lg" style={{ height: 64, padding: '0 48px', borderRadius: 16, fontSize: 18, fontWeight: 800 }}>
-                            Daftar Sekarang
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* Section 6: Berita */}
-            <section id="berita" style={{ padding: '100px 0', background: '#f8fafc' }} className="section-padding">
-                <div className="container">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 48 }} className="news-header">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 48 }}>
                         <div>
-                            <h2 style={{ fontSize: 32, fontWeight: 800, marginBottom: 12 }}>Warta Pesantren</h2>
-                            <p style={{ color: 'var(--text-secondary)' }}>Berita dan pengumuman terbaru dari kami.</p>
+                            <div className="section-label" style={{ marginBottom: 12 }}>WARTA</div>
+                            <h2 style={{ fontSize: 36, fontWeight: 900 }}>Kabar Terbaru.</h2>
                         </div>
-                        <button className="btn btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            Lihat Semua <ArrowRight size={16} />
-                        </button>
                     </div>
                     {beritaItems.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 32 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24 }}>
                             {beritaItems.map((item, i) => (
-                                <div key={i} style={{ background: 'white', borderRadius: 20, overflow: 'hidden', boxShadow: 'var(--shadow-soft)' }}>
-                                    <div style={{ height: 200, background: '#e2e8f0', backgroundImage: item.image_url ? `url(${item.image_url})` : 'none', backgroundSize: 'cover', backgroundPosition: 'center' }} />
-                                    <div style={{ padding: 24 }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12, marginBottom: 12 }}>
-                                            <Calendar size={14} /> {new Date(item.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                                        </div>
-                                        <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 12, lineHeight: 1.4 }}>{item.title}</h3>
-                                        <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-                                            {item.content.length > 120 ? item.content.substring(0, 120) + '...' : item.content}
-                                        </p>
-                                        <button style={{ color: 'var(--primary)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
-                                            Baca Selengkapnya <ExternalLink size={14} />
-                                        </button>
+                                <div key={i} style={{ background: '#fbfcfd', borderRadius: 28, padding: 28, border: '1px solid var(--border-light)' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+                                        <Calendar size={16} color="var(--primary)" />
+                                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>{new Date(item.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                                     </div>
+                                    <h3 style={{ fontSize: 20, fontWeight: 800, marginBottom: 14, color: 'var(--text-primary)' }}>{item.title}</h3>
+                                    <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20, lineHeight: 1.7 }}>{item.content.substring(0, 140)}...</p>
+                                    <button style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 800, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        SELENGKAPNYA <ArrowRight size={14} />
+                                    </button>
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div style={{ textAlign: 'center', padding: '60px', background: 'white', borderRadius: 20, border: '1px dashed var(--border)' }}>
-                            <p style={{ color: 'var(--text-secondary)' }}>Belum ada warta terbaru saat ini.</p>
+                        <div style={{ textAlign: 'center', padding: 80, borderRadius: 32, background: '#f8fafc', border: '1px dashed var(--border)' }}>
+                            <p style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Belum ada pengumuman hari ini.</p>
                         </div>
                     )}
                 </div>
             </section>
 
             {/* Footer */}
-            <footer style={{ background: '#0f172a', color: 'rgba(255,255,255,0.6)', padding: '80px 0 40px' }} className="footer-padding">
+            <footer style={{ background: '#f8fafc', color: 'var(--text-secondary)', padding: '80px 0 40px', borderTop: '1px solid var(--border-light)' }}>
                 <div className="container">
-                    <div className="footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr', gap: 60, marginBottom: 80 }}>
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr', gap: 60, marginBottom: 60 }}>
                         <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 24 }}>
-                                <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: 44, height: 44, objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
-                                <div>
-                                    <div style={{ color: 'white', fontWeight: 800, fontSize: 24 }}>MyAlbana</div>
-                                    <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: 700 }}>IBSMS SYSTEM</div>
-                                </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+                                <img src="/LOGO.png" alt="Logo" style={{ width: 38, height: 38, objectFit: 'contain' }} />
+                                <span style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-1px', color: 'var(--text-primary)' }}>MyAlbana.</span>
                             </div>
-                            <p style={{ fontSize: 15, lineHeight: 1.8 }}>
-                                Solusi cerdas manajemen ekosistem pesantren yang modern, terintegrasi, dan mencerahkan.
+                            <p style={{ fontSize: 14, lineHeight: 1.7, maxWidth: 320 }}>
+                                {footerExtra?.content || 'Pionir manajemen sistem pondok pesantren berbasis digital untuk kemajuan generus.'}
                             </p>
                         </div>
                         <div>
-                            <h4 style={{ color: 'white', fontWeight: 700, marginBottom: 24, fontSize: 16 }}>Tautan</h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                                <Link to="/login" style={{ color: 'inherit', textDecoration: 'none', fontSize: 14 }}>Login Portal</Link>
-                                <Link to="/daftar" style={{ color: 'inherit', textDecoration: 'none', fontSize: 14 }}>Pendaftaran Santri</Link>
-                                <a href="#tentang" style={{ color: 'inherit', textDecoration: 'none', fontSize: 14 }}>Profil Pesantren</a>
-                                <a href="#fitur" style={{ color: 'inherit', textDecoration: 'none', fontSize: 14 }}>Fitur Sistem</a>
+                            <h4 style={{ fontSize: 12, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '1px', marginBottom: 24 }}>TAUTAN</h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14 }}>
+                                <Link to="/login" style={{ color: 'inherit', textDecoration: 'none' }}>Login Portal</Link>
+                                <Link to="/daftar" style={{ color: 'inherit', textDecoration: 'none' }}>Pendaftaran</Link>
+                                <a href="#tentang" style={{ color: 'inherit', textDecoration: 'none' }}>Profil</a>
+                                <a href="#fitur" style={{ color: 'inherit', textDecoration: 'none' }}>Fitur</a>
                             </div>
                         </div>
                         <div>
-                            <h4 style={{ color: 'white', fontWeight: 700, marginBottom: 24, fontSize: 16 }}>Kebijakan</h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                                <div style={{ fontSize: 14 }}>Privasi Santri</div>
-                                <div style={{ fontSize: 14 }}>Persyaratan Admisi</div>
-                                <div style={{ fontSize: 14 }}>Kontak Admin</div>
-                                <div style={{ fontSize: 14 }}>FAQ</div>
+                            <h4 style={{ fontSize: 12, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '1px', marginBottom: 24 }}>SOSIAL</h4>
+                            <div style={{ display: 'flex', gap: 10 }}>
+                                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'white', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Instagram size={18} /></div>
+                                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'white', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Youtube size={18} /></div>
+                                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'white', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Facebook size={18} /></div>
                             </div>
                         </div>
                         <div>
-                            <h4 style={{ color: 'white', fontWeight: 700, marginBottom: 24, fontSize: 16 }}>Lokasi & Kontak</h4>
+                            <h4 style={{ fontSize: 12, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '1px', marginBottom: 24 }}>KONTAK</h4>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                                <div style={{ display: 'flex', gap: 12 }}>
-                                    <MapPin size={20} style={{ flexShrink: 0 }} />
-                                    <span style={{ fontSize: 14 }}>Jl. Raya Pesantren, Pondok Pesantren Burhan Albana, Indonesia</span>
+                                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                                    <MapPin size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                    <span style={{ fontSize: 13, lineHeight: 1.5 }}>{alamat?.title || 'Alamat Pesantren'}</span>
                                 </div>
-                                <div style={{ display: 'flex', gap: 12 }}>
-                                    <Phone size={20} style={{ flexShrink: 0 }} />
-                                    <span style={{ fontSize: 14 }}>+62 812-xxxx-xxxx</span>
-                                </div>
-                                <div style={{ display: 'flex', gap: 12 }}>
-                                    <Mail size={20} style={{ flexShrink: 0 }} />
-                                    <span style={{ fontSize: 14 }}>admin@burhanalbana.com</span>
+                                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                                    <Phone size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                    <span style={{ fontSize: 13 }}>{alamat?.content || '+62 000 000 000'}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 40, textAlign: 'center', fontSize: 13 }}>
-                        © 2026 MyAlbana. Developed for Pondok Pesantren Burhan Albana. All rights reserved.
+                    <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 40, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }}>
+                        © 2026 MyAlbana System. Crafted for Burhan Albana Islamic Boarding School.
                     </div>
                 </div>
             </footer>
 
             <style>{`
-                .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-                .nav-links { display: flex; }
-                .mobile-toggle { display: none !important; }
+                .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+                .section-label { font-size: 10px; font-weight: 900; letter-spacing: 2.5px; color: var(--primary); text-transform: uppercase; }
                 
                 @media (max-width: 1024px) {
                     .nav-links { display: none !important; }
                     .mobile-toggle { display: block !important; }
                     .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
-                    .hero-title { font-size: 48px !important; }
                     .footer-grid { grid-template-columns: 1fr 1fr !important; }
                 }
 
                 @media (max-width: 768px) {
-                    .container { padding: 0 16px; }
-                    .hero-section { padding-top: 120px !important; padding-bottom: 60px !important; }
-                    .hero-title { font-size: 32px !important; line-height: 1.2 !important; }
-                    .hero-desc { font-size: 16px !important; margin-bottom: 32px !important; }
-                    .hero-btns { flex-direction: column; gap: 12px !important; }
-                    .hero-btns .btn { width: 100%; height: 50px !important; }
-                    
-                    .section-padding { padding: 60px 0 !important; }
-                    .footer-padding { padding: 60px 0 30px !important; }
-                    .footer-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
-                    
-                    .promo-banner { padding: 40px 20px !important; border-radius: 20px !important; }
-                    .promo-banner h2 { font-size: 24px !important; }
-                    .promo-banner p { font-size: 14px !important; }
-                    
-                    .feature-card { padding: 24px !important; }
-                    .vision-card { padding: 32px 20px !important; }
-                    
-                    .image-container-inner { height: 260px !important; padding: 30px !important; }
-                    
-                    .news-header { flex-direction: column; align-items: flex-start !important; gap: 16px; }
-                    .news-header .btn { align-self: flex-start; }
-                    
-                    .logo-text { font-size: 18px !important; }
-                    .logo-subtext { font-size: 9px !important; }
-                }
-
-                @media (max-width: 380px) {
-                    .hero-title { font-size: 28px !important; }
-                    .logo-text { font-size: 16px !important; }
-                    .logo-subtext { display: none; }
+                    .container { padding: 0 20px; }
+                    h1 { font-size: 36px !important; line-height: 1.2 !important; }
+                    .responsive-grid { gap: 32px !important; }
+                    .footer-grid { grid-template-columns: 1fr !important; }
+                    footer { padding: 60px 0 30px !important; }
                 }
             `}</style>
         </div>

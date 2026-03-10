@@ -25,4 +25,14 @@ export const authService = {
         const res = await apiClient.post('/api/auth/change-password', { current_password, new_password });
         return res.data;
     },
+
+    async updateProfile(data: { name?: string; email?: string }) {
+        const res = await apiClient.put('/api/users/profile', data);
+        return res.data;
+    },
+
+    async updateSecurity(data: { two_factor?: boolean; session_limit?: number }) {
+        const res = await apiClient.put('/api/users/security', data);
+        return res.data;
+    },
 };

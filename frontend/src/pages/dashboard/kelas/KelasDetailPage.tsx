@@ -12,7 +12,7 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked,
-    Trash2, Save, BarChart3, TrendingUp, Clock, Calendar, AlertCircle, ChevronRight
+    Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
@@ -256,29 +256,24 @@ export function KelasDetailPage() {
         <div className="page-content animate-fade-in" style={{ padding: '16px', maxWidth: '100%' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center' }}>
-                <button
-                    className="btn btn-ghost"
-                    onClick={() => {
-                        if (activeTab === 'overview') {
-                            navigate('/dashboard/kelas');
-                        } else {
-                            // Using window.history.back() will be caught by our popstate listener
-                            window.history.back();
-                        }
-                    }}
-                    style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        padding: '10px 16px',
-                        borderRadius: '12px',
-                        background: 'rgba(0,0,0,0.03)'
-                    }}
-                >
-                    <ArrowLeft size={20} /> <span style={{ fontWeight: 700, fontSize: 16 }}>Kembali</span>
-                </button>
-            </div>
+            {activeTab !== 'overview' && (
+                <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center' }}>
+                    <button
+                        className="btn btn-ghost"
+                        onClick={() => window.history.back()}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            padding: '10px 16px',
+                            borderRadius: '12px',
+                            background: 'rgba(0,0,0,0.03)'
+                        }}
+                    >
+                        <ArrowLeft size={20} /> <span style={{ fontWeight: 700, fontSize: 16 }}>Kembali</span>
+                    </button>
+                </div>
+            )}
 
             <div className="card" style={{
                 padding: '32px 24px',
@@ -399,29 +394,66 @@ export function KelasDetailPage() {
                         </h2>
                     </div>
                     {activeTab === 'santri' && (
-                        <div className="card" style={{ padding: 24, borderRadius: '20px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
                                 <div>
-                                    <h3 style={{ fontSize: 18, fontWeight: 700 }}>Keanggotaan Kelas</h3>
-                                    <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Daftar santri aktif di {kelasData?.nama_kelas}</p>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Daftar Santri</h3>
+                                    <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{santriInKelas.length} santri aktif</p>
                                 </div>
-                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openSantriModal} style={{ borderRadius: '10px' }}><Plus size={14} /> Tambah</button>}
-                            </div>
-                            <TableWrapper
-                                header={['No', 'Nama Santri', 'Status']}
-                                data={santriInKelas}
-                                renderRow={(s: any, i: number) => (
-                                    <tr key={s.id}>
-                                        <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{i + 1}</td>
-                                        <td>
-                                            <div style={{ fontWeight: 600 }}>{s.nama}</div>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{s.daerah}</div>
-                                        </td>
-                                        <td><Badge variant={s.status === 'aktif' ? 'success' : 'error'}>{s.status.toUpperCase()}</Badge></td>
-                                    </tr>
+                                {isAdmin && (
+                                    <button
+                                        className="btn btn-primary btn-sm"
+                                        onClick={openSantriModal}
+                                        style={{ borderRadius: '12px', padding: '8px 16px', height: 'auto' }}
+                                    >
+                                        <Plus size={16} /> Tambah
+                                    </button>
                                 )}
-                                emptyMessage="Belum ada santri di kelas ini."
-                            />
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+                                {santriInKelas.length === 0 ? (
+                                    <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+                                        Belum ada santri di kelas ini.
+                                    </div>
+                                ) : (
+                                    santriInKelas.map((s: any) => (
+                                        <div key={s.id} className="card" style={{
+                                            padding: '16px 20px',
+                                            borderRadius: '20px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+                                            border: '1px solid var(--border-light)'
+                                        }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                                                <div style={{
+                                                    width: 48,
+                                                    height: 48,
+                                                    background: 'var(--primary-glow)',
+                                                    color: 'var(--primary)',
+                                                    borderRadius: '16px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    fontWeight: 800,
+                                                    fontSize: 18
+                                                }}>
+                                                    {s.nama.charAt(0)}
+                                                </div>
+                                                <div>
+                                                    <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>{s.nama}</div>
+                                                    <div style={{ fontSize: 13, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                                        <MapPin size={12} /> {s.daerah}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <Badge variant={s.status === 'aktif' ? 'success' : 'error'}>{s.status.toUpperCase()}</Badge>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
                         </div>
                     )}
 
@@ -522,173 +554,205 @@ export function KelasDetailPage() {
                     )}
 
                     {activeTab === 'guru' && (
-                        <div style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Konfigurasi Target Guru</h3>
-                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal}><Plus size={14} /> Atur Target Baru</button>}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Penugasan Guru</h3>
+                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal} style={{ borderRadius: '12px' }}><Plus size={16} /> Atur Target</button>}
                             </div>
-                            <TableWrapper
-                                header={['Nama Guru', 'Kitab', 'Rentang Halaman', 'Periode', 'Aksi']}
-                                data={guruInKelas}
-                                renderRow={(g: any) => (
-                                    <tr key={g.id}>
-                                        <td style={{ fontWeight: 600 }}>{g.nama}</td>
-                                        <td>{g.nama_kitab || '-'}</td>
-                                        <td>{g.start_page} - {g.end_page} <span style={{ marginLeft: 6 }}><Badge variant="info">{g.target_label || '-'}</Badge></span></td>
-                                        <td style={{ fontSize: 12 }}>
-                                            <div>{g.start_date} s/d</div>
-                                            <div style={{ fontWeight: 600 }}>{g.target_date}</div>
-                                        </td>
-                                        <td>
-                                            {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={14} /></button>}
-                                        </td>
-                                    </tr>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+                                {guruInKelas.length === 0 ? (
+                                    <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada pembagian tugas guru.</div>
+                                ) : (
+                                    guruInKelas.map((g: any) => (
+                                        <div key={g.id} className="card" style={{ padding: 20, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                                    <div style={{ width: 40, height: 40, borderRadius: '12px', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <GraduationCap size={20} />
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontWeight: 800, fontSize: 16 }}>{g.nama}</div>
+                                                        <div style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>Kitab: {g.nama_kitab || '-'}</div>
+                                                    </div>
+                                                </div>
+                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={16} /></button>}
+                                            </div>
+                                            <div style={{ background: '#f8fafc', padding: 12, borderRadius: '12px', marginBottom: 12 }}>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>TARGET MATERI</div>
+                                                <div style={{ fontWeight: 700 }}>Halaman {g.start_page} - {g.end_page}</div>
+                                                <div style={{ marginTop: 4 }}><Badge variant="info">{g.target_label || 'Pelajaran Umum'}</Badge></div>
+                                            </div>
+                                            <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
+                                                <span>Mulai: {g.start_date}</span>
+                                                <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Selesai: {g.target_date}</span>
+                                            </div>
+                                        </div>
+                                    ))
                                 )}
-                                emptyMessage="Belum ada pembagian tugas guru."
-                            />
+                            </div>
                         </div>
                     )}
 
                     {activeTab === 'kitab' && (
-                        <div style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Daftar Materi & Kompetensi</h3>
-                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal}><Plus size={14} /> Tambah Materi</button>}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Kurikulum Kelas</h3>
+                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal} style={{ borderRadius: '12px' }}><Plus size={16} /> Tambah Kitab</button>}
                             </div>
-                            <TableWrapper
-                                header={['Kitab/Materi', 'Total Hal', 'Target Khatam', 'Aksi']}
-                                data={kitabInKelas}
-                                renderRow={(k: any) => (
-                                    <tr key={k.id}>
-                                        <td style={{ fontWeight: 600 }}>{k.nama_kitab}</td>
-                                        <td><Badge variant="info">{k.total_halaman} Hal</Badge></td>
-                                        <td style={{ fontSize: 12 }}>
-                                            <div>Mulai: {k.start_date}</div>
-                                            <div style={{ fontWeight: 600, color: 'var(--primary)' }}>Target: {k.target_date}</div>
-                                        </td>
-                                        <td>
-                                            {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={14} /></button>}
-                                        </td>
-                                    </tr>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+                                {kitabInKelas.length === 0 ? (
+                                    <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada materi pelajaran.</div>
+                                ) : (
+                                    kitabInKelas.map((k: any) => (
+                                        <div key={k.id} className="card" style={{ padding: 20, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                                    <div style={{ width: 40, height: 40, borderRadius: '12px', background: '#f59e0b', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <BookOpen size={20} />
+                                                    </div>
+                                                    <div style={{ fontWeight: 800, fontSize: 16 }}>{k.nama_kitab}</div>
+                                                </div>
+                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={16} /></button>}
+                                            </div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                                                <div style={{ background: '#f8fafc', padding: 12, borderRadius: '12px' }}>
+                                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>VOLUME</div>
+                                                    <div style={{ fontWeight: 700 }}>{k.total_halaman} Halaman</div>
+                                                </div>
+                                                <div style={{ background: '#fffbeb', padding: 12, borderRadius: '12px' }}>
+                                                    <div style={{ fontSize: 11, color: '#b45309' }}>TARGET KHATAM</div>
+                                                    <div style={{ fontWeight: 700, color: '#b45309' }}>{k.target_date}</div>
+                                                </div>
+                                            </div>
+                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai diajarkan sejak: {k.start_date}</div>
+                                        </div>
+                                    ))
                                 )}
-                                emptyMessage="Belum ada materi pelajaran yang ditetapkan."
-                            />
+                            </div>
                         </div>
                     )}
 
                     {activeTab === 'sesi_kalender' && (
-                        <div style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
-                                {/* Management Sesi */}
-                                <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                        <div>
-                                            <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Clock className="text-primary" size={24} /> Master Sesi Pengajian</h4>
-                                            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Atur jadwal waktu belajar rutin harian.</p>
-                                        </div>
-                                        {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Tambah Sesi</button>}
-                                    </div>
-                                    <TableWrapper
-                                        header={['Urutan', 'Nama Sesi', 'Waktu', 'Status']}
-                                        data={sesiList}
-                                        renderRow={(s: any) => (
-                                            <tr key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }} style={{ cursor: isAdmin ? 'pointer' : 'default' }}>
-                                                <td><div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{s.urutan}</div></td>
-                                                <td style={{ fontWeight: 700 }}>{s.nama_sesi}</td>
-                                                <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</td>
-                                                <td><Badge variant={s.aktif ? 'success' : 'error'}>{s.aktif ? 'Aktif' : 'Nonaktif'}</Badge></td>
-                                            </tr>
-                                        )}
-                                        emptyMessage="Belum ada sesi dikonfigurasi."
-                                    />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                            {/* Management Sesi Cards */}
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, padding: '0 4px' }}>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Jadwal Sesi</h3>
+                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }} style={{ borderRadius: '12px' }}><Plus size={16} /> Tambah Sesi</button>}
                                 </div>
-
-                                {/* Kalender Kegiatan */}
-                                <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                        <div>
-                                            <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Calendar className="text-primary" size={24} /> Kalender Libur & Agenda</h4>
-                                            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Tandai hari libur agar sistem target tidak menghitungnya sebagai jam efektif.</p>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
+                                    {sesiList.map((s: any) => (
+                                        <div key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }}
+                                            style={{ padding: 16, borderRadius: '20px', background: s.aktif ? 'white' : '#f1f5f9', border: '1px solid var(--border-light)', cursor: 'pointer', position: 'relative' }}>
+                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
+                                                <span>SESI {s.urutan}</span>
+                                                {!s.aktif && <Badge variant="neutral">OFF</Badge>}
+                                            </div>
+                                            <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 4 }}>{s.nama_sesi}</div>
+                                            <div style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</div>
                                         </div>
-                                        {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Hari Libur</button>}
-                                    </div>
-                                    <TableWrapper
-                                        header={['Tanggal', 'Sesi', 'Status / Agenda', 'Aksi']}
-                                        data={kalenderList}
-                                        renderRow={(kl: any) => (
-                                            <tr key={kl.id}>
-                                                <td style={{ fontWeight: 600 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
-                                                <td>{kl.nama_sesi || <Badge variant="info">Full Day (Libur Total)</Badge>}</td>
-                                                <td>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                        <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
-                                                        <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{kl.keterangan ? `- ${kl.keterangan}` : ''}</span>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini dari kalender?')) { await kalenderService.delete(kl.id); fetchData(); } }} title="Hapus"><Trash2 size={16} /></button>}
-                                                </td>
-                                            </tr>
-                                        )}
-                                        emptyMessage="Belum ada agenda libur/kegiatan luar biasa."
-                                    />
+                                    ))}
                                 </div>
                             </div>
-                            <div className="card" style={{ marginTop: 24, padding: 16, background: 'var(--primary-glow)', border: '1px solid var(--primary)' }}>
-                                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                                    <AlertCircle className="text-primary" size={20} />
-                                    <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0 }}>
-                                        <strong>Tips Arsitek:</strong> Gunakan Kalender ini untuk menandai hari libur atau sesi yang ditiadakan.
-                                        Sistem target akan secara otomatis mengabaikan sesi libur tersebut dalam penghitungan beban halaman per sesi,
-                                        sehingga target guru tetap realistis dan presisi.
-                                    </p>
+
+                            {/* Kalender Agenda Cards */}
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, padding: '0 4px' }}>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Agenda & Libur</h3>
+                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)} style={{ borderRadius: '12px' }}><Plus size={16} /> Atur Libur</button>}
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    {kalenderList.length === 0 ? (
+                                        <div className="card" style={{ padding: 30, textAlign: 'center' }}>Tidak ada agenda khusus.</div>
+                                    ) : (
+                                        kalenderList.map((kl: any) => (
+                                            <div key={kl.id} className="card" style={{ padding: 16, borderRadius: '16px', borderLeft: kl.status === 'libur' ? '4px solid #ef4444' : '4px solid #10b981' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                                    <div>
+                                                        <div style={{ fontWeight: 800, fontSize: 15 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}</div>
+                                                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{kl.nama_sesi || 'Sepanjang Hari'}</div>
+                                                        <div style={{ marginTop: 6, fontSize: 14 }}>
+                                                            <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
+                                                            <span style={{ marginLeft: 8, fontWeight: 500 }}>{kl.keterangan}</span>
+                                                        </div>
+                                                    </div>
+                                                    {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini?')) { await kalenderService.delete(kl.id); fetchData(); } }}><Trash2 size={16} /></button>}
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'absensi' && (
-                        <div style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Riwayat Kehadiran</h3>
-                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)}><ClipboardList size={14} /> Catat Absensi</button>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Riwayat Kehadiran</h3>
+                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)} style={{ borderRadius: '12px' }}><ClipboardList size={16} /> Catat Absen</button>
                             </div>
-                            <TableWrapper
-                                header={['Tanggal', 'Sesi', 'Santri', 'Status']}
-                                data={absensiHistory}
-                                renderRow={(a: any) => (
-                                    <tr key={a.id}>
-                                        <td>{new Date(a.tanggal).toLocaleDateString('id-ID')}</td>
-                                        <td>{a.nama_sesi}</td>
-                                        <td style={{ fontWeight: 600 }}>{a.nama_santri}</td>
-                                        <td><Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>{a.status.toUpperCase()}</Badge></td>
-                                    </tr>
-                                )}
-                                emptyMessage="Belum ada catatan absensi."
-                            />
+                            {absensiHistory.length === 0 ? (
+                                <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada catatan absensi.</div>
+                            ) : (
+                                Object.entries(
+                                    absensiHistory.reduce((acc: any, curr: any) => {
+                                        const dateKey = new Date(curr.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                                        const key = `${dateKey} | ${curr.nama_sesi}`;
+                                        if (!acc[key]) acc[key] = [];
+                                        acc[key].push(curr);
+                                        return acc;
+                                    }, {})
+                                ).map(([sessionKey, students]: [string, any]) => (
+                                    <div key={sessionKey} className="card" style={{ padding: 16, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+                                        <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--primary)', marginBottom: 12, borderBottom: '1px solid var(--border-light)', paddingBottom: 8 }}>
+                                            {sessionKey}
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                            {students.map((a: any) => (
+                                                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <span style={{ fontWeight: 600, fontSize: 14 }}>{a.nama_santri}</span>
+                                                    <Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>{a.status.toUpperCase()}</Badge>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     )}
 
                     {activeTab === 'jurnal' && (
-                        <div style={{ padding: 24 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Log Jurnal Pengajian</h3>
-                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)}><BookMarked size={14} /> Buat Jurnal</button>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Jurnal Pengajian</h3>
+                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)} style={{ borderRadius: '12px' }}><BookMarked size={16} /> Buat Jurnal</button>
                             </div>
-                            <TableWrapper
-                                header={['Tanggal', 'Sesi', 'Guru', 'Kitab', 'Progres']}
-                                data={jurnalHistory}
-                                renderRow={(j: any) => (
-                                    <tr key={j.id}>
-                                        <td>{new Date(j.tanggal).toLocaleDateString('id-ID')}</td>
-                                        <td>{j.nama_sesi}</td>
-                                        <td>{j.nama_guru}</td>
-                                        <td>{j.nama_kitab}</td>
-                                        <td><Badge variant="success">Hal. {j.halaman}</Badge></td>
-                                    </tr>
-                                )}
-                                emptyMessage="Belum ada catatan jurnal."
-                            />
+                            {jurnalHistory.length === 0 ? (
+                                <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada catatan jurnal.</div>
+                            ) : (
+                                jurnalHistory.map((j: any) => (
+                                    <div key={j.id} className="card" style={{ padding: 16, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+                                            <div>
+                                                <div style={{ fontWeight: 800, fontSize: 15 }}>{new Date(j.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700 }}>Sesi: {j.nama_sesi}</div>
+                                            </div>
+                                            <Badge variant="success">Hal. {j.halaman}</Badge>
+                                        </div>
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, borderTop: '1px solid var(--border-light)', paddingTop: 10 }}>
+                                            <div>
+                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>GURU</div>
+                                                <div style={{ fontWeight: 600, fontSize: 13 }}>{j.nama_guru}</div>
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>KITAB</div>
+                                                <div style={{ fontWeight: 600, fontSize: 13 }}>{j.nama_kitab}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     )}
                 </div>
@@ -921,19 +985,3 @@ const Landmark = ({ size, color, style }: any) => (
 );
 
 
-function TableWrapper({ header, data, renderRow, emptyMessage }: any) {
-    return (
-        <div className="table-wrapper">
-            <table className="data-table">
-                <thead><tr style={{ background: '#f8fafc' }}>{header.map((h: string) => <th key={h}>{h}</th>)}</tr></thead>
-                <tbody>
-                    {data.length === 0 ? (
-                        <tr><td colSpan={header.length} style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>{emptyMessage}</td></tr>
-                    ) : (
-                        data.map((item: any, i: number) => renderRow(item, i))
-                    )}
-                </tbody>
-            </table>
-        </div>
-    );
-}
