@@ -71,39 +71,44 @@ export function KelasListPage() {
             <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
                 <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-glow)' }}>
                             <Users size={24} />
                         </div>
                         <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                             Manajemen Kelas
                         </h1>
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
+                    <p className="hide-mobile" style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
                         Kelola kelompok santri dan pembagian ruang kelas.
                     </p>
                 </div>
-                <button className="btn btn-primary" onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }} style={{ padding: '12px 24px', height: 'fit-content' }}>
+                <button className="btn btn-primary hide-mobile" onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }} style={{ padding: '12px 24px', height: 'fit-content' }}>
                     <Plus size={20} /> Tambah Kelas
                 </button>
             </div>
 
-            <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>
-                <div style={{ position: 'relative', maxWidth: 400 }}>
-                    <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            {/* Mobile FAB */}
+            <button className="fab fab-mobile show-on-mobile" onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}>
+                <Plus size={28} />
+            </button>
+
+            <div className="card" style={{ padding: '12px 16px', marginBottom: 24, border: 'none', background: 'var(--border-light)' }}>
+                <div style={{ position: 'relative', maxWidth: '100%' }}>
+                    <Search size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input
                         className="form-input"
                         placeholder="Cari kelas atau gedung..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: '#f8fafc', width: '100%' }}
+                        style={{ paddingLeft: 44, border: 'none', background: 'transparent', width: '100%', fontSize: '15px' }}
                     />
                 </div>
             </div>
 
-            <div className="grid-3-cols" style={{ gap: 24 }}>
+            <div className="auto-grid" style={{ gap: 20 }}>
                 {loading ? (
                     Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="card" style={{ height: 160, animation: 'pulse 1.5s infinite' }} />
+                        <div key={i} className="card" style={{ height: 180, animation: 'pulse 1.5s infinite' }} />
                     ))
                 ) : filteredKelas.length === 0 ? (
                     <div className="card" style={{ gridColumn: '1 / -1', padding: '60px 0', textAlign: 'center' }}>
@@ -111,29 +116,39 @@ export function KelasListPage() {
                     </div>
                 ) : (
                     filteredKelas.map((k) => (
-                        <div key={k.id} className="card hover-scale" style={{ padding: 24, position: 'relative', cursor: 'pointer' }} onClick={() => navigate(`/dashboard/kelas/${k.id}`)}>
+                        <div key={k.id} className="card hover-scale" style={{ padding: 20, position: 'relative', cursor: 'pointer', overflow: 'hidden' }} onClick={() => navigate(`/dashboard/kelas/${k.id}`)}>
+                            <div style={{ position: 'absolute', top: 0, right: 0, width: '4px', height: '100%', background: 'var(--primary)' }}></div>
+
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-                                <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%)', width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: 18 }}>
+                                <div style={{
+                                    background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+                                    width: 48, height: 48, borderRadius: 14,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    color: 'white', fontWeight: 800, fontSize: 20,
+                                    boxShadow: '0 4px 12px var(--primary-glow)'
+                                }}>
                                     {k.nama_kelas[0]}
                                 </div>
                                 <div style={{ display: 'flex', gap: 4 }} onClick={e => e.stopPropagation()}>
-                                    <button className="btn btn-ghost btn-sm" style={{ padding: 4, width: 28, height: 28 }} onClick={() => handleEdit(k)}>
-                                        <Edit size={14} />
+                                    <button className="btn btn-ghost" style={{ padding: 8, minWidth: 'auto' }} onClick={() => handleEdit(k)}>
+                                        <Edit size={16} />
                                     </button>
                                 </div>
                             </div>
 
-                            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{k.nama_kelas}</h3>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontSize: 13, marginBottom: 16 }}>
-                                <MapPin size={14} /> {k.gedung || 'Gedung belum diatur'}
+                            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>{k.nama_kelas}</h3>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontSize: 13, marginBottom: 20 }}>
+                                <MapPin size={14} style={{ color: 'var(--primary)' }} /> {k.gedung || 'Gedung belum diatur'}
                             </div>
 
-                            <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    <Users size={14} style={{ color: 'var(--primary)' }} />
-                                    <span style={{ fontSize: 13, fontWeight: 600 }}>{k.jumlah_santri || 0} Santri</span>
+                            <div style={{ background: 'var(--background)', borderRadius: 12, padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        <Users size={16} style={{ color: 'var(--primary)' }} />
+                                    </div>
+                                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{k.jumlah_santri || 0} <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>Santri</span></span>
                                 </div>
-                                <ChevronRight size={16} style={{ color: 'var(--text-muted)' }} />
+                                <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
                             </div>
                         </div>
                     ))

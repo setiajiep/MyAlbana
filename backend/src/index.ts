@@ -24,9 +24,16 @@ const app = new Hono<{ Bindings: Env }>();
 // CORS middleware
 app.use('*', cors({
     origin: (origin) => {
-        const allowed = ['http://localhost:5173', 'https://myalbana.pages.dev'];
-        if (!origin || allowed.includes(origin) || origin.endsWith('.pages.dev')) return origin;
-        return null;
+        // [PERBAIKAN CORS] Ijinkan semua local port untuk memfasilitasi Vite dev.
+        if (!origin) return 'http://localhost:5173';
+        if (origin.startsWith('http://localhost:')) return origin;
+        if (
+            origin === 'https://myalbana.pages.dev' ||
+            origin.endsWith('.pages.dev') ||
+            origin === 'https://ponpesburhanalbana.web.id' ||
+            origin === 'http://ponpesburhanalbana.web.id'
+        ) return origin;
+        return 'https://myalbana.pages.dev';
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],

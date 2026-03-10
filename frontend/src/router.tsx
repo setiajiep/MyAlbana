@@ -24,6 +24,7 @@ import { KelasDetailPage } from './pages/dashboard/kelas/KelasDetailPage';
 import { SesiPage } from './pages/dashboard/sesi/SesiPage';
 import { AlumniPage } from './pages/dashboard/alumni/AlumniPage';
 import { PengajuanPage } from './pages/dashboard/pengajuan/PengajuanPage';
+import { ProfilePage } from './pages/dashboard/ProfilePage';
 
 function NotFound() {
     return (
@@ -68,6 +69,7 @@ export function AppRouter() {
                         <Route path="sesi" element={<SesiPage />} />
                         <Route path="alumni" element={<AlumniPage />} />
                         <Route path="pengajuan" element={<PengajuanPage />} />
+                        <Route path="profile" element={<ProfilePage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

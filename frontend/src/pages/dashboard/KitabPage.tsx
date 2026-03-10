@@ -134,7 +134,7 @@ export function KitabPage() {
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th style={{ width: 40, textAlign: 'center' }}></th>
@@ -147,9 +147,10 @@ export function KitabPage() {
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        {Array.from({ length: 4 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        ))}
+                                        <td data-label="Expand"></td>
+                                        <td data-label="Nama Kitab"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Struktur Jilid"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Aksi"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                     </tr>
                                 ))
                             ) : list.length === 0 ? (
@@ -161,7 +162,7 @@ export function KitabPage() {
                             ) : list.map(k => (
                                 <React.Fragment key={k.id}>
                                     <tr style={{ transition: 'background 0.15s ease' }}>
-                                        <td style={{ textAlign: 'center' }}>
+                                        <td data-label="Detail" style={{ textAlign: 'center' }}>
                                             <button
                                                 onClick={() => toggleExpand(k.id)}
                                                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, transition: 'background 0.2s', ...(expanded.includes(k.id) ? { background: '#f1f5f9', color: 'var(--text-primary)' } : {}) }}
@@ -169,9 +170,10 @@ export function KitabPage() {
                                                 onMouseOut={(e) => (!expanded.includes(k.id) && (e.currentTarget.style.background = 'none', e.currentTarget.style.color = 'var(--text-muted)'))}
                                             >
                                                 {expanded.includes(k.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span className="show-on-mobile" style={{ fontSize: 12, fontWeight: 600, marginLeft: 8 }}>{expanded.includes(k.id) ? 'Tutup Detail' : 'Lihat Jilid'}</span>
                                             </button>
                                         </td>
-                                        <td>
+                                        <td data-label="Nama Kitab">
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                                 <div style={{
                                                     width: 40, height: 40, borderRadius: 12,
@@ -182,15 +184,15 @@ export function KitabPage() {
                                                 }}>
                                                     📚
                                                 </div>
-                                                <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>{k.nama_kitab}</span>
+                                                <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)', textAlign: 'left' }}>{k.nama_kitab}</span>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Struktur Jilid">
                                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#f8fafc', color: '#475569', borderRadius: 6, fontSize: 13, fontWeight: 600, border: '1px solid #e2e8f0' }}>
                                                 <Layers size={13} style={{ color: '#94a3b8' }} /> {k.jumlah_jilid} Jilid
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Aksi">
                                             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
                                                 <button className="btn btn-ghost btn-sm" onClick={() => openEdit(k)} title="Edit Kitab" style={{ width: 32, height: 32, padding: 0 }}>
                                                     <Edit size={14} />
@@ -202,8 +204,8 @@ export function KitabPage() {
                                         </td>
                                     </tr>
                                     {expanded.includes(k.id) && k.jilid && k.jilid.length > 0 && (
-                                        <tr>
-                                            <td colSpan={4} style={{ background: '#F8FAFC', padding: '0 24px 24px 64px', borderBottom: '1px solid var(--border)' }}>
+                                        <tr className="expanded-row">
+                                            <td colSpan={4} className="expanded-td">
                                                 <div style={{ paddingTop: 16 }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                                         <Network size={14} /> Detail Struktur Jilid
@@ -234,6 +236,7 @@ export function KitabPage() {
                         </tbody>
                     </table>
                 </div>
+
                 {totalPages > 1 && (
                     <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
                         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />

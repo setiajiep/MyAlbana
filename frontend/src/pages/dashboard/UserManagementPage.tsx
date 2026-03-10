@@ -119,7 +119,7 @@ export function UserManagementPage() {
 
             <div className="card">
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr>
                                 <th>No</th>
@@ -135,17 +135,21 @@ export function UserManagementPage() {
                             {loading ? (
                                 Array.from({ length: 6 }).map((_, i) => (
                                     <tr key={i}>
-                                        {Array.from({ length: 7 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
-                                        ))}
+                                        <td data-label="No"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Nama"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Email"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Role"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Status"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Terdaftar"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
+                                        <td data-label="Aksi"><div style={{ height: 16, background: '#E2E8F0', borderRadius: 4 }} /></td>
                                     </tr>
                                 ))
                             ) : list.length === 0 ? (
                                 <tr><td colSpan={7}><EmptyState message="Tidak ada user" /></td></tr>
                             ) : list.map((u, i) => (
                                 <tr key={u.id}>
-                                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(page - 1) * LIMIT + i + 1}</td>
-                                    <td>
+                                    <td data-label="No" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{(page - 1) * LIMIT + i + 1}</td>
+                                    <td data-label="Nama">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                             <div className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>
                                                 {u.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
@@ -153,16 +157,16 @@ export function UserManagementPage() {
                                             <span style={{ fontWeight: 600 }}>{u.name}</span>
                                         </div>
                                     </td>
-                                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.email}</td>
-                                    <td><Badge variant={roleBadge[u.role] as any || 'neutral'}>{roleLabel[u.role] || u.role}</Badge></td>
-                                    <td><Badge variant={statusBadge(u.status)}>{statusLabel(u.status)}</Badge></td>
-                                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                                    <td data-label="Email" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{u.email}</td>
+                                    <td data-label="Role"><Badge variant={roleBadge[u.role] as any || 'neutral'}>{roleLabel[u.role] || u.role}</Badge></td>
+                                    <td data-label="Status"><Badge variant={statusBadge(u.status)}>{statusLabel(u.status)}</Badge></td>
+                                    <td data-label="Terdaftar" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                                         {new Date(u.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                                     </td>
-                                    <td>
-                                        <div style={{ display: 'flex', gap: 6 }}>
+                                    <td data-label="Aksi">
+                                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                                             <button className="btn btn-ghost btn-sm" onClick={() => openEdit(u)}><Edit size={14} /></button>
-                                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(u)}><Trash2 size={14} /></button>
+                                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(u)} style={{ color: 'var(--error)' }}><Trash2 size={14} /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -170,6 +174,7 @@ export function UserManagementPage() {
                         </tbody>
                     </table>
                 </div>
+
                 <div style={{ padding: '0 20px' }}>
                     <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
                 </div>

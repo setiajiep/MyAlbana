@@ -22,7 +22,10 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        // [PERBAIKAN] Jangan hapus token & refresh jika asalnya dari percobaan login!
+        const isLoginAttempt = error.config?.url?.includes('/api/auth/login');
+
+        if (error.response?.status === 401 && !isLoginAttempt) {
             localStorage.removeItem('myalbana_token');
             localStorage.removeItem('myalbana_user');
             window.location.href = '/login';

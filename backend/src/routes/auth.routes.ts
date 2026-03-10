@@ -28,23 +28,36 @@ auth.post('/register', async (c) => {
         }
 
         const password_hash = await hashPassword(password);
+        let createdUserId: number | undefined;
 
-        // Create user with pending status
-        const userResult = await c.env.DB.prepare(
-            'INSERT INTO users (email, password_hash, name, role, status) VALUES (?, ?, ?, ?, ?) RETURNING id'
-        ).bind(email, password_hash, nama, 'santri', 'pending').first<{ id: number }>();
+        try {
+            // 1. Create user with pending status
+            const userResult = await c.env.DB.prepare(
+                'INSERT INTO users (email, password_hash, name, role, status) VALUES (?, ?, ?, ?, ?) RETURNING id'
+            ).bind(email, password_hash, nama, 'santri', 'pending').first<{ id: number }>();
 
-        if (!userResult) return errorResponse(c, 'Database Error', 'Gagal membuat akun', 500);
+            if (!userResult) return errorResponse(c, 'Database Error', 'Gagal membuat akun', 500);
+            createdUserId = userResult.id;
 
-        // Create santri record
-        const santriResult = await c.env.DB.prepare(
-            `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
-        ).bind(userResult.id, nama, tanggal_lahir, alamat, daerah, desa, kelompok || null, wali, nomor_whatsapp, 'pending')
-            .first<{ id: number }>();
+            // 2. Create santri record
+            const santriResult = await c.env.DB.prepare(
+                `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+            ).bind(createdUserId, nama, tanggal_lahir, alamat, daerah, desa, kelompok || null, wali, nomor_whatsapp, 'pending')
+                .first<{ id: number }>();
 
-        return successResponse(c, { user_id: userResult.id, santri_id: santriResult?.id },
-            'Pendaftaran berhasil! Silakan tunggu validasi admin.', 201);
+            return successResponse(c, { user_id: createdUserId, santri_id: santriResult?.id },
+                'Pendaftaran berhasil! Silakan tunggu validasi admin.', 201);
+
+        } catch (dbError) {
+            console.error('Registration failed at linking process:', dbError);
+
+            // ROLLBACK MANUAL
+            if (createdUserId) {
+                await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(createdUserId).run();
+            }
+            return errorResponse(c, 'Database Error', 'Aplikasi gagal menyimpan data santri. Mohon periksa kelengkapan form dan ulangi.', 500);
+        }
     } catch (err) {
         console.error('Register error:', err);
         return errorResponse(c, 'Server Error', 'Terjadi kesalahan, coba lagi', 500);

@@ -12,13 +12,13 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked,
-    Trash2, Save, BarChart3, TrendingUp, Clock, Calendar, AlertCircle
+    Trash2, Save, BarChart3, TrendingUp, Clock, Calendar, AlertCircle, ChevronRight
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
 import { kalenderService } from '../../../services/kalenderService';
 
-type TabType = 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
+type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
 
 export function KelasDetailPage() {
     const { id } = useParams();
@@ -26,7 +26,7 @@ export function KelasDetailPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
 
-    const [activeTab, setActiveTab] = useState<TabType>('santri');
+    const [activeTab, setActiveTab] = useState<TabType>('overview');
     const [kelasData, setKelasData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -108,6 +108,24 @@ export function KelasDetailPage() {
     };
 
     useEffect(() => { fetchData(); }, [id]);
+
+    // Hardware back button support for Premium Mobile Experience
+    useEffect(() => {
+        if (activeTab === 'overview') return;
+
+        const handlePopState = (_e: PopStateEvent) => {
+            // If the user presses hardware back button, just return to overview
+            setActiveTab('overview');
+        };
+
+        // Push a dummy state so the next back button press is captured by popstate
+        window.history.pushState({ tab: activeTab }, '');
+        window.addEventListener('popstate', handlePopState);
+
+        return () => {
+            window.removeEventListener('popstate', handlePopState);
+        };
+    }, [activeTab]);
 
     // Handle Adds
     const handleAddSantri = async () => {
@@ -235,337 +253,446 @@ export function KelasDetailPage() {
     if (loading && !kelasData) return <div className="page-content"><LoadingSpinner fullPage /></div>;
 
     return (
-        <div className="page-content">
+        <div className="page-content animate-fade-in" style={{ padding: '16px', maxWidth: '100%' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div style={{ marginBottom: 24 }}>
-                <button className="btn btn-ghost" onClick={() => navigate('/dashboard/kelas')} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <ArrowLeft size={18} /> Kembali
+            <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center' }}>
+                <button
+                    className="btn btn-ghost"
+                    onClick={() => {
+                        if (activeTab === 'overview') {
+                            navigate('/dashboard/kelas');
+                        } else {
+                            // Using window.history.back() will be caught by our popstate listener
+                            window.history.back();
+                        }
+                    }}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '10px 16px',
+                        borderRadius: '12px',
+                        background: 'rgba(0,0,0,0.03)'
+                    }}
+                >
+                    <ArrowLeft size={20} /> <span style={{ fontWeight: 700, fontSize: 16 }}>Kembali</span>
                 </button>
             </div>
 
-            <div className="card" style={{ padding: 24, marginBottom: 24, borderLeft: '4px solid var(--primary)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                        <h1 style={{ fontSize: 24, fontWeight: 800 }}>{kelasData?.nama_kelas}</h1>
-                        <div style={{ display: 'flex', gap: 16, color: 'var(--text-secondary)', marginTop: 4 }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={14} /> {kelasData?.gedung || '-'}</span>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Users size={14} /> {santriInKelas.length} Santri</span>
-                        </div>
+            <div className="card" style={{
+                padding: '32px 24px',
+                marginBottom: 24,
+                background: 'linear-gradient(145deg, var(--primary) 0%, #065f46 100%)',
+                color: 'white',
+                border: 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                borderRadius: '24px',
+                boxShadow: '0 12px 30px rgba(5, 150, 105, 0.15)'
+            }}>
+                <div style={{ position: 'absolute', top: -40, right: -40, opacity: 0.1, transform: 'rotate(-10deg)' }}>
+                    <Landmark size={180} color="white" />
+                </div>
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                    <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: 'rgba(255,255,255,0.2)',
+                        padding: '4px 12px',
+                        borderRadius: '100px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        marginBottom: 12,
+                        backdropFilter: 'blur(8px)'
+                    }}>
+                        <div style={{ width: 6, height: 6, background: '#4ade80', borderRadius: '50%' }}></div>
+                        DETAIL KELAS
+                    </div>
+                    <h1 style={{ fontSize: 32, fontWeight: 900, color: 'white', letterSpacing: '-0.5px', marginBottom: 8 }}>{kelasData?.nama_kelas}</h1>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, color: 'rgba(255,255,255,0.9)' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><MapPin size={16} /> {kelasData?.gedung || '-'}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><Users size={16} /> {santriInKelas.length} Santri</span>
                     </div>
                 </div>
             </div>
 
-            {/* Tabs Navigation */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 20, overflowX: 'auto', paddingBottom: 8 }}>
-                <TabBtn active={activeTab === 'santri'} onClick={() => setActiveTab('santri')} icon={<Users size={16} />} label="Santri" />
-                <TabBtn active={activeTab === 'progres_guru'} onClick={() => setActiveTab('progres_guru')} icon={<BarChart3 size={16} />} label="Progres Guru" />
-                <TabBtn active={activeTab === 'progres_materi'} onClick={() => setActiveTab('progres_materi')} icon={<TrendingUp size={16} />} label="Progres Materi" />
-                <TabBtn active={activeTab === 'guru'} onClick={() => setActiveTab('guru')} icon={<GraduationCap size={16} />} label="Config Guru" />
-                <TabBtn active={activeTab === 'kitab'} onClick={() => setActiveTab('kitab')} icon={<BookOpen size={16} />} label="Config Materi" />
-                <TabBtn active={activeTab === 'sesi_kalender'} onClick={() => setActiveTab('sesi_kalender')} icon={<Clock size={16} />} label="Sesi & Kalender" />
-                <TabBtn active={activeTab === 'absensi'} onClick={() => setActiveTab('absensi')} icon={<ClipboardList size={16} />} label="Absensi" />
-                <TabBtn active={activeTab === 'jurnal'} onClick={() => setActiveTab('jurnal')} icon={<BookMarked size={16} />} label="Jurnal" />
-            </div>
-
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                {activeTab === 'santri' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Daftar Santri</h3>
-                            {isAdmin && <button className="btn btn-primary btn-sm" onClick={openSantriModal}><Plus size={14} /> Tambah Santri</button>}
+            {/* Overview Hub (Grid of Cards) */}
+            {activeTab === 'overview' ? (
+                <div className="hub-grid">
+                    <HubCard
+                        icon={<Users size={24} />}
+                        title="Daftar Santri"
+                        subtitle={`${santriInKelas.length} santri terdaftarkan. Kelola data dan status santri di kelas ini.`}
+                        footerText="Buka Daftar"
+                        onClick={() => setActiveTab('santri')}
+                    />
+                    <HubCard
+                        icon={<BarChart3 size={24} />}
+                        title="Progres Capaian"
+                        subtitle="Pantau capaian setoran hafalan atau pengajian setiap santri secara detail."
+                        footerText="Lihat Progres"
+                        onClick={() => setActiveTab('progres_guru')}
+                    />
+                    <HubCard
+                        icon={<ClipboardList size={24} />}
+                        title="Absensi & Jurnal"
+                        subtitle="Rekapitulasi kehadiran dan catatan kegiatan harian di dalam kelas."
+                        footerText="Kelola Data"
+                        onClick={() => setActiveTab('absensi')}
+                    />
+                    <HubCard
+                        icon={<TrendingUp size={24} />}
+                        title="Progres Materi"
+                        subtitle="Analisis progres penyelesaian kitab dan materi yang dipelajari."
+                        footerText="Detail Materi"
+                        onClick={() => setActiveTab('progres_materi')}
+                    />
+                    {isAdmin && (
+                        <>
+                            <HubCard
+                                icon={<GraduationCap size={24} />}
+                                title="Pengaturan Guru"
+                                subtitle="Atur penugasan guru pengajar dan target materi untuk kelas ini."
+                                footerText="Konfigurasi"
+                                onClick={() => setActiveTab('guru')}
+                            />
+                            <HubCard
+                                icon={<BookOpen size={24} />}
+                                title="Materi Pengajian"
+                                subtitle="Kelola kitab-kitab yang menjadi kurikulum utama di kelas ini."
+                                footerText="Atur Kitab"
+                                onClick={() => setActiveTab('kitab')}
+                            />
+                            <HubCard
+                                icon={<Clock size={24} />}
+                                title="Sesi & Kalender"
+                                subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
+                                footerText="Buka Sesi"
+                                onClick={() => setActiveTab('sesi_kalender')}
+                            />
+                        </>
+                    )}
+                </div>
+            ) : (
+                /* Detail Section View */
+                <div className="animate-fade-in" style={{ paddingBottom: 40 }}>
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        marginBottom: 24,
+                        padding: '0 4px'
+                    }}>
+                        <div className="hub-card-icon" style={{ width: 40, height: 40 }}>
+                            {activeTab === 'santri' && <Users size={20} />}
+                            {activeTab === 'progres_guru' && <BarChart3 size={20} />}
+                            {activeTab === 'absensi' && <ClipboardList size={20} />}
+                            {activeTab === 'guru' && <GraduationCap size={20} />}
+                            {activeTab === 'kitab' && <BookOpen size={20} />}
+                            {activeTab === 'sesi_kalender' && <Clock size={20} />}
+                            {activeTab === 'progres_materi' && <TrendingUp size={20} />}
                         </div>
-                        <TableWrapper
-                            header={['No', 'Nama Santri', 'Asal', 'Status']}
-                            data={santriInKelas}
-                            renderRow={(s: any, i: number) => (
-                                <tr key={s.id}>
-                                    <td style={{ textAlign: 'center' }}>{i + 1}</td>
-                                    <td style={{ fontWeight: 600 }}>{s.nama}</td>
-                                    <td>{s.daerah}</td>
-                                    <td><Badge variant={s.status === 'aktif' ? 'success' : 'error'}>{s.status.toUpperCase()}</Badge></td>
-                                </tr>
-                            )}
-                            emptyMessage="Belum ada santri di kelas ini."
-                        />
+                        <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
+                            {activeTab.replace('_', ' ')}
+                        </h2>
                     </div>
-                )}
-
-                {activeTab === 'progres_guru' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Capaian Pengajaran Guru</h3>
-                            {progressData.current_sesi && (
-                                <Badge variant="info">Sesi Aktif: {progressData.current_sesi.nama_sesi}</Badge>
-                            )}
+                    {activeTab === 'santri' && (
+                        <div className="card" style={{ padding: 24, borderRadius: '20px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                                <div>
+                                    <h3 style={{ fontSize: 18, fontWeight: 700 }}>Keanggotaan Kelas</h3>
+                                    <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Daftar santri aktif di {kelasData?.nama_kelas}</p>
+                                </div>
+                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openSantriModal} style={{ borderRadius: '10px' }}><Plus size={14} /> Tambah</button>}
+                            </div>
+                            <TableWrapper
+                                header={['No', 'Nama Santri', 'Status']}
+                                data={santriInKelas}
+                                renderRow={(s: any, i: number) => (
+                                    <tr key={s.id}>
+                                        <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{i + 1}</td>
+                                        <td>
+                                            <div style={{ fontWeight: 600 }}>{s.nama}</div>
+                                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{s.daerah}</div>
+                                        </td>
+                                        <td><Badge variant={s.status === 'aktif' ? 'success' : 'error'}>{s.status.toUpperCase()}</Badge></td>
+                                    </tr>
+                                )}
+                                emptyMessage="Belum ada santri di kelas ini."
+                            />
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
-                            {progressData.guru.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada data progres guru.</p> :
-                                progressData.guru.map((g: any) => {
-                                    const totalRange = (g.end_page || 0) - (g.start_page || 0);
-                                    const rawPercent = totalRange > 0 ? ((g.last_page || g.start_page) - g.start_page) / totalRange * 100 : 0;
-                                    const targetPercent = totalRange > 0 ? ((g.target_page_should || g.start_page) - g.start_page) / totalRange * 100 : 0;
+                    )}
 
-                                    const percent = Math.min(100, Math.max(0, rawPercent));
-                                    const tPercent = Math.min(100, Math.max(0, targetPercent));
-                                    const isBehind = percent < tPercent - 2; // Tolerance 2%
+                    {activeTab === 'progres_guru' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                            <div className="card" style={{ padding: 20, borderRadius: '20px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                    <h3 style={{ fontSize: 18, fontWeight: 700 }}>Capaian Pengajaran</h3>
+                                    {progressData.current_sesi && (
+                                        <Badge variant="info">Sesi: {progressData.current_sesi.nama_sesi}</Badge>
+                                    )}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+                                    {progressData.guru.length === 0 ? <p style={{ color: 'var(--text-muted)', padding: 20 }}>Belum ada data progres guru.</p> :
+                                        progressData.guru.map((g: any) => {
+                                            const totalRange = (g.end_page || 0) - (g.start_page || 0);
+                                            const rawPercent = totalRange > 0 ? ((g.last_page || g.start_page) - g.start_page) / totalRange * 100 : 0;
+                                            const targetPercent = totalRange > 0 ? ((g.target_page_should || g.start_page) - g.start_page) / totalRange * 100 : 0;
+                                            const percent = Math.min(100, Math.max(0, rawPercent));
+                                            const tPercent = Math.min(100, Math.max(0, targetPercent));
+                                            const isBehind = percent < tPercent - 2;
 
-                                    return (
-                                        <div key={g.id} className="card" style={{ padding: 20, background: '#f8fafc', border: `1px solid ${isBehind ? '#fee2e2' : 'var(--border)'}`, position: 'relative' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                <div style={{ fontWeight: 700, fontSize: 15 }}>{g.nama_guru}</div>
-                                                {isBehind && <span style={{ fontSize: 10 }}><Badge variant="error">Behind Pace</Badge></span>}
-                                            </div>
-                                            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>{g.nama_kitab || 'General'} | {g.target_label || `Hal ${g.start_page}-${g.end_page}`}</div>
+                                            return (
+                                                <div key={g.id} className="card" style={{ padding: 16, background: '#f8fafc', border: `1px solid ${isBehind ? '#fee2e2' : 'transparent'}`, borderRadius: '16px' }}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                                                        <div style={{ fontWeight: 700, fontSize: 15 }}>{g.nama_guru}</div>
+                                                        {isBehind && <Badge variant="error" className="animate-pulse">Slow</Badge>}
+                                                    </div>
+                                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>{g.nama_kitab || 'Materi'} | Hal {g.start_page}-{g.end_page}</div>
 
-                                            <div style={{ height: 10, background: '#e2e8f0', borderRadius: 10, position: 'relative', marginBottom: 12, overflow: 'visible' }}>
-                                                {/* Actual Progress */}
-                                                <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? '#ef4444' : '#10b981', borderRadius: 10, transition: 'width 0.5s ease' }} />
+                                                    <div style={{ height: 8, background: '#e2e8f0', borderRadius: 10, position: 'relative', marginBottom: 12 }}>
+                                                        <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? '#ef4444' : 'var(--primary)', borderRadius: 10, transition: 'width 0.8s ease' }} />
+                                                        <div style={{ position: 'absolute', top: -4, left: `${tPercent}%`, height: 16, width: 2, background: 'rgba(0,0,0,0.3)', zIndex: 2 }}></div>
+                                                    </div>
 
-                                                {/* Target Marker (Ghost Marker) */}
-                                                <div style={{
-                                                    position: 'absolute', top: -4, left: `${tPercent}%`, height: 18, width: 2,
-                                                    background: 'var(--primary)', boxShadow: '0 0 4px var(--primary)',
-                                                    zIndex: 10
-                                                }}>
-                                                    <div style={{ position: 'absolute', top: -14, left: -20, width: 40, textAlign: 'center', fontSize: 9, fontWeight: 700, color: 'var(--primary)' }}>TARGET</div>
-                                                </div>
-                                            </div>
-
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600 }}>
-                                                <span style={{ color: isBehind ? '#ef4444' : 'inherit' }}>Riil: Hal {g.last_page || g.start_page} ({percent.toFixed(0)}%)</span>
-                                                <span style={{ color: 'var(--primary)' }}>Target Sesi ini: Hal {g.target_page_should || g.start_page}</span>
-                                            </div>
-                                        </div>
-                                    );
-                                })
-                            }
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'progres_materi' && (
-                    <div style={{ padding: 24 }}>
-                        <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 30 }}>Progres Kitab Keseluruhan</h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-                            {progressData.kitab.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada materi pelajaran yang dipantau.</p> :
-                                progressData.kitab.map((k: any) => {
-                                    const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
-                                    const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
-                                    const isBehind = percent < targetPercent - 1;
-
-                                    return (
-                                        <div key={k.id}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, alignItems: 'flex-end' }}>
-                                                <div>
-                                                    <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary)' }}>{k.nama_kitab}</div>
-                                                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', gap: 12 }}>
-                                                        <span>Target: {k.total_halaman} Hal</span>
-                                                        <span>•</span>
-                                                        <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Sasaran Sesi Ini: Hal {k.target_page_should || 0}</span>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', opacity: 0.7 }}>
+                                                        <span style={{ color: isBehind ? '#ef4444' : 'var(--text-primary)' }}>RIIL: HAL {g.last_page || g.start_page}</span>
+                                                        <span style={{ color: 'var(--primary)' }}>TARGET: HAL {g.target_page_should || g.start_page}</span>
                                                     </div>
                                                 </div>
-                                                <div style={{ textAlign: 'right' }}>
-                                                    <div style={{ fontWeight: 800, color: isBehind ? '#ef4444' : 'var(--primary)', fontSize: 24 }}>{percent.toFixed(1)}%</div>
-                                                    {isBehind && <div style={{ fontSize: 11, color: '#ef4444', fontWeight: 700 }}>⚠️ BEHIND SCHEDULE</div>}
-                                                </div>
-                                            </div>
-                                            <div style={{ height: 16, background: '#f1f5f9', borderRadius: 20, position: 'relative', overflow: 'visible' }}>
-                                                {/* Actual Progress Bar */}
-                                                <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)' : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', borderRadius: 20, transition: 'width 0.5s ease', boxShadow: '0 0 10px rgba(79, 70, 229, 0.2)' }} />
+                                            );
+                                        })
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
-                                                {/* Target Marker */}
-                                                <div style={{
-                                                    position: 'absolute', top: -5, left: `${targetPercent}%`, height: 26, width: 3,
-                                                    background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)',
-                                                    zIndex: 10
-                                                }}>
-                                                    <div style={{ position: 'absolute', top: -16, left: -25, width: 50, textAlign: 'center', fontSize: 10, fontWeight: 800, color: 'var(--primary)' }}>TARGET</div>
+                    {activeTab === 'progres_materi' && (
+                        <div style={{ padding: 24 }}>
+                            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 30 }}>Progres Kitab Keseluruhan</h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+                                {progressData.kitab.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada materi pelajaran yang dipantau.</p> :
+                                    progressData.kitab.map((k: any) => {
+                                        const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
+                                        const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
+                                        const isBehind = percent < targetPercent - 1;
+
+                                        return (
+                                            <div key={k.id}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, alignItems: 'flex-end' }}>
+                                                    <div>
+                                                        <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary)' }}>{k.nama_kitab}</div>
+                                                        <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', gap: 12 }}>
+                                                            <span>Target: {k.total_halaman} Hal</span>
+                                                            <span>•</span>
+                                                            <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Sasaran Sesi Ini: Hal {k.target_page_should || 0}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div style={{ textAlign: 'right' }}>
+                                                        <div style={{ fontWeight: 800, color: isBehind ? '#ef4444' : 'var(--primary)', fontSize: 24 }}>{percent.toFixed(1)}%</div>
+                                                        {isBehind && <div style={{ fontSize: 11, color: '#ef4444', fontWeight: 700 }}>⚠️ BEHIND SCHEDULE</div>}
+                                                    </div>
+                                                </div>
+                                                <div style={{ height: 16, background: '#f1f5f9', borderRadius: 20, position: 'relative', overflow: 'visible' }}>
+                                                    {/* Actual Progress Bar */}
+                                                    <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)' : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', borderRadius: 20, transition: 'width 0.5s ease', boxShadow: '0 0 10px rgba(79, 70, 229, 0.2)' }} />
+
+                                                    {/* Target Marker */}
+                                                    <div style={{
+                                                        position: 'absolute', top: -5, left: `${targetPercent}%`, height: 26, width: 3,
+                                                        background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)',
+                                                        zIndex: 10
+                                                    }}>
+                                                        <div style={{ position: 'absolute', top: -16, left: -25, width: 50, textAlign: 'center', fontSize: 10, fontWeight: 800, color: 'var(--primary)' }}>TARGET</div>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+                                                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai: {k.start_date || '-'}</span>
+                                                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Saat ini: Halaman {k.current_page || 0}</span>
                                                 </div>
                                             </div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-                                                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai: {k.start_date || '-'}</span>
-                                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Saat ini: Halaman {k.current_page || 0}</span>
-                                            </div>
+                                        );
+                                    })
+                                }
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'guru' && (
+                        <div style={{ padding: 24 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Konfigurasi Target Guru</h3>
+                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal}><Plus size={14} /> Atur Target Baru</button>}
+                            </div>
+                            <TableWrapper
+                                header={['Nama Guru', 'Kitab', 'Rentang Halaman', 'Periode', 'Aksi']}
+                                data={guruInKelas}
+                                renderRow={(g: any) => (
+                                    <tr key={g.id}>
+                                        <td style={{ fontWeight: 600 }}>{g.nama}</td>
+                                        <td>{g.nama_kitab || '-'}</td>
+                                        <td>{g.start_page} - {g.end_page} <span style={{ marginLeft: 6 }}><Badge variant="info">{g.target_label || '-'}</Badge></span></td>
+                                        <td style={{ fontSize: 12 }}>
+                                            <div>{g.start_date} s/d</div>
+                                            <div style={{ fontWeight: 600 }}>{g.target_date}</div>
+                                        </td>
+                                        <td>
+                                            {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={14} /></button>}
+                                        </td>
+                                    </tr>
+                                )}
+                                emptyMessage="Belum ada pembagian tugas guru."
+                            />
+                        </div>
+                    )}
+
+                    {activeTab === 'kitab' && (
+                        <div style={{ padding: 24 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Daftar Materi & Kompetensi</h3>
+                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal}><Plus size={14} /> Tambah Materi</button>}
+                            </div>
+                            <TableWrapper
+                                header={['Kitab/Materi', 'Total Hal', 'Target Khatam', 'Aksi']}
+                                data={kitabInKelas}
+                                renderRow={(k: any) => (
+                                    <tr key={k.id}>
+                                        <td style={{ fontWeight: 600 }}>{k.nama_kitab}</td>
+                                        <td><Badge variant="info">{k.total_halaman} Hal</Badge></td>
+                                        <td style={{ fontSize: 12 }}>
+                                            <div>Mulai: {k.start_date}</div>
+                                            <div style={{ fontWeight: 600, color: 'var(--primary)' }}>Target: {k.target_date}</div>
+                                        </td>
+                                        <td>
+                                            {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={14} /></button>}
+                                        </td>
+                                    </tr>
+                                )}
+                                emptyMessage="Belum ada materi pelajaran yang ditetapkan."
+                            />
+                        </div>
+                    )}
+
+                    {activeTab === 'sesi_kalender' && (
+                        <div style={{ padding: 24 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
+                                {/* Management Sesi */}
+                                <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                        <div>
+                                            <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Clock className="text-primary" size={24} /> Master Sesi Pengajian</h4>
+                                            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Atur jadwal waktu belajar rutin harian.</p>
                                         </div>
-                                    );
-                                })
-                            }
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'guru' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Konfigurasi Target Guru</h3>
-                            {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal}><Plus size={14} /> Atur Target Baru</button>}
-                        </div>
-                        <TableWrapper
-                            header={['Nama Guru', 'Kitab', 'Rentang Halaman', 'Periode', 'Aksi']}
-                            data={guruInKelas}
-                            renderRow={(g: any) => (
-                                <tr key={g.id}>
-                                    <td style={{ fontWeight: 600 }}>{g.nama}</td>
-                                    <td>{g.nama_kitab || '-'}</td>
-                                    <td>{g.start_page} - {g.end_page} <span style={{ marginLeft: 6 }}><Badge variant="info">{g.target_label || '-'}</Badge></span></td>
-                                    <td style={{ fontSize: 12 }}>
-                                        <div>{g.start_date} s/d</div>
-                                        <div style={{ fontWeight: 600 }}>{g.target_date}</div>
-                                    </td>
-                                    <td>
-                                        {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={14} /></button>}
-                                    </td>
-                                </tr>
-                            )}
-                            emptyMessage="Belum ada pembagian tugas guru."
-                        />
-                    </div>
-                )}
-
-                {activeTab === 'kitab' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Daftar Materi & Kompetensi</h3>
-                            {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal}><Plus size={14} /> Tambah Materi</button>}
-                        </div>
-                        <TableWrapper
-                            header={['Kitab/Materi', 'Total Hal', 'Target Khatam', 'Aksi']}
-                            data={kitabInKelas}
-                            renderRow={(k: any) => (
-                                <tr key={k.id}>
-                                    <td style={{ fontWeight: 600 }}>{k.nama_kitab}</td>
-                                    <td><Badge variant="info">{k.total_halaman} Hal</Badge></td>
-                                    <td style={{ fontSize: 12 }}>
-                                        <div>Mulai: {k.start_date}</div>
-                                        <div style={{ fontWeight: 600, color: 'var(--primary)' }}>Target: {k.target_date}</div>
-                                    </td>
-                                    <td>
-                                        {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={14} /></button>}
-                                    </td>
-                                </tr>
-                            )}
-                            emptyMessage="Belum ada materi pelajaran yang ditetapkan."
-                        />
-                    </div>
-                )}
-
-                {activeTab === 'sesi_kalender' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
-                            {/* Management Sesi */}
-                            <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                    <div>
-                                        <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Clock className="text-primary" size={24} /> Master Sesi Pengajian</h4>
-                                        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Atur jadwal waktu belajar rutin harian.</p>
+                                        {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Tambah Sesi</button>}
                                     </div>
-                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }}><Plus size={14} /> Tambah Sesi</button>}
+                                    <TableWrapper
+                                        header={['Urutan', 'Nama Sesi', 'Waktu', 'Status']}
+                                        data={sesiList}
+                                        renderRow={(s: any) => (
+                                            <tr key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }} style={{ cursor: isAdmin ? 'pointer' : 'default' }}>
+                                                <td><div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{s.urutan}</div></td>
+                                                <td style={{ fontWeight: 700 }}>{s.nama_sesi}</td>
+                                                <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</td>
+                                                <td><Badge variant={s.aktif ? 'success' : 'error'}>{s.aktif ? 'Aktif' : 'Nonaktif'}</Badge></td>
+                                            </tr>
+                                        )}
+                                        emptyMessage="Belum ada sesi dikonfigurasi."
+                                    />
                                 </div>
-                                <TableWrapper
-                                    header={['Urutan', 'Nama Sesi', 'Waktu', 'Status']}
-                                    data={sesiList}
-                                    renderRow={(s: any) => (
-                                        <tr key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }} style={{ cursor: isAdmin ? 'pointer' : 'default' }}>
-                                            <td><div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{s.urutan}</div></td>
-                                            <td style={{ fontWeight: 700 }}>{s.nama_sesi}</td>
-                                            <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</td>
-                                            <td><Badge variant={s.aktif ? 'success' : 'error'}>{s.aktif ? 'Aktif' : 'Nonaktif'}</Badge></td>
-                                        </tr>
-                                    )}
-                                    emptyMessage="Belum ada sesi dikonfigurasi."
-                                />
-                            </div>
 
-                            {/* Kalender Kegiatan */}
-                            <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                    <div>
-                                        <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Calendar className="text-primary" size={24} /> Kalender Libur & Agenda</h4>
-                                        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Tandai hari libur agar sistem target tidak menghitungnya sebagai jam efektif.</p>
+                                {/* Kalender Kegiatan */}
+                                <div className="card" style={{ padding: 20, border: '1px solid var(--border)' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                        <div>
+                                            <h4 style={{ fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)' }}><Calendar className="text-primary" size={24} /> Kalender Libur & Agenda</h4>
+                                            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Tandai hari libur agar sistem target tidak menghitungnya sebagai jam efektif.</p>
+                                        </div>
+                                        {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Hari Libur</button>}
                                     </div>
-                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)}><Plus size={14} /> Atur Hari Libur</button>}
+                                    <TableWrapper
+                                        header={['Tanggal', 'Sesi', 'Status / Agenda', 'Aksi']}
+                                        data={kalenderList}
+                                        renderRow={(kl: any) => (
+                                            <tr key={kl.id}>
+                                                <td style={{ fontWeight: 600 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
+                                                <td>{kl.nama_sesi || <Badge variant="info">Full Day (Libur Total)</Badge>}</td>
+                                                <td>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                        <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
+                                                        <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{kl.keterangan ? `- ${kl.keterangan}` : ''}</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini dari kalender?')) { await kalenderService.delete(kl.id); fetchData(); } }} title="Hapus"><Trash2 size={16} /></button>}
+                                                </td>
+                                            </tr>
+                                        )}
+                                        emptyMessage="Belum ada agenda libur/kegiatan luar biasa."
+                                    />
                                 </div>
-                                <TableWrapper
-                                    header={['Tanggal', 'Sesi', 'Status / Agenda', 'Aksi']}
-                                    data={kalenderList}
-                                    renderRow={(kl: any) => (
-                                        <tr key={kl.id}>
-                                            <td style={{ fontWeight: 600 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
-                                            <td>{kl.nama_sesi || <Badge variant="info">Full Day (Libur Total)</Badge>}</td>
-                                            <td>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                    <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
-                                                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{kl.keterangan ? `- ${kl.keterangan}` : ''}</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini dari kalender?')) { await kalenderService.delete(kl.id); fetchData(); } }} title="Hapus"><Trash2 size={16} /></button>}
-                                            </td>
-                                        </tr>
-                                    )}
-                                    emptyMessage="Belum ada agenda libur/kegiatan luar biasa."
-                                />
+                            </div>
+                            <div className="card" style={{ marginTop: 24, padding: 16, background: 'var(--primary-glow)', border: '1px solid var(--primary)' }}>
+                                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                                    <AlertCircle className="text-primary" size={20} />
+                                    <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0 }}>
+                                        <strong>Tips Arsitek:</strong> Gunakan Kalender ini untuk menandai hari libur atau sesi yang ditiadakan.
+                                        Sistem target akan secara otomatis mengabaikan sesi libur tersebut dalam penghitungan beban halaman per sesi,
+                                        sehingga target guru tetap realistis dan presisi.
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                        <div className="card" style={{ marginTop: 24, padding: 16, background: 'var(--primary-glow)', border: '1px solid var(--primary)' }}>
-                            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                                <AlertCircle className="text-primary" size={20} />
-                                <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0 }}>
-                                    <strong>Tips Arsitek:</strong> Gunakan Kalender ini untuk menandai hari libur atau sesi yang ditiadakan.
-                                    Sistem target akan secara otomatis mengabaikan sesi libur tersebut dalam penghitungan beban halaman per sesi,
-                                    sehingga target guru tetap realistis dan presisi.
-                                </p>
+                    )}
+
+                    {activeTab === 'absensi' && (
+                        <div style={{ padding: 24 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Riwayat Kehadiran</h3>
+                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)}><ClipboardList size={14} /> Catat Absensi</button>
                             </div>
+                            <TableWrapper
+                                header={['Tanggal', 'Sesi', 'Santri', 'Status']}
+                                data={absensiHistory}
+                                renderRow={(a: any) => (
+                                    <tr key={a.id}>
+                                        <td>{new Date(a.tanggal).toLocaleDateString('id-ID')}</td>
+                                        <td>{a.nama_sesi}</td>
+                                        <td style={{ fontWeight: 600 }}>{a.nama_santri}</td>
+                                        <td><Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>{a.status.toUpperCase()}</Badge></td>
+                                    </tr>
+                                )}
+                                emptyMessage="Belum ada catatan absensi."
+                            />
                         </div>
-                    </div>
-                )}
+                    )}
 
-                {activeTab === 'absensi' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Riwayat Kehadiran</h3>
-                            <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)}><ClipboardList size={14} /> Catat Absensi</button>
+                    {activeTab === 'jurnal' && (
+                        <div style={{ padding: 24 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Log Jurnal Pengajian</h3>
+                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)}><BookMarked size={14} /> Buat Jurnal</button>
+                            </div>
+                            <TableWrapper
+                                header={['Tanggal', 'Sesi', 'Guru', 'Kitab', 'Progres']}
+                                data={jurnalHistory}
+                                renderRow={(j: any) => (
+                                    <tr key={j.id}>
+                                        <td>{new Date(j.tanggal).toLocaleDateString('id-ID')}</td>
+                                        <td>{j.nama_sesi}</td>
+                                        <td>{j.nama_guru}</td>
+                                        <td>{j.nama_kitab}</td>
+                                        <td><Badge variant="success">Hal. {j.halaman}</Badge></td>
+                                    </tr>
+                                )}
+                                emptyMessage="Belum ada catatan jurnal."
+                            />
                         </div>
-                        <TableWrapper
-                            header={['Tanggal', 'Sesi', 'Santri', 'Status']}
-                            data={absensiHistory}
-                            renderRow={(a: any) => (
-                                <tr key={a.id}>
-                                    <td>{new Date(a.tanggal).toLocaleDateString('id-ID')}</td>
-                                    <td>{a.nama_sesi}</td>
-                                    <td style={{ fontWeight: 600 }}>{a.nama_santri}</td>
-                                    <td><Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>{a.status.toUpperCase()}</Badge></td>
-                                </tr>
-                            )}
-                            emptyMessage="Belum ada catatan absensi."
-                        />
-                    </div>
-                )}
-
-                {activeTab === 'jurnal' && (
-                    <div style={{ padding: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700 }}>Log Jurnal Pengajian</h3>
-                            <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)}><BookMarked size={14} /> Buat Jurnal</button>
-                        </div>
-                        <TableWrapper
-                            header={['Tanggal', 'Sesi', 'Guru', 'Kitab', 'Progres']}
-                            data={jurnalHistory}
-                            renderRow={(j: any) => (
-                                <tr key={j.id}>
-                                    <td>{new Date(j.tanggal).toLocaleDateString('id-ID')}</td>
-                                    <td>{j.nama_sesi}</td>
-                                    <td>{j.nama_guru}</td>
-                                    <td>{j.nama_kitab}</td>
-                                    <td><Badge variant="success">Hal. {j.halaman}</Badge></td>
-                                </tr>
-                            )}
-                            emptyMessage="Belum ada catatan jurnal."
-                        />
-                    </div>
-                )}
-            </div>
+                    )}
+                </div>
+            )}
 
             {/* Modals */}
             <Modal isOpen={isSantriModalOpen} onClose={() => setIsSantriModalOpen(false)} title="Tambah Santri ke Kelas" size="md">
@@ -744,27 +871,55 @@ export function KelasDetailPage() {
                     <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Sesi</button>
                 </form>
             </Modal>
+        </div >
+    );
+}
+
+function HubCard({ icon, title, subtitle, footerText, onClick, badge }: any) {
+    return (
+        <div className="hub-card" onClick={onClick}>
+            {badge && (
+                <div style={{ position: 'absolute', top: 12, right: 12 }}>
+                    <Badge variant="info">{badge}</Badge>
+                </div>
+            )}
+            <div className="hub-card-icon">
+                {icon}
+            </div>
+            <div style={{ flex: 1 }}>
+                <h3 className="hub-card-title">{title}</h3>
+                <p className="hub-card-subtitle">{subtitle}</p>
+            </div>
+            <div className="hub-card-footer">
+                <span>{footerText}</span>
+                <ChevronRight size={18} />
+            </div>
         </div>
     );
 }
 
-function TabBtn({ active, onClick, icon, label }: any) {
-    return (
-        <button
-            onClick={onClick}
-            style={{
-                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 10,
-                background: active ? 'var(--primary-glow)' : 'white',
-                color: active ? 'var(--primary)' : 'var(--text-secondary)',
-                fontWeight: active ? 700 : 500,
-                border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
-                whiteSpace: 'nowrap', transition: 'all 0.2s', fontSize: 13
-            }}
-        >
-            {icon} {label}
-        </button>
-    );
-}
+const Landmark = ({ size, color, style }: any) => (
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={style}
+    >
+        <line x1="3" y1="22" x2="21" y2="22"></line>
+        <line x1="6" y1="18" x2="6" y2="11"></line>
+        <line x1="10" y1="18" x2="10" y2="11"></line>
+        <line x1="14" y1="18" x2="14" y2="11"></line>
+        <line x1="18" y1="18" x2="18" y2="11"></line>
+        <polygon points="12 2 20 7 4 7 12 2"></polygon>
+    </svg>
+);
+
 
 function TableWrapper({ header, data, renderRow, emptyMessage }: any) {
     return (

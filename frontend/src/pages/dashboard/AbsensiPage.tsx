@@ -235,7 +235,7 @@ export function AbsensiPage() {
 
                     <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 32 }}>
                         <div className="table-wrapper">
-                            <table className="data-table">
+                            <table className="data-table mobile-cards">
                                 <thead>
                                     <tr>
                                         <th style={{ width: 60, textAlign: 'center' }}>No</th>
@@ -251,10 +251,10 @@ export function AbsensiPage() {
                                         <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40 }}>Tidak ada santri di kelas ini.</td></tr>
                                     ) : santriList.map((s, i) => (
                                         <tr key={s.id}>
-                                            <td style={{ textAlign: 'center' }}>{i + 1}</td>
-                                            <td style={{ fontWeight: 600 }}>{s.nama}</td>
-                                            <td>
-                                                <div style={{ display: 'flex', gap: 6 }}>
+                                            <td data-label="No" style={{ textAlign: 'center' }}>{i + 1}</td>
+                                            <td data-label="Nama Santri" style={{ fontWeight: 600 }}>{s.nama}</td>
+                                            <td data-label="Kehadiran">
+                                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                                                     {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(status => {
                                                         const isSelected = records[s.id]?.status === status;
                                                         return (
@@ -262,7 +262,7 @@ export function AbsensiPage() {
                                                                 key={status}
                                                                 onClick={() => setRecords(prev => ({ ...prev, [s.id]: { ...prev[s.id], status } }))}
                                                                 className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-ghost'}`}
-                                                                style={{ fontSize: 12 }}
+                                                                style={{ fontSize: 11, padding: '4px 8px', minWidth: 50 }}
                                                             >
                                                                 {statusLabel(status)}
                                                             </button>
@@ -270,8 +270,14 @@ export function AbsensiPage() {
                                                     })}
                                                 </div>
                                             </td>
-                                            <td>
-                                                <input className="form-input" style={{ fontSize: 12, padding: '4px 8px' }} placeholder="Catatan..." value={records[s.id]?.catatan || ''} onChange={e => setRecords(p => ({ ...p, [s.id]: { ...p[s.id], catatan: e.target.value } }))} />
+                                            <td data-label="Catatan">
+                                                <input
+                                                    className="form-input"
+                                                    style={{ fontSize: 14, padding: '8px 12px', background: '#f8fafc', width: '100%', maxWidth: '200px' }}
+                                                    placeholder="Tambah catatan..."
+                                                    value={records[s.id]?.catatan || ''}
+                                                    onChange={e => setRecords(p => ({ ...p, [s.id]: { ...p[s.id], catatan: e.target.value } }))}
+                                                />
                                             </td>
                                         </tr>
                                     ))}
@@ -283,7 +289,7 @@ export function AbsensiPage() {
             ) : (
                 <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                     <div className="table-wrapper">
-                        <table className="data-table">
+                        <table className="data-table mobile-cards">
                             <thead>
                                 <tr>
                                     <th>Nama Santri</th>
@@ -301,17 +307,17 @@ export function AbsensiPage() {
                                     <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>Data kosong.</td></tr>
                                 ) : rekap.map(r => (
                                     <tr key={r.id}>
-                                        <td style={{ fontWeight: 600 }}>{r.nama}</td>
-                                        <td style={{ textAlign: 'center', color: 'var(--success)' }}>{r.hadir}</td>
-                                        <td style={{ textAlign: 'center', color: 'var(--warning)' }}>{r.izin}</td>
-                                        <td style={{ textAlign: 'center' }}>{r.sakit}</td>
-                                        <td style={{ textAlign: 'center', color: 'var(--error)' }}>{r.alfa}</td>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <div style={{ flex: 1, height: 6, background: '#eee', borderRadius: 3, overflow: 'hidden' }}>
-                                                    <div style={{ width: `${r.total > 0 ? (r.hadir / r.total) * 100 : 0}%`, height: '100%', background: 'var(--success)' }} />
+                                        <td data-label="Nama Santri" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{r.nama}</td>
+                                        <td data-label="Hadir (H)" style={{ textAlign: 'center', color: 'var(--success)', fontWeight: 600 }}>{r.hadir}</td>
+                                        <td data-label="Izin (I)" style={{ textAlign: 'center', color: 'var(--warning)', fontWeight: 600 }}>{r.izin}</td>
+                                        <td data-label="Sakit (S)" style={{ textAlign: 'center' }}>{r.sakit}</td>
+                                        <td data-label="Alfa (A)" style={{ textAlign: 'center', color: 'var(--error)', fontWeight: 600 }}>{r.alfa}</td>
+                                        <td data-label="Persentase">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', justifyContent: 'flex-end' }}>
+                                                <div style={{ flex: 1, minWidth: 60, height: 8, background: '#f1f5f9', borderRadius: 4, overflow: 'hidden', border: '1px solid var(--border-light)' }}>
+                                                    <div style={{ width: `${r.total > 0 ? (r.hadir / r.total) * 100 : 0}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)' }} />
                                                 </div>
-                                                <span style={{ fontSize: 12, fontWeight: 700 }}>{r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0}%</span>
+                                                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--primary)', minWidth: 40 }}>{r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0}%</span>
                                             </div>
                                         </td>
                                     </tr>
@@ -321,6 +327,7 @@ export function AbsensiPage() {
                     </div>
                 </div>
             )}
+
         </div>
     );
 }

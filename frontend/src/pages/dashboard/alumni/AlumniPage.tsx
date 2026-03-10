@@ -100,7 +100,7 @@ export function AlumniPage() {
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th style={{ width: 60, textAlign: 'center' }}>No</th>
@@ -113,36 +113,36 @@ export function AlumniPage() {
                         </thead>
                         <tbody>
                             {loading ? (
-                                <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>Memuat data...</td></tr>
+                                <tr><td colSpan={6} data-label="Status" style={{ textAlign: 'center', padding: 40 }}>Memuat data...</td></tr>
                             ) : filteredAlumni.length === 0 ? (
-                                <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada data alumni.</td></tr>
+                                <tr><td colSpan={6} data-label="Status" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada data alumni.</td></tr>
                             ) : (
                                 filteredAlumni.map((a, i) => (
                                     <tr key={a.id}>
-                                        <td style={{ textAlign: 'center' }}>{i + 1}</td>
-                                        <td>
+                                        <td data-label="No" style={{ textAlign: 'center' }}>{i + 1}</td>
+                                        <td data-label="Profil Alumni">
                                             <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{a.nama}</div>
                                             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{a.email}</div>
                                         </td>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                                        <td data-label="Tahun Lulus">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, justifyContent: 'flex-end' }}>
                                                 <Calendar size={14} style={{ color: 'var(--primary)' }} /> {a.tahun_lulus}
                                             </div>
                                         </td>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <td data-label="Pekerjaan">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
                                                 <Briefcase size={14} style={{ color: 'var(--text-muted)' }} />
                                                 <span>{a.pekerjaan || '-'}</span>
                                             </div>
                                             {a.kegiatan_setelah_lulus && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>{a.kegiatan_setelah_lulus}</div>}
                                         </td>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <td data-label="Domisili">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
                                                 <MapPin size={14} style={{ color: 'var(--text-muted)' }} />
                                                 <span>{a.alamat || '-'}</span>
                                             </div>
                                         </td>
-                                        <td>{a.nomor_whatsapp}</td>
+                                        <td data-label="Kontak">{a.nomor_whatsapp}</td>
                                     </tr>
                                 ))
                             )}
@@ -150,6 +150,7 @@ export function AlumniPage() {
                     </table>
                 </div>
             </div>
+
 
             <Modal
                 isOpen={isAddModalOpen}

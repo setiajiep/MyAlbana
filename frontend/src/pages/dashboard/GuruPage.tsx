@@ -147,7 +147,7 @@ export function GuruPage() {
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th style={{ width: 60, textAlign: 'center' }}>No</th>
@@ -161,9 +161,11 @@ export function GuruPage() {
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        {Array.from({ length: 5 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        ))}
+                                        <td data-label="No"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Profil Guru"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Kontak"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Kitab Diajarkan"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Aksi"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                     </tr>
                                 ))
                             ) : list.length === 0 ? (
@@ -174,8 +176,10 @@ export function GuruPage() {
                                 </tr>
                             ) : list.map((g, i) => (
                                 <tr key={g.id} style={{ transition: 'background 0.15s ease' }}>
-                                    <td style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>{(page - 1) * LIMIT + i + 1}</td>
-                                    <td>
+                                    <td data-label="No" style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>
+                                        {(page - 1) * LIMIT + i + 1}
+                                    </td>
+                                    <td data-label="Profil Guru">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                             <div style={{
                                                 width: 40, height: 40, borderRadius: 12,
@@ -186,28 +190,28 @@ export function GuruPage() {
                                             }}>
                                                 {g.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
                                             </div>
-                                            <div>
+                                            <div style={{ textAlign: 'left' }}>
                                                 <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{g.nama}</div>
                                                 <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Ust/Ustdz.</div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Kontak">
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                             {g.nomor_whatsapp ? (
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-primary)' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-primary)', justifyContent: 'flex-end' }}>
                                                     <Phone size={12} style={{ color: 'var(--text-muted)' }} /> {g.nomor_whatsapp}
                                                 </div>
                                             ) : <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>-</span>}
                                             {g.email && (
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)', justifyContent: 'flex-end' }}>
                                                     <Mail size={12} style={{ color: 'var(--text-muted)' }} /> {g.email}
                                                 </div>
                                             )}
                                         </div>
                                     </td>
-                                    <td>
-                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                    <td data-label="Kitab Diajarkan">
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' }}>
                                             {(g.kitab_assignments || []).slice(0, 2).map((ka, j) => (
                                                 <div key={j} style={{
                                                     padding: '4px 10px', background: '#f8fafc', color: '#475569',
@@ -226,7 +230,7 @@ export function GuruPage() {
                                             {(g.kitab_assignments || []).length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Belum ada kitab</span>}
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Aksi">
                                         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
                                             <button className="btn btn-ghost btn-sm" onClick={() => openEdit(g)} title="Edit Guru" style={{ width: 32, height: 32, padding: 0 }}>
                                                 <Edit size={14} />
@@ -241,6 +245,7 @@ export function GuruPage() {
                         </tbody>
                     </table>
                 </div>
+
                 {totalPages > 1 && (
                     <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
                         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />

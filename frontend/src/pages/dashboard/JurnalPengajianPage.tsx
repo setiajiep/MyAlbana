@@ -146,7 +146,7 @@ export function JurnalPengajianPage() {
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th>Tanggal & Sesi</th>
@@ -164,24 +164,25 @@ export function JurnalPengajianPage() {
                                 <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}><EmptyState message="Belum ada data jurnal." /></td></tr>
                             ) : list.map(k => (
                                 <tr key={k.id}>
-                                    <td>
+                                    <td data-label="Tanggal & Sesi">
                                         <div style={{ fontWeight: 600 }}>{new Date(k.tanggal).toLocaleDateString('id-ID')}</div>
                                         <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700 }}>{k.nama_sesi}</div>
                                     </td>
-                                    <td><span style={{ fontWeight: 600 }}>{k.nama_kelas}</span></td>
-                                    <td>{k.nama_guru}</td>
-                                    <td>
+                                    <td data-label="Kelas"><span style={{ fontWeight: 600 }}>{k.nama_kelas}</span></td>
+                                    <td data-label="Guru">{k.nama_guru}</td>
+                                    <td data-label="Kitab">
                                         <div style={{ fontWeight: 600, color: 'var(--primary)' }}>{k.nama_kitab}</div>
                                         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Jilid {k.jilid}</div>
                                     </td>
-                                    <td><Badge variant="success">Hal. {k.halaman}</Badge></td>
-                                    <td style={{ fontSize: 13, color: 'var(--text-secondary)', fontStyle: 'italic' }}>{k.catatan || '-'}</td>
+                                    <td data-label="Progres"><Badge variant="success">Hal. {k.halaman}</Badge></td>
+                                    <td data-label="Catatan" style={{ fontSize: 13, color: 'var(--text-secondary)', fontStyle: 'italic' }}>{k.catatan || '-'}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
             </div>
+
 
             <Modal
                 isOpen={isModalOpen}

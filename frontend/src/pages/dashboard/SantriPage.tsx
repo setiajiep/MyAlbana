@@ -147,7 +147,7 @@ export function SantriPage() {
             {/* Table */}
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th style={{ width: 60, textAlign: 'center' }}>No</th>
@@ -162,9 +162,12 @@ export function SantriPage() {
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        {Array.from({ length: 6 }).map((_, j) => (
-                                            <td key={j}><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        ))}
+                                        <td data-label="No"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Profil Santri"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Kelompok"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Informasi Wali"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Status"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                                        <td data-label="Aksi"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
                                     </tr>
                                 ))
                             ) : santriList.length === 0 ? (
@@ -176,8 +179,10 @@ export function SantriPage() {
                             ) : (
                                 santriList.map((s, i) => (
                                     <tr key={s.id} style={{ transition: 'background 0.15s ease' }}>
-                                        <td style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>{(page - 1) * LIMIT + i + 1}</td>
-                                        <td>
+                                        <td data-label="No" style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>
+                                            {(page - 1) * LIMIT + i + 1}
+                                        </td>
+                                        <td data-label="Profil Santri">
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                                                 <div style={{
                                                     width: 38, height: 38, borderRadius: 10,
@@ -188,7 +193,7 @@ export function SantriPage() {
                                                 }}>
                                                     {s.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
                                                 </div>
-                                                <div>
+                                                <div style={{ textAlign: 'left' }}>
                                                     <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{s.nama}</div>
                                                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
                                                         <MapPin size={10} /> {s.desa}, {s.daerah}
@@ -196,7 +201,7 @@ export function SantriPage() {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Kelompok">
                                             {s.kelompok ? (
                                                 <span style={{
                                                     padding: '4px 10px', background: '#f1f5f9', color: '#475569',
@@ -204,16 +209,16 @@ export function SantriPage() {
                                                 }}>{s.kelompok}</span>
                                             ) : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                                         </td>
-                                        <td>
+                                        <td data-label="Informasi Wali">
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                                 <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{s.wali}</span>
                                                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.nomor_whatsapp}</span>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Status">
                                             <Badge variant={statusBadge(s.status)}>{statusLabel(s.status)}</Badge>
                                         </td>
-                                        <td>
+                                        <td data-label="Aksi">
                                             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
                                                 <button className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" style={{ width: 32, height: 32, padding: 0 }}>
                                                     <Edit size={14} />
@@ -229,6 +234,7 @@ export function SantriPage() {
                         </tbody>
                     </table>
                 </div>
+
                 {totalPages > 1 && (
                     <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
                         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />

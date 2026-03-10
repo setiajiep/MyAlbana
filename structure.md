@@ -8,7 +8,7 @@
 ### Frontend (User Interface)
 - **Framework:** React 19 dengan TypeScript
 - **Build Tool:** Vite
-- **Styling:** CSS Vanilla (Berdasarkan desain modern dengan custom properties/variabel)
+- **Styling:** Premium UI Design (Vanilla CSS dengan variabel modern, Glassmorphism, Dynamic Transitions)
 - **Routing:** React Router DOM v7
 - **Icon:** Lucide React
 - **API Client:** Axios
@@ -66,18 +66,19 @@ Sistem ini membagi pengguna ke dalam tiga peran (role) utama:
    - Mapping spesialisasi guru terhadap materi tertentu.
 
 5. **Pelaksanaan Pendidikan:**
-   - **Absensi:** Mencatat kehadiran santri per sesi (fajar, pagi, siang, malam).
+    - **Absensi Kegiatan:** Mencatat kehadiran santri per sesi (fajar, pagi, siang, malam).
    - **Jurnal Pengajian:** Catatan progress pembelajaran harian.
 
 6. **Manajemen Kelas (Modul Baru):**
    - CRUD data Kelas (Nama Kelas, Gedung, Keterangan).
-   - Detail Kelas Berbasis Tab:
-     - **Santri:** Daftar santri yang tergabung dalam kelas.
-     - **Progres Guru:** Visualisasi progress bar capaian pengajaran guru terhadap target halaman per kitab.
-     - **Progres Materi:** Visualisasi progress bar capaian kitab secara keseluruhan dalam satu kelas.
-     - **Config Guru:** Pengaturan target halaman spesifik (Start/End Page) untuk setiap guru yang mengajar di kelas tersebut.
-     - **Config Materi:** Penetapan kitab dan total halaman target di kelas tersebut.
-     - **Absensi & Jurnal:** Shortcut navigasi untuk mencatatkan kehadiran dan log harian.
+    - Detail Kelas Berbasis Tab:
+      - **Santri:** Daftar santri yang tergabung dalam kelas.
+      - **Progres Guru:** Visualisasi progress bar capaian pengajaran guru terhadap target halaman per kitab.
+      - **Progres Materi:** Visualisasi progress bar capaian kitab secara keseluruhan dalam satu kelas.
+      - **Config Guru:** Pengaturan target halaman spesifik (Start/End Page) serta target waktu (Tanggal & Sesi Mulai sampai Khatam).
+      - **Config Materi:** Penetapan kitab dan total halaman target di kelas tersebut.
+      - **Sesi & Kalender:** Pengaturan jadwal sesi harian dan kalender kegiatan untuk menghitung target ideal (Target Seharusnya) secara otomatis.
+      - **Absensi & Jurnal:** Shortcut navigasi untuk mencatatkan kehadiran dan log harian.
 
 7. **Alumni & Pengajuan Kembali:**
    - Pencatatan data santri yang sudah lulus (Alumni).

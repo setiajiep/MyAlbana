@@ -154,7 +154,7 @@ export function PengajuanPage() {
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="table-wrapper">
-                    <table className="data-table">
+                    <table className="data-table mobile-cards">
                         <thead>
                             <tr style={{ background: '#f8fafc' }}>
                                 <th style={{ width: 60, textAlign: 'center' }}>No</th>
@@ -166,22 +166,22 @@ export function PengajuanPage() {
                         </thead>
                         <tbody>
                             {loading ? (
-                                <tr><td colSpan={5} style={{ textAlign: 'center', padding: 40 }}>Memuat data...</td></tr>
+                                <tr><td colSpan={5} data-label="Status" style={{ textAlign: 'center', padding: 40 }}>Memuat data...</td></tr>
                             ) : pengajuanList.length === 0 ? (
-                                <tr><td colSpan={5} style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada data pengajuan pending.</td></tr>
+                                <tr><td colSpan={5} data-label="Status" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada data pengajuan pending.</td></tr>
                             ) : (
                                 pengajuanList.map((p, i) => (
                                     <tr key={p.id}>
-                                        <td style={{ textAlign: 'center' }}>{i + 1}</td>
-                                        <td>
+                                        <td data-label="No" style={{ textAlign: 'center' }}>{i + 1}</td>
+                                        <td data-label="Alumni">
                                             <div style={{ fontWeight: 700 }}>{p.nama}</div>
                                             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Lulusan Tahun {p.tahun_lulus}</div>
                                         </td>
-                                        <td>
-                                            <p style={{ maxWidth: 400, fontSize: 13, lineHeight: '1.5' }}>{p.alasan}</p>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Diajukan: {new Date(p.created_at).toLocaleString('id-ID')}</div>
+                                        <td data-label="Alasan Pengajuan">
+                                            <p style={{ maxWidth: 400, fontSize: 13, lineHeight: '1.5', textAlign: 'left' }}>{p.alasan}</p>
+                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'left' }}>Diajukan: {new Date(p.created_at).toLocaleString('id-ID')}</div>
                                         </td>
-                                        <td>
+                                        <td data-label="Status">
                                             <span style={{
                                                 fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 20,
                                                 background: p.status === 'pending' ? '#fef3c7' : p.status === 'diterima' ? '#d1fae5' : '#fee2e2',
@@ -189,7 +189,7 @@ export function PengajuanPage() {
                                                 textTransform: 'uppercase'
                                             }}>{p.status}</span>
                                         </td>
-                                        <td>
+                                        <td data-label="Aksi">
                                             {p.status === 'pending' ? (
                                                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
                                                     <button
@@ -222,6 +222,7 @@ export function PengajuanPage() {
                     </table>
                 </div>
             </div>
+
         </div>
     );
 }
