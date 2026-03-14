@@ -10,6 +10,7 @@ interface StatCardProps {
         isUp: boolean;
     };
     className?: string;
+    color?: 'primary' | 'success' | 'warning' | 'error' | 'info' | 'danger';
 }
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -17,16 +18,23 @@ export const StatCard: React.FC<StatCardProps> = ({
     value,
     icon: Icon,
     trend,
-    className = ''
+    className = '',
+    color = 'primary'
 }) => {
+    // Map color prop to CSS variables or literal colors if needed
+    // However, the project seems to use var(--primary-glow) etc.
+    const colorKey = color === 'danger' ? 'error' : color;
+    const bgVar = `var(--${colorKey}-glow)`;
+    const textVar = `var(--${colorKey})`;
+
     return (
         <div className={`card animate-fade-in ${className}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                 <div style={{
                     padding: '10px',
                     borderRadius: '12px',
-                    background: 'var(--primary-glow)',
-                    color: 'var(--primary)'
+                    background: bgVar,
+                    color: textVar
                 }}>
                     <Icon size={20} />
                 </div>
@@ -45,7 +53,7 @@ export const StatCard: React.FC<StatCardProps> = ({
             </div>
             <div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 500 }}>{title}</p>
-                <h2 style={{ fontSize: '28px', fontWeight: 700, marginTop: '4px' }}>{value}</h2>
+                <h2 style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{value}</h2>
             </div>
         </div>
     );

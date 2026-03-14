@@ -7,7 +7,8 @@ import { Card } from '../../components/ui/Card';
 import { AnalyticsChart } from '../../components/ui/AnalyticsChart';
 import {
     Users, GraduationCap, BookOpen, UserCheck,
-    Clock
+    Clock, Book, FileCheck, ClipboardList, CheckCircle,
+    XCircle, FileText, Stethoscope
 } from 'lucide-react';
 
 export function DashboardPage() {
@@ -32,6 +33,99 @@ export function DashboardPage() {
         return 'Selamat Malam';
     };
 
+    const renderStatCards = () => {
+        // Admin view - default
+        if (user?.role === 'admin') {
+            return (
+                <>
+                    <StatCard
+                        title="Total Santri"
+                        value={stats.total_santri || 0}
+                        icon={Users}
+                    />
+                    <StatCard
+                        title="Guru Aktif"
+                        value={stats.total_guru || 0}
+                        icon={GraduationCap}
+                    />
+                    <StatCard
+                        title="Menunggu Validasi"
+                        value={stats.santri_pending || 0}
+                        icon={UserCheck}
+                    />
+                    <StatCard
+                        title="Total Kitab"
+                        value={stats.total_kitab || 0}
+                        icon={BookOpen}
+                    />
+                </>
+            );
+        }
+
+        // Guru view
+        if (user?.role === 'guru') {
+            return (
+                <>
+                    <StatCard
+                        title="Santri"
+                        value={stats.total_santri_diajar || 0}
+                        icon={Users}
+                    />
+                    <StatCard
+                        title="Absensi Hari Ini"
+                        value={stats.absensi_hari_ini || 0}
+                        icon={ClipboardList}
+                    />
+                    <StatCard
+                        title="Jurnal Saya"
+                        value={stats.jurnal_saya || 0}
+                        icon={FileText}
+                    />
+                    <StatCard
+                        title="Kitab Diajar"
+                        value={stats.kitab_diajar?.length || 0}
+                        icon={Book}
+                    />
+                </>
+            );
+        }
+
+        // Santri view - rekap absensi
+        if (user?.role === 'santri') {
+            const rekap = stats.rekap_absensi || { hadir: 0, izin: 0, sakit: 0, alfa: 0 };
+            return (
+                <>
+                    <StatCard
+                        title="Hadir"
+                        value={rekap.hadir || 0}
+                        icon={CheckCircle}
+                        color="success"
+                    />
+                    <StatCard
+                        title="Izin"
+                        value={rekap.izin || 0}
+                        icon={FileCheck}
+                        color="warning"
+                    />
+                    <StatCard
+                        title="Sakit"
+                        value={rekap.sakit || 0}
+                        icon={Stethoscope}
+                        color="info"
+                    />
+                    <StatCard
+                        title="Alfa"
+                        value={rekap.alfa || 0}
+                        icon={XCircle}
+                        color="danger"
+                    />
+                </>
+            );
+        }
+
+        return null;
+    };
+
     return (
         <div className="animate-fade-in">
             <header style={{ marginBottom: '32px' }}>
@@ -50,26 +144,7 @@ export function DashboardPage() {
                 gap: '24px',
                 marginBottom: '32px'
             }}>
-                <StatCard
-                    title="Total Santri"
-                    value={stats.total_santri || 0}
-                    icon={Users}
-                />
-                <StatCard
-                    title="Guru Aktif"
-                    value={stats.total_guru || 0}
-                    icon={GraduationCap}
-                />
-                <StatCard
-                    title="Menunggu Validasi"
-                    value={stats.santri_pending || 0}
-                    icon={UserCheck}
-                />
-                <StatCard
-                    title="Total Kitab"
-                    value={stats.total_kitab || 0}
-                    icon={BookOpen}
-                />
+                {renderStatCards()}
             </div>
 
             <div className="dashboard-grid">

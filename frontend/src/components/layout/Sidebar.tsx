@@ -3,7 +3,8 @@ import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings,
-    BookText, X, Landmark, History, FileText
+    BookText, X, Landmark, History, FileText,
+    ClipboardList, BookCopy
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -20,6 +21,8 @@ const navItems = [
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'] },
     { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'] },
     { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'] },
+    { to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi', roles: ['admin', 'guru'] },
+    { to: '/dashboard/jurnal', icon: BookCopy, label: 'Jurnal Pengajian', roles: ['admin', 'guru'] },
     { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'] },
     { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'] },
     { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'] },

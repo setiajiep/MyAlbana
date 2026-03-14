@@ -10,7 +10,6 @@ kelas.get('/', authMiddleware, async (c) => {
     const user = c.get('user');
 
     if (user.role === 'santri') {
-        // Find kelas for this santri
         const myKelas = await c.env.DB.prepare(
             `SELECT k.* FROM kelas k 
              JOIN kelas_santri ks ON k.id = ks.kelas_id 
@@ -41,11 +40,21 @@ kelas.post('/', authMiddleware, requireRole('admin'), async (c) => {
     return errorResponse(c, 'Database Error', 'Gagal membuat kelas');
 });
 
-// GET /api/kelas/:id - Admin, Guru
-kelas.get('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+// GET /api/kelas/:id - Admin, Guru, or Member Santri
+kelas.get('/:id', authMiddleware, async (c) => {
     const id = parseInt(c.req.param('id'));
+    const user = c.get('user');
+
     const result = await c.env.DB.prepare('SELECT * FROM kelas WHERE id = ?').bind(id).first();
     if (!result) return errorResponse(c, 'Not Found', 'Kelas tidak ditemukan', 404);
+
+    if (user.role === 'santri') {
+        const isMember = await c.env.DB.prepare(
+            'SELECT id FROM kelas_santri WHERE kelas_id = ? AND santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif"'
+        ).bind(id, user.userId).first();
+        if (!isMember) return errorResponse(c, 'Forbidden', 'Anda tidak terdaftar di kelas ini', 403);
+    }
+
     return successResponse(c, result);
 });
 
@@ -75,9 +84,18 @@ kelas.delete('/:id', authMiddleware, requireRole('admin'), async (c) => {
     return successResponse(c, null, 'Kelas berhasil dihapus');
 });
 
-// GET /api/kelas/:id/santri - Admin, Guru
-kelas.get('/:id/santri', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+// GET /api/kelas/:id/santri - Admin, Guru, or Member Santri
+kelas.get('/:id/santri', authMiddleware, async (c) => {
     const id = parseInt(c.req.param('id'));
+    const user = c.get('user');
+
+    if (user.role === 'santri') {
+        const isMember = await c.env.DB.prepare(
+            'SELECT id FROM kelas_santri WHERE kelas_id = ? AND santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif"'
+        ).bind(id, user.userId).first();
+        if (!isMember) return errorResponse(c, 'Forbidden', 'Akses ditolak', 403);
+    }
+
     const results = await c.env.DB.prepare(
         `SELECT s.id, s.nama, s.daerah, ks.status, ks.created_at as bergabung_pada 
          FROM santri s 
@@ -228,9 +246,17 @@ async function getEffectiveSessionsCount(DB: any, startDate: string, startSesiId
     return total;
 }
 
-// GET /api/kelas/:id/progress - Admin, Guru
-kelas.get('/:id/progress', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+// GET /api/kelas/:id/progress - Admin, Guru, or Member Santri
+kelas.get('/:id/progress', authMiddleware, async (c) => {
     const id = parseInt(c.req.param('id'));
+    const user = c.get('user');
+
+    if (user.role === 'santri') {
+        const isMember = await c.env.DB.prepare(
+            'SELECT id FROM kelas_santri WHERE kelas_id = ? AND santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif"'
+        ).bind(id, user.userId).first();
+        if (!isMember) return errorResponse(c, 'Forbidden', 'Akses ditolak', 403);
+    }
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
 

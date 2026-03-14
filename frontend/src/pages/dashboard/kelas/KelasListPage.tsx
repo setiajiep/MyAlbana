@@ -4,9 +4,13 @@ import { kelasService } from '../../../services/kelasService';
 import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
+import { useAuth } from '../../../contexts/AuthContext';
 import { Search, Plus, MapPin, Users, ChevronRight, Edit } from 'lucide-react';
 
 export function KelasListPage() {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'admin';
+
     const [kelasList, setKelasList] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -77,30 +81,34 @@ export function KelasListPage() {
                         {kelasList.length} rombel aktif pesantren
                     </p>
                 </div>
-                <button
-                    className="btn btn-primary hide-mobile"
-                    onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
-                    style={{ borderRadius: '14px', padding: '10px 20px', height: 'auto' }}
-                >
-                    <Plus size={20} /> Tambah Kelas
-                </button>
+                {isAdmin && (
+                    <button
+                        className="btn btn-primary hide-mobile"
+                        onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
+                        style={{ borderRadius: '14px', padding: '10px 20px', height: 'auto' }}
+                    >
+                        <Plus size={20} /> Tambah Kelas
+                    </button>
+                )}
             </div>
 
             {/* Mobile FAB */}
-            <button
-                className="fab show-on-mobile animate-fade-in"
-                onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
-                style={{
-                    position: 'fixed', bottom: '90px', right: '20px',
-                    width: 60, height: 60, borderRadius: '20px',
-                    background: 'var(--primary)', color: 'white',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 8px 25px rgba(22, 163, 74, 0.4)',
-                    zIndex: 100, border: 'none'
-                }}
-            >
-                <Plus size={32} />
-            </button>
+            {isAdmin && (
+                <button
+                    className="fab show-on-mobile animate-fade-in"
+                    onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
+                    style={{
+                        position: 'fixed', bottom: '90px', right: '20px',
+                        width: 60, height: 60, borderRadius: '20px',
+                        background: 'var(--primary)', color: 'white',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        boxShadow: '0 8px 25px rgba(22, 163, 74, 0.4)',
+                        zIndex: 100, border: 'none'
+                    }}
+                >
+                    <Plus size={32} />
+                </button>
+            )}
 
             <div style={{ position: 'relative', marginBottom: 28 }}>
                 <Search size={20} style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -165,16 +173,18 @@ export function KelasListPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <button
-                                    className="btn btn-ghost"
-                                    style={{
-                                        width: 36, height: 36, padding: 0, borderRadius: '10px',
-                                        background: 'var(--background)', color: 'var(--text-secondary)'
-                                    }}
-                                    onClick={e => { e.stopPropagation(); handleEdit(k); }}
-                                >
-                                    <Edit size={16} />
-                                </button>
+                                {isAdmin && (
+                                    <button
+                                        className="btn btn-ghost"
+                                        style={{
+                                            width: 36, height: 36, padding: 0, borderRadius: '10px',
+                                            background: 'var(--background)', color: 'var(--text-secondary)'
+                                        }}
+                                        onClick={e => { e.stopPropagation(); handleEdit(k); }}
+                                    >
+                                        <Edit size={16} />
+                                    </button>
+                                )}
                             </div>
 
                             <div style={{

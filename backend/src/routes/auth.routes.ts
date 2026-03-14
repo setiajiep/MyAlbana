@@ -11,9 +11,14 @@ const auth = new Hono<{ Bindings: Env }>();
 auth.post('/register', async (c) => {
     try {
         const body = await c.req.json();
-        const { nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, email, password, nomor_whatsapp } = body;
+        const {
+            nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, email, password,
+            no_hp_santri, no_hp_wali, nomor_whatsapp
+        } = body;
 
-        if (!nama || !tanggal_lahir || !alamat || !daerah || !desa || !wali || !email || !password || !nomor_whatsapp) {
+        const finalWali = no_hp_wali || nomor_whatsapp;
+
+        if (!nama || !tanggal_lahir || !alamat || !daerah || !desa || !wali || !email || !password || !finalWali) {
             return errorResponse(c, 'Validation Error', 'Semua field wajib diisi', 422);
         }
 
@@ -41,10 +46,12 @@ auth.post('/register', async (c) => {
 
             // 2. Create santri record
             const santriResult = await c.env.DB.prepare(
-                `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
-            ).bind(createdUserId, nama, tanggal_lahir, alamat, daerah, desa, kelompok || null, wali, nomor_whatsapp, 'pending')
-                .first<{ id: number }>();
+                `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, no_hp_santri, no_hp_wali, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+            ).bind(
+                createdUserId, nama, tanggal_lahir, alamat, daerah, desa, kelompok || null,
+                wali, finalWali, no_hp_santri || null, no_hp_wali || null, 'pending'
+            ).first<{ id: number }>();
 
             return successResponse(c, { user_id: createdUserId, santri_id: santriResult?.id },
                 'Pendaftaran berhasil! Silakan tunggu validasi admin.', 201);
