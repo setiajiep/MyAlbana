@@ -5,7 +5,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
 import { useAuth } from '../../../contexts/AuthContext';
-import { Search, Plus, MapPin, Users, ChevronRight, Edit } from 'lucide-react';
+import { Search, Plus, MapPin, Users, ChevronRight, Edit, ClipboardList, BookOpen, Sparkles } from 'lucide-react';
 
 export function KelasListPage() {
     const { user } = useAuth();
@@ -68,26 +68,76 @@ export function KelasListPage() {
         (k.gedung && k.gedung.toLowerCase().includes(search.toLowerCase()))
     );
 
+    const getGradientForCard = (index: number) => {
+        const gradients = [
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+            'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+        ];
+        return gradients[index % gradients.length];
+    };
+
+    const getStatusColor = (jumlahSantri: number) => {
+        if (jumlahSantri >= 30) return '#ef4444';
+        if (jumlahSantri >= 20) return '#f59e0b';
+        return '#10b981';
+    };
+
     return (
-        <div className="page-content animate-fade-in" style={{ padding: '16px' }}>
+        <div className="page-content animate-fade-in" style={{ padding: '24px', background: 'linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)', minHeight: '100vh' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header" style={{ marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            {/* Premium Header with Glass Effect */}
+            <div className="page-header" style={{ 
+                marginBottom: 40, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'space-between',
+                background: 'rgba(255, 255, 255, 0.7)',
+                backdropFilter: 'blur(20px)',
+                borderRadius: '24px',
+                padding: '24px 28px',
+                border: '1px solid rgba(255, 255, 255, 0.5)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.04)'
+            }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.5px', color: 'var(--text-primary)', marginBottom: 4 }}>
-                        Daftar Kelas
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
-                        {kelasList.length} rombel aktif pesantren
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                        <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-1px', color: 'var(--text-primary)' }}>
+                            Daftar Kelas
+                        </h1>
+                        <Sparkles size={24} style={{ color: '#667eea' }} />
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 15, fontWeight: 500 }}>
+                        Kelola <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{kelasList.length}</span> rombel aktif pesantren
                     </p>
                 </div>
                 {isAdmin && (
                     <button
                         className="btn btn-primary hide-mobile"
                         onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
-                        style={{ borderRadius: '14px', padding: '10px 20px', height: 'auto' }}
+                        style={{ 
+                            borderRadius: '16px', 
+                            padding: '12px 24px', 
+                            height: 'auto',
+                            background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+                            boxShadow: '0 8px 20px rgba(22, 163, 74, 0.3)',
+                            transition: 'all 0.3s ease',
+                            fontWeight: 600,
+                            letterSpacing: '0.3px'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.transform = 'translateY(-2px)';
+                            e.currentTarget.style.boxShadow = '0 12px 28px rgba(22, 163, 74, 0.4)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.transform = 'translateY(0)';
+                            e.currentTarget.style.boxShadow = '0 8px 20px rgba(22, 163, 74, 0.3)';
+                        }}
                     >
-                        <Plus size={20} /> Tambah Kelas
+                        <Plus size={22} style={{ marginRight: 8 }} /> Tambah Kelas
                     </button>
                 )}
             </div>
@@ -95,117 +145,402 @@ export function KelasListPage() {
             {/* Mobile FAB */}
             {isAdmin && (
                 <button
-                    className="fab show-on-mobile animate-fade-in"
+                    className="fab-mobile show-on-mobile animate-fade-in"
                     onClick={() => { setEditingKelas(null); setForm({ nama_kelas: '', gedung: '', keterangan: '' }); setIsModalOpen(true); }}
                     style={{
                         position: 'fixed', bottom: '90px', right: '20px',
-                        width: 60, height: 60, borderRadius: '20px',
-                        background: 'var(--primary)', color: 'white',
+                        width: 64, height: 64, borderRadius: '20px',
+                        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+                        color: 'white',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        boxShadow: '0 8px 25px rgba(22, 163, 74, 0.4)',
-                        zIndex: 100, border: 'none'
+                        boxShadow: '0 10px 30px rgba(22, 163, 74, 0.5), 0 0 0 4px rgba(22, 163, 74, 0.1)',
+                        zIndex: 100, border: 'none',
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
                     }}
                 >
                     <Plus size={32} />
                 </button>
             )}
 
-            <div style={{ position: 'relative', marginBottom: 28 }}>
-                <Search size={20} style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            {/* Premium Search Bar */}
+            <div style={{ 
+                position: 'relative', 
+                marginBottom: 32,
+                background: 'white',
+                borderRadius: '20px',
+                padding: '8px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.6)'
+            }}>
+                <Search size={22} style={{ 
+                    position: 'absolute', 
+                    left: 20, 
+                    top: '50%', 
+                    transform: 'translateY(-50%)', 
+                    color: '#94a3b8',
+                    zIndex: 10
+                }} />
                 <input
                     className="form-input"
                     placeholder="Cari kelas atau lokasi..."
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     style={{
-                        padding: '16px 16px 16px 48px',
-                        borderRadius: '18px',
-                        border: '1px solid var(--border-light)',
-                        background: 'white',
+                        padding: '18px 20px 18px 56px',
+                        borderRadius: '16px',
+                        border: 'none',
+                        background: 'transparent',
                         fontSize: '16px',
-                        boxShadow: '0 2px 10px rgba(0,0,0,0.02)'
+                        fontWeight: 500,
+                        width: '100%',
+                        outline: 'none'
                     }}
                 />
             </div>
 
-            <div className="auto-grid" style={{ gap: 16 }}>
+            {/* Premium Cards Grid */}
+            <div className="auto-grid" style={{ gap: 24 }}>
                 {loading ? (
-                    Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="card" style={{ height: 160, borderRadius: '24px', animation: 'pulse 1.5s infinite' }} />
+                    Array.from({ length: 6 }).map((_, i) => (
+                        <div 
+                            key={i} 
+                            className="card" 
+                            style={{ 
+                                height: 220, 
+                                borderRadius: '28px', 
+                                animation: 'pulse 1.5s infinite',
+                                background: 'white',
+                                boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
+                            }} 
+                        />
                     ))
                 ) : filteredKelas.length === 0 ? (
-                    <div className="card" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center', borderRadius: '24px' }}>
-                        <Users size={48} style={{ color: 'var(--text-muted)', marginBottom: 16, opacity: 0.3 }} />
-                        <p style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Tidak ada data kelas ditemukan.</p>
+                    <div className="card" style={{ 
+                        gridColumn: '1 / -1', 
+                        padding: '80px 20px', 
+                        textAlign: 'center', 
+                        borderRadius: '28px',
+                        background: 'white',
+                        boxShadow: '0 8px 30px rgba(0,0,0,0.05)'
+                    }}>
+                        <div style={{ 
+                            width: 80, height: 80, borderRadius: '24px', 
+                            background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            margin: '0 auto 20px'
+                        }}>
+                            <Users size={40} style={{ color: 'var(--text-muted)' }} />
+                        </div>
+                        <p style={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: 16 }}>Tidak ada data kelas ditemukan.</p>
                     </div>
                 ) : (
-                    filteredKelas.map((k) => (
+                    filteredKelas.map((k, index) => (
                         <div
                             key={k.id}
                             className="card premium-list-item"
                             style={{
-                                padding: 20,
-                                borderRadius: '24px',
+                                padding: 0,
+                                borderRadius: '28px',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                alignItems: 'stretch',
-                                gap: 16,
-                                border: '1px solid var(--border-light)',
-                                boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+                                gap: 0,
+                                border: '1px solid rgba(226, 232, 240, 0.6)',
+                                boxShadow: '0 8px 30px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.02)',
+                                background: 'white',
+                                overflow: 'hidden',
+                                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                                position: 'relative'
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-8px) scale(1.01)';
+                                e.currentTarget.style.boxShadow = '0 20px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.04)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                                e.currentTarget.style.boxShadow = '0 8px 30px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.02)';
                             }}
                             onClick={() => navigate(`/dashboard/kelas/${k.id}`)}
                         >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                                    <div style={{
-                                        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
-                                        width: 52, height: 52, borderRadius: '18px',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        color: 'white', fontWeight: 900, fontSize: 22,
-                                        boxShadow: '0 6px 15px rgba(22, 163, 74, 0.2)'
-                                    }}>
-                                        {k.nama_kelas[0]}
-                                    </div>
-                                    <div>
-                                        <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 4 }}>{k.nama_kelas}</h3>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontSize: 13 }}>
-                                            <MapPin size={14} style={{ color: 'var(--primary)' }} /> {k.gedung || 'Lokasi belum diatur'}
+                            {/* Gradient Header Section */}
+                            <div style={{
+                                background: getGradientForCard(index),
+                                padding: '24px 24px 20px',
+                                position: 'relative',
+                                overflow: 'hidden'
+                            }}>
+                                {/* Decorative Circles */}
+                                <div style={{
+                                    position: 'absolute',
+                                    top: -30,
+                                    right: -30,
+                                    width: 100,
+                                    height: 100,
+                                    borderRadius: '50%',
+                                    background: 'rgba(255,255,255,0.1)',
+                                    zIndex: 1
+                                }} />
+                                <div style={{
+                                    position: 'absolute',
+                                    bottom: -20,
+                                    left: -20,
+                                    width: 60,
+                                    height: 60,
+                                    borderRadius: '50%',
+                                    background: 'rgba(255,255,255,0.08)',
+                                    zIndex: 1
+                                }} />
+                                
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 2 }}>
+                                    <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+                                        <div style={{
+                                            width: 60, 
+                                            height: 60, 
+                                            borderRadius: '20px',
+                                            background: 'rgba(255, 255, 255, 0.25)',
+                                            backdropFilter: 'blur(10px)',
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            justifyContent: 'center',
+                                            color: 'white', 
+                                            fontWeight: 900, 
+                                            fontSize: 26,
+                                            boxShadow: '0 8px 20px rgba(0,0,0,0.1)',
+                                            border: '1px solid rgba(255,255,255,0.3)'
+                                        }}>
+                                            {k.nama_kelas[0]}
+                                        </div>
+                                        <div>
+                                            <h3 style={{ fontSize: 20, fontWeight: 800, color: 'white', marginBottom: 6, textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                                                {k.nama_kelas}
+                                            </h3>
+                                            <div style={{ 
+                                                display: 'flex', 
+                                                alignItems: 'center', 
+                                                gap: 8, 
+                                                color: 'rgba(255,255,255,0.9)', 
+                                                fontSize: 13,
+                                                fontWeight: 500
+                                            }}>
+                                                <MapPin size={14} style={{ color: 'white' }} /> 
+                                                {k.gedung || 'Lokasi belum diatur'}
+                                            </div>
                                         </div>
                                     </div>
+                                    {isAdmin && (
+                                        <button
+                                            className="btn btn-ghost"
+                                            style={{
+                                                width: 40, 
+                                                height: 40, 
+                                                padding: 0, 
+                                                borderRadius: '12px',
+                                                background: 'rgba(255, 255, 255, 0.2)',
+                                                backdropFilter: 'blur(10px)',
+                                                color: 'white',
+                                                border: '1px solid rgba(255,255,255,0.2)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}
+                                            onClick={e => { e.stopPropagation(); handleEdit(k); }}
+                                        >
+                                            <Edit size={18} />
+                                        </button>
+                                    )}
                                 </div>
-                                {isAdmin && (
-                                    <button
-                                        className="btn btn-ghost"
-                                        style={{
-                                            width: 36, height: 36, padding: 0, borderRadius: '10px',
-                                            background: 'var(--background)', color: 'var(--text-secondary)'
-                                        }}
-                                        onClick={e => { e.stopPropagation(); handleEdit(k); }}
-                                    >
-                                        <Edit size={16} />
-                                    </button>
-                                )}
                             </div>
 
+                            {/* Content Section */}
                             <div style={{
-                                background: 'var(--background)',
-                                borderRadius: '16px',
-                                padding: '12px 16px',
+                                padding: '20px 24px',
                                 display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center'
+                                flexDirection: 'column',
+                                gap: 16,
+                                flex: 1
                             }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                    <div style={{ width: 34, height: 34, borderRadius: '10px', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.05)' }}>
-                                        <Users size={18} style={{ color: 'var(--primary)' }} />
+                                {/* Stats Row */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
+                                }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                        <div style={{ 
+                                            width: 44, 
+                                            height: 44, 
+                                            borderRadius: '14px', 
+                                            background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            justifyContent: 'center', 
+                                            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                                            border: '1px solid rgba(226, 232, 240, 0.8)'
+                                        }}>
+                                            <Users size={20} style={{ color: 'var(--primary)' }} />
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                            <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>
+                                                {k.jumlah_santri || 0}
+                                            </span>
+                                            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                Santri Aktif
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                        <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>{k.jumlah_santri || 0}</span>
-                                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Santri</span>
+                                    
+                                    {/* Status Indicator */}
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        padding: '8px 14px',
+                                        borderRadius: '12px',
+                                        background: `${getStatusColor(k.jumlah_santri || 0)}20`,
+                                        border: `1px solid ${getStatusColor(k.jumlah_santri || 0)}40`
+                                    }}>
+                                        <div style={{
+                                            width: 8,
+                                            height: 8,
+                                            borderRadius: '50%',
+                                            background: getStatusColor(k.jumlah_santri || 0),
+                                            boxShadow: `0 0 12px ${getStatusColor(k.jumlah_santri || 0)}`
+                                        }} />
+                                        <span style={{ 
+                                            fontSize: 12, 
+                                            fontWeight: 700, 
+                                            color: getStatusColor(k.jumlah_santri || 0),
+                                            textTransform: 'uppercase'
+                                        }}>
+                                            {k.jumlah_santri >= 30 ? 'Penuh' : k.jumlah_santri >= 20 ? 'Cukup' : 'Tersedia'}
+                                        </span>
                                     </div>
                                 </div>
-                                <div style={{ color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 13 }}>
-                                    Lihat Detail <ChevronRight size={18} />
+
+                                {/* Mini Progress Bar */}
+                                <div style={{
+                                    background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+                                    borderRadius: '14px',
+                                    padding: '14px 16px',
+                                    border: '1px solid rgba(226, 232, 240, 0.6)'
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Kapasitas Terisi</span>
+                                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>
+                                            {Math.min(((k.jumlah_santri || 0) / 40) * 100, 100).toFixed(0)}%
+                                        </span>
+                                    </div>
+                                    <div style={{
+                                        height: 8,
+                                        borderRadius: 4,
+                                        background: 'linear-gradient(90deg, #e2e8f0 0%, #cbd5e1 100%)',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <div style={{
+                                            width: `${Math.min(((k.jumlah_santri || 0) / 40) * 100, 100)}%`,
+                                            height: '100%',
+                                            borderRadius: 4,
+                                            background: 'linear-gradient(90deg, var(--primary) 0%, #34d399 100%)',
+                                            transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                                            boxShadow: '0 0 10px rgba(22, 163, 74, 0.4)'
+                                        }} />
+                                    </div>
+                                </div>
+
+                                {/* Quick Actions - Glassmorphism */}
+                                <div style={{
+                                    display: 'flex',
+                                    gap: 12,
+                                    paddingTop: 8,
+                                    borderTop: '1px solid rgba(226, 232, 240, 0.4)'
+                                }}>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/dashboard/absensi?kelas_id=${k.id}`);
+                                        }}
+                                        style={{
+                                            flex: 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 10,
+                                            padding: '14px 16px',
+                                            borderRadius: '14px',
+                                            background: 'linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0.12) 100%)',
+                                            border: '1px solid rgba(22, 163, 74, 0.2)',
+                                            color: 'var(--primary)',
+                                            fontWeight: 700,
+                                            fontSize: 13,
+                                            cursor: 'pointer',
+                                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                            letterSpacing: '0.3px'
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(22, 163, 74, 0.15) 0%, rgba(22, 163, 74, 0.2) 100%)';
+                                            e.currentTarget.style.transform = 'translateY(-2px)';
+                                            e.currentTarget.style.boxShadow = '0 8px 20px rgba(22, 163, 74, 0.2)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0.12) 100%)';
+                                            e.currentTarget.style.transform = 'translateY(0)';
+                                            e.currentTarget.style.boxShadow = 'none';
+                                        }}
+                                    >
+                                        <ClipboardList size={18} strokeWidth={2.5} />
+                                        Absensi
+                                    </button>
+                                    
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/dashboard/jurnal?kelas_id=${k.id}`);
+                                        }}
+                                        style={{
+                                            flex: 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 10,
+                                            padding: '14px 16px',
+                                            borderRadius: '14px',
+                                            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(139, 92, 246, 0.12) 100%)',
+                                            border: '1px solid rgba(99, 102, 241, 0.2)',
+                                            color: '#6366f1',
+                                            fontWeight: 700,
+                                            fontSize: 13,
+                                            cursor: 'pointer',
+                                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                            letterSpacing: '0.3px'
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.2) 100%)';
+                                            e.currentTarget.style.transform = 'translateY(-2px)';
+                                            e.currentTarget.style.boxShadow = '0 8px 20px rgba(99, 102, 241, 0.2)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(139, 92, 246, 0.12) 100%)';
+                                            e.currentTarget.style.transform = 'translateY(0)';
+                                            e.currentTarget.style.boxShadow = 'none';
+                                        }}
+                                    >
+                                        <BookOpen size={18} strokeWidth={2.5} />
+                                        Jurnal
+                                    </button>
+                                </div>
+
+                                {/* Footer - View Detail */}
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 6,
+                                    color: 'var(--text-secondary)',
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    paddingTop: 4
+                                }}>
+                                    Lihat Detail Kelas
+                                    <ChevronRight size={16} style={{ transition: 'transform 0.3s ease' }} />
                                 </div>
                             </div>
                         </div>
