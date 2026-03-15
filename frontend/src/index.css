@@ -655,6 +655,15 @@ button {
     box-shadow: var(--shadow-soft);
   }
 
+  .data-table.mobile-cards tr.is-expanded {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
   .data-table.mobile-cards td,
   .modern-table.mobile-cards td {
     display: flex;
@@ -720,6 +729,9 @@ button {
     border-left: 1px solid var(--border) !important;
     border-right: 1px solid var(--border) !important;
     border-bottom: 1px solid var(--border) !important;
+    /* Ensure no gap when expanded */
+    position: relative;
+    z-index: 1;
   }
 
   .expanded-td {
