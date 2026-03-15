@@ -416,35 +416,7 @@ export function KelasListPage() {
                                     </div>
                                 </div>
 
-                                {/* Mini Progress Bar */}
-                                <div style={{
-                                    background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
-                                    borderRadius: '14px',
-                                    padding: '14px 16px',
-                                    border: '1px solid rgba(226, 232, 240, 0.6)'
-                                }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Kapasitas Terisi</span>
-                                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>
-                                            {Math.min(((k.jumlah_santri || 0) / 40) * 100, 100).toFixed(0)}%
-                                        </span>
-                                    </div>
-                                    <div style={{
-                                        height: 8,
-                                        borderRadius: 4,
-                                        background: 'linear-gradient(90deg, #e2e8f0 0%, #cbd5e1 100%)',
-                                        overflow: 'hidden'
-                                    }}>
-                                        <div style={{
-                                            width: `${Math.min(((k.jumlah_santri || 0) / 40) * 100, 100)}%`,
-                                            height: '100%',
-                                            borderRadius: 4,
-                                            background: 'linear-gradient(90deg, var(--primary) 0%, #34d399 100%)',
-                                            transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                                            boxShadow: '0 0 10px rgba(22, 163, 74, 0.4)'
-                                        }} />
-                                    </div>
-                                </div>
+
 
                                 {/* Quick Actions - Glassmorphism */}
                                 <div style={{

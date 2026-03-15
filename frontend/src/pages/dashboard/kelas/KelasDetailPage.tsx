@@ -324,10 +324,19 @@ export function KelasDetailPage() {
                         icon={<ClipboardList size={28} />}
                         glowColor="rgba(245, 158, 11, 0.4)"
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
-                        title="Absensi & Jurnal"
-                        subtitle="Rekapitulasi kehadiran dan catatan kegiatan harian di dalam kelas."
-                        footerText="Kelola Data"
+                        title="Absensi Santri"
+                        subtitle="Rekapitulasi kehadiran harian santri di dalam kelas."
+                        footerText="Kelola Absen"
                         onClick={() => setActiveTab('absensi')}
+                    />
+                    <HubCardPremium
+                        icon={<BookMarkedIcon size={28} />}
+                        glowColor="rgba(20, 184, 166, 0.4)"
+                        iconBg="linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)"
+                        title="Jurnal Pengajian"
+                        subtitle="Catatan progres pengajian kitab dan kegiatan harian kelas."
+                        footerText="Buka Jurnal"
+                        onClick={() => setActiveTab('jurnal')}
                     />
                     <HubCardPremium
                         icon={<TrendingUp size={28} />}
@@ -378,6 +387,7 @@ export function KelasDetailPage() {
                             {activeTab === 'santri' && <Users size={22} />}
                             {activeTab === 'progres_guru' && <BarChart3 size={22} />}
                             {activeTab === 'absensi' && <ClipboardList size={22} />}
+                            {activeTab === 'jurnal' && <BookMarkedIcon size={22} />}
                             {activeTab === 'guru' && <GraduationCap size={22} />}
                             {activeTab === 'kitab' && <BookOpen size={22} />}
                             {activeTab === 'sesi_kalender' && <Clock size={22} />}
