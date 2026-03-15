@@ -11,10 +11,10 @@ import { Badge } from '../../../components/ui/Badge';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
-    GraduationCap, BookOpen, ClipboardList, BookMarked,
+    GraduationCap, BookOpen, ClipboardList, BookMarked as BookMarkedIcon,
     Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
-    Sparkles, Zap, Award, Calendar, Target, BookMarked as BookMarkedIcon,
-    UsersRound, Activity, FileText, Settings, ChevronDown
+    Sparkles, Zap, Award, Calendar, Target,
+    FileText, Settings
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';

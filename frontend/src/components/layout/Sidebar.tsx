@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings,
     BookText, X, Landmark, History, FileText,
-    ClipboardList, BookCopy, ChevronDown, ChevronRight
+    ChevronDown, ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
