@@ -278,8 +278,8 @@ export function KitabPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                 {form.jilid.map((j, i) => (
                                     <div key={i} style={{ background: '#f1f5f9', borderRadius: 12, padding: 16, border: '1px solid #e2e8f0' }}>
-                                        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                                            <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                                            <div style={{ width: 22, height: 22, borderRadius: 6, background: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
                                                 {j.nomor_jilid}
                                             </div>
                                             Jilid {j.nomor_jilid}

@@ -1007,7 +1007,20 @@ export function KelasDetailPage() {
             )}
 
             {/* Modals (unchanged structure, just keeping functionality) */}
-            <Modal isOpen={isSantriModalOpen} onClose={() => setIsSantriModalOpen(false)} title="Tambah Santri ke Kelas" size="md">
+            <Modal
+                isOpen={isSantriModalOpen}
+                onClose={() => setIsSantriModalOpen(false)}
+                title="Tambah Santri ke Kelas"
+                size="md"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsSantriModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddSantri} disabled={submitting || !selectedSantri.length}>
+                            Tambah {selectedSantri.length} Santri
+                        </button>
+                    </>
+                }
+            >
                 <div style={{ marginBottom: 16 }}><input className="form-input" placeholder="Cari santri..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
                 <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {availableSantri.filter(s => s.nama.toLowerCase().includes(searchQuery.toLowerCase())).map(s => (
@@ -1018,14 +1031,23 @@ export function KelasDetailPage() {
                         </div>
                     ))}
                 </div>
-                <div style={{ marginTop: 20, display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-                    <button className="btn btn-ghost" onClick={() => setIsSantriModalOpen(false)}>Batal</button>
-                    <button className="btn btn-primary" onClick={handleAddSantri} disabled={submitting || !selectedSantri.length}>Tambah {selectedSantri.length} Santri</button>
-                </div>
             </Modal>
 
-            <Modal isOpen={isGuruModalOpen} onClose={() => setIsGuruModalOpen(false)} title="Atur Target Guru" size="sm">
-                <form onSubmit={handleAddGuru} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Modal
+                isOpen={isGuruModalOpen}
+                onClose={() => setIsGuruModalOpen(false)}
+                title="Atur Target Guru"
+                size="sm"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsGuruModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddGuru as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Konfigurasi
+                        </button>
+                    </>
+                }
+            >
+                <form id="guruForm" onSubmit={handleAddGuru} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
                         <label className="form-label">Pilih Guru</label>
                         <select className="form-input" value={guruForm.guru_id} onChange={e => setGuruForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
@@ -1077,12 +1099,24 @@ export function KelasDetailPage() {
                         <label className="form-label">Label Target (Opsional)</label>
                         <input className="form-input" placeholder="Contoh: Bab I - III" value={guruForm.target_label} onChange={e => setGuruForm(f => ({ ...f, target_label: e.target.value }))} />
                     </div>
-                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Konfigurasi</button>
                 </form>
             </Modal>
 
-            <Modal isOpen={isKitabModalOpen} onClose={() => setIsKitabModalOpen(false)} title="Tambah Materi Pelajaran" size="sm">
-                <form onSubmit={handleAddKitab} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Modal
+                isOpen={isKitabModalOpen}
+                onClose={() => setIsKitabModalOpen(false)}
+                title="Tambah Materi Pelajaran"
+                size="sm"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsKitabModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddKitab as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Materi
+                        </button>
+                    </>
+                }
+            >
+                <form id="kitabForm" onSubmit={handleAddKitab} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
                         <label className="form-label">Pilih Kitab</label>
                         <select className="form-input" value={kitabForm.kitab_id} onChange={e => setKitabForm(f => ({ ...f, kitab_id: parseInt(e.target.value) }))}>
@@ -1121,12 +1155,24 @@ export function KelasDetailPage() {
                         <label className="form-label">Keterangan</label>
                         <input className="form-input" placeholder="Target 1 semester" value={kitabForm.keterangan} onChange={e => setKitabForm(f => ({ ...f, keterangan: e.target.value }))} />
                     </div>
-                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Materi</button>
                 </form>
             </Modal>
 
-            <Modal isOpen={isAgendaModalOpen} onClose={() => setIsAgendaModalOpen(false)} title="Atur Agenda / Libur" size="sm">
-                <form onSubmit={handleAddAgenda} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Modal
+                isOpen={isAgendaModalOpen}
+                onClose={() => setIsAgendaModalOpen(false)}
+                title="Atur Agenda / Libur"
+                size="sm"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsAgendaModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddAgenda as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Agenda
+                        </button>
+                    </>
+                }
+            >
+                <form id="agendaForm" onSubmit={handleAddAgenda} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
                         <label className="form-label">Tanggal</label>
                         <input type="date" className="form-input" value={agendaForm.tanggal} onChange={e => setAgendaForm(f => ({ ...f, tanggal: e.target.value }))} required />
@@ -1149,12 +1195,24 @@ export function KelasDetailPage() {
                         <label className="form-label">Keterangan</label>
                         <input className="form-input" value={agendaForm.keterangan} onChange={e => setAgendaForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Alasan: Haul / Reuni / Libur Nasional" />
                     </div>
-                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Agenda</button>
                 </form>
             </Modal>
 
-            <Modal isOpen={isSesiEditModalOpen} onClose={() => setIsSesiEditModalOpen(false)} title={sesiForm.id ? "Edit Sesi" : "Tambah Sesi Baru"} size="sm">
-                <form onSubmit={handleUpdateSesi} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Modal
+                isOpen={isSesiEditModalOpen}
+                onClose={() => setIsSesiEditModalOpen(false)}
+                title={sesiForm.id ? "Edit Sesi" : "Tambah Sesi Baru"}
+                size="sm"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsSesiEditModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleUpdateSesi as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Sesi
+                        </button>
+                    </>
+                }
+            >
+                <form id="sesiForm" onSubmit={handleUpdateSesi} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
                         <label className="form-label">Nama Sesi</label>
                         <input className="form-input" value={sesiForm.nama_sesi} onChange={e => setSesiForm(f => ({ ...f, nama_sesi: e.target.value }))} required placeholder="Contoh: Pagi / Sore" />
@@ -1180,7 +1238,6 @@ export function KelasDetailPage() {
                             <option value={0}>Nonaktif</option>
                         </select>
                     </div>
-                    <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Sesi</button>
                 </form>
             </Modal>
         </div>
