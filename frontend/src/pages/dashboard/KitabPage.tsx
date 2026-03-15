@@ -5,7 +5,7 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Pagination } from '../../components/ui/Pagination';
-import { Plus, Edit, Trash2, BookOpen, ChevronDown, ChevronRight, Search, Layers, Network } from 'lucide-react';
+import { Plus, Edit, Trash2, BookOpen, ChevronDown, ChevronRight, Search, Layers } from 'lucide-react';
 import type { Kitab } from '../../types/models';
 
 const emptyForm = { nama_kitab: '', jumlah_jilid: 1, jilid: [] as { nomor_jilid: number; halaman_awal: number; halaman_akhir: number }[] };
@@ -215,48 +215,38 @@ export function KitabPage() {
                                     {expanded.includes(k.id) && k.jilid && k.jilid.length > 0 && (
                                         <tr className="expanded-row">
                                             <td colSpan={4} className="expanded-td full-width-td">
-                                                <div style={{ padding: '0 4px 16px 4px' }}>
-                                                    <div style={{ 
-                                                        display: 'flex', alignItems: 'center', gap: 10, 
-                                                        fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', 
-                                                        marginBottom: 16, textTransform: 'uppercase', letterSpacing: '1px',
-                                                        padding: '0 8px 8px 8px', borderBottom: '1px solid var(--border-light)'
-                                                    }}>
-                                                        <Network size={14} /> Struktur Halaman Kitab
-                                                    </div>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                                        {k.jilid.map(j => (
-                                                            <div key={j.id} className="card" style={{
-                                                                padding: '16px', background: 'white', borderRadius: 16,
-                                                                border: '1px solid var(--border)', fontSize: 13, boxShadow: 'var(--shadow-sm)',
-                                                                display: 'flex', alignItems: 'center', gap: 16, margin: 0
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
+                                                    {k.jilid.map(j => (
+                                                        <div key={j.id} className="card" style={{
+                                                            padding: '16px', background: 'white', borderRadius: 16,
+                                                            border: '1px solid var(--border)', fontSize: 13, boxShadow: 'var(--shadow-sm)',
+                                                            display: 'flex', alignItems: 'center', gap: 16, margin: 0, width: '100%'
+                                                        }}>
+                                                            <div style={{ 
+                                                                width: 40, height: 40, borderRadius: 12, 
+                                                                background: 'linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%)', 
+                                                                color: 'white',
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                fontSize: 14, fontWeight: 800, flexShrink: 0,
+                                                                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)'
                                                             }}>
-                                                                <div style={{ 
-                                                                    width: 40, height: 40, borderRadius: 12, 
-                                                                    background: 'linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%)', 
-                                                                    color: 'white',
-                                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                    fontSize: 14, fontWeight: 800, flexShrink: 0,
-                                                                    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)'
-                                                                }}>
-                                                                    {j.nomor_jilid}
-                                                                </div>
-                                                                <div style={{ flex: 1 }}>
-                                                                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: 15, marginBottom: 4 }}>Jilid Ke-{j.nomor_jilid}</div>
-                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                                                        <div style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '2px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
-                                                                            <BookOpen size={12} /> Halaman {j.halaman_awal} – {j.halaman_akhir}
-                                                                        </div>
-                                                                        <div style={{ 
-                                                                            color: 'var(--primary)', fontSize: 11, fontWeight: 800
-                                                                        }}>
-                                                                            {j.halaman_akhir - j.halaman_awal + 1} HLR
-                                                                        </div>
+                                                                {j.nomor_jilid}
+                                                            </div>
+                                                            <div style={{ flex: 1 }}>
+                                                                <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: 15, marginBottom: 4 }}>Jilid Ke-{j.nomor_jilid}</div>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                                                                    <div style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '2px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                                                                        <BookOpen size={12} /> Halaman {j.halaman_awal} – {j.halaman_akhir}
+                                                                    </div>
+                                                                    <div style={{ 
+                                                                        color: 'var(--primary)', fontSize: 11, fontWeight: 800
+                                                                    }}>
+                                                                        {j.halaman_akhir - j.halaman_awal + 1} HLM
                                                                     </div>
                                                                 </div>
                                                             </div>
-                                                        ))}
-                                                    </div>
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             </td>
                                         </tr>
