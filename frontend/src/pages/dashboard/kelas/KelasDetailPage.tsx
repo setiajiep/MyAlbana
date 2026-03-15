@@ -58,7 +58,7 @@ export function KelasDetailPage() {
     const [searchQuery, setSearchQuery] = useState('');
 
     const [guruForm, setGuruForm] = useState({
-        guru_id: 0, kitab_id: 0, start_page: '', end_page: '', target_label: '',
+        guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
         start_date: new Date().toISOString().split('T')[0], start_sesi_id: 0,
         target_date: '', target_sesi_id: 0
     });
@@ -146,6 +146,8 @@ export function KelasDetailPage() {
         try {
             await kelasService.addGuru(parseInt(id!), {
                 ...guruForm,
+                kitab_id: parseInt(guruForm.kitab_id as any) || 0,
+                jilid: parseInt(guruForm.jilid as any) || 0,
                 start_page: parseInt(guruForm.start_page) || 0,
                 end_page: parseInt(guruForm.end_page) || 0,
                 start_sesi_id: parseInt(guruForm.start_sesi_id as any) || 0,
@@ -237,14 +239,15 @@ export function KelasDetailPage() {
 
     const openGuruModal = async () => {
         setIsGuruModalOpen(true);
-        const [gRes, ktRes] = await Promise.all([
+        const [gRes, ktRes, libRes] = await Promise.all([
             guruService.getAll(),
-            kelasService.getKitab(parseInt(id!))
+            kelasService.getKitab(parseInt(id!)),
+            kitabService.getAll({ limit: 100 })
         ]);
 
         const gurus = gRes.data || [];
         const kitsInClass = ktRes.data || [];
-
+        setLibraryKitab(libRes.data || []);
         setAvailableGuru(gurus);
 
         // Reset and initialize form
@@ -254,12 +257,13 @@ export function KelasDetailPage() {
         setGuruForm({
             guru_id: initialGuruId,
             kitab_id: initialKitabId,
+            jilid: 1,
             start_page: '1',
-            end_page: '10',
+            end_page: '100',
             target_label: '',
             start_date: new Date().toISOString().split('T')[0],
             start_sesi_id: sesiList.length > 0 ? sesiList[0].id : 0,
-            target_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            target_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
             target_sesi_id: sesiList.length > 0 ? sesiList[sesiList.length - 1].id : 0
         });
     };
@@ -545,7 +549,7 @@ export function KelasDetailPage() {
                                                             </div>
                                                             <div>
                                                                 <div style={kelasDetailStyles.teacherName}>{g.nama_guru}</div>
-                                                                <div style={kelasDetailStyles.teacherKitab}>{g.nama_kitab || 'Materi'}</div>
+                                                                <div style={kelasDetailStyles.teacherKitab}>{g.nama_kitab || 'Materi'} {g.jilid ? `- Jilid ${g.jilid}` : ''}</div>
                                                             </div>
                                                         </div>
                                                         {isBehind && (
@@ -1110,9 +1114,38 @@ export function KelasDetailPage() {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Pilih Kitab</label>
-                        <select className="form-input" value={guruForm.kitab_id} onChange={e => setGuruForm(f => ({ ...f, kitab_id: parseInt(e.target.value) }))}>
+                        <select className="form-input" value={guruForm.kitab_id} onChange={e => {
+                            const kid = parseInt(e.target.value);
+                            const kDetail = libraryKitab.find(k => k.id === kid);
+                            const firstJilid = kDetail?.jilid?.[0];
+                            setGuruForm(f => ({ 
+                                ...f, 
+                                kitab_id: kid,
+                                jilid: firstJilid ? firstJilid.nomor_jilid : 1,
+                                start_page: firstJilid ? firstJilid.halaman_awal.toString() : '1',
+                                end_page: firstJilid ? firstJilid.halaman_akhir.toString() : '100'
+                            }));
+                        }}>
                             <option value="0">Pilih Kitab Terdaftar</option>
                             {kitabInKelas.map(kt => <option key={kt.kitab_id} value={kt.kitab_id}>{kt.nama_kitab}</option>)}
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Pilih Jilid</label>
+                        <select className="form-input" value={guruForm.jilid} onChange={e => {
+                            const selectedJilid = parseInt(e.target.value);
+                            const kitabData = libraryKitab.find(k => k.id === guruForm.kitab_id);
+                            const jilidDetail = kitabData?.jilid?.find((j: any) => j.nomor_jilid === selectedJilid);
+                            setGuruForm(f => ({ 
+                                ...f, 
+                                jilid: selectedJilid,
+                                start_page: jilidDetail ? jilidDetail.halaman_awal.toString() : '1',
+                                end_page: jilidDetail ? jilidDetail.halaman_akhir.toString() : '100'
+                            }));
+                        }}>
+                             {libraryKitab.find(k => k.id === guruForm.kitab_id)?.jilid?.map((j: any) => (
+                                 <option key={j.nomor_jilid} value={j.nomor_jilid}>Jilid {j.nomor_jilid}</option>
+                             )) || <option value="1">Jilid 1</option>}
                         </select>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

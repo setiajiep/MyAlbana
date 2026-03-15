@@ -140,17 +140,17 @@ kelas.get('/:id/guru', authMiddleware, requireRole('admin', 'guru'), async (c) =
 // POST /api/kelas/:id/guru - Admin only
 kelas.post('/:id/guru', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { guru_id, kitab_id, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
+    const { guru_id, kitab_id, jilid, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
 
     if (!guru_id) return errorResponse(c, 'Validation Error', 'Guru wajib dipilih', 422);
 
     await c.env.DB.prepare(
         `INSERT INTO kelas_guru (
-            kelas_id, guru_id, kitab_id, start_page, end_page, target_label, 
+            kelas_id, guru_id, kitab_id, jilid, start_page, end_page, target_label, 
             start_date, start_sesi_id, target_date, target_sesi_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
-        kelas_id, guru_id, kitab_id || null, start_page || null, end_page || null, target_label || null,
+        kelas_id, guru_id, kitab_id || null, jilid || null, start_page || null, end_page || null, target_label || null,
         start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null
     ).run();
 
@@ -262,25 +262,41 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
 
     // Find current session based on time
     const timeNow = now.toLocaleTimeString('en-GB', { hour12: false });
-    const currentSesi = await c.env.DB.prepare(
-        'SELECT * FROM sesi WHERE aktif = 1 AND ? BETWEEN jam_mulai AND jam_selesai LIMIT 1'
-    ).bind(timeNow).first();
-
-    // Fallback if between sessions: find the next one or last one
     const activeSessions = (await c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all()).results;
-    let effectiveNowSesi: any = currentSesi;
-    if (!effectiveNowSesi && activeSessions.length > 0) {
-        // Just pick the one that has urutan closest to current time logic or just latest finished
-        effectiveNowSesi = activeSessions.find((s: any) => s.jam_mulai > timeNow) || activeSessions[activeSessions.length - 1];
+    
+    let effectiveNowDate = todayStr;
+    let effectiveNowSesiId = 0;
+    let currentSesiData: any = null;
+
+    if (activeSessions.length > 0) {
+        // 1. Is there an active session right now?
+        currentSesiData = activeSessions.find((s: any) => timeNow >= s.jam_mulai && timeNow <= s.jam_selesai);
+        
+        if (currentSesiData) {
+            effectiveNowSesiId = currentSesiData.id;
+        } else {
+            // 2. Between sessions or outside session hours
+            const lastFinished = [...activeSessions].reverse().find((s: any) => s.jam_selesai < timeNow);
+            if (lastFinished) {
+                // After some session today
+                effectiveNowSesiId = lastFinished.id;
+            } else {
+                // Before any session today -> Use last session of yesterday
+                const yesterday = new Date(now);
+                yesterday.setDate(yesterday.getDate() - 1);
+                effectiveNowDate = yesterday.toISOString().split('T')[0];
+                effectiveNowSesiId = activeSessions[activeSessions.length - 1].id;
+            }
+        }
     }
-    const currentSesiId = effectiveNowSesi?.id || 0;
 
     // Guru Progress
     const guruRaw = await c.env.DB.prepare(`
         SELECT 
             kg.*, g.nama as nama_guru, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
-             WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id) as last_page
+             WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id
+             AND (kg.jilid IS NULL OR jilid = kg.jilid)) as last_page
         FROM kelas_guru kg
         JOIN guru g ON kg.guru_id = g.id
         LEFT JOIN kitab kt ON kg.kitab_id = kt.id
@@ -288,14 +304,14 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
     `).bind(id).all();
 
     const guruWithPacing = await Promise.all(guruRaw.results.map(async (kg: any) => {
-        if (!kg.start_date || !kg.target_date || !kg.start_page || !kg.end_page) return kg;
+        if (!kg.start_date || !kg.target_date || (!kg.start_page && kg.start_page !== 0) || !kg.end_page) return kg;
 
         const totalSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, kg.target_date, kg.target_sesi_id);
-        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, todayStr, currentSesiId);
+        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kg.start_date, kg.start_sesi_id, effectiveNowDate, effectiveNowSesiId);
 
-        const totalPages = kg.end_page - kg.start_page;
+        const totalPages = (kg.end_page - kg.start_page + 1);
         const targetPage = totalSessions > 0
-            ? Math.min(kg.end_page, kg.start_page + Math.round((totalPages * elapsedSessions) / totalSessions))
+            ? Math.min(kg.end_page, kg.start_page + Math.floor((totalPages * elapsedSessions) / totalSessions))
             : kg.start_page;
 
         return { ...kg, target_page_should: targetPage };
@@ -316,10 +332,10 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
         if (!kk.start_date || !kk.target_date || !kk.total_halaman) return kk;
 
         const totalSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, kk.target_date, kk.target_sesi_id);
-        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, todayStr, currentSesiId);
+        const elapsedSessions = await getEffectiveSessionsCount(c.env.DB, kk.start_date, kk.start_sesi_id, effectiveNowDate, effectiveNowSesiId);
 
         const targetPage = totalSessions > 0
-            ? Math.min(kk.total_halaman, Math.round((kk.total_halaman * elapsedSessions) / totalSessions))
+            ? Math.min(kk.total_halaman, Math.floor((kk.total_halaman * elapsedSessions) / totalSessions))
             : 0;
 
         return { ...kk, target_page_should: targetPage };
@@ -328,7 +344,7 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
     return successResponse(c, {
         guru: guruWithPacing,
         kitab: kitabWithPacing,
-        current_sesi: effectiveNowSesi
+        current_sesi: currentSesiData || (activeSessions.length > 0 ? activeSessions.find(s => s.id === effectiveNowSesiId) : null)
     });
 });
 

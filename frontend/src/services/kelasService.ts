@@ -34,7 +34,7 @@ export const kelasService = {
         return res.data;
     },
     async addGuru(id: number, data: {
-        guru_id: number; kitab_id?: number; start_page?: number; end_page?: number; target_label?: string;
+        guru_id: number; kitab_id?: number; jilid?: number; start_page?: number; end_page?: number; target_label?: string;
         start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number;
     }) {
         const res = await apiClient.post(`/api/kelas/${id}/guru`, data);
