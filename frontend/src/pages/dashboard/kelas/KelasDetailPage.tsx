@@ -52,7 +52,7 @@ export function KelasDetailPage() {
 
     const [availableSantri, setAvailableSantri] = useState<any[]>([]);
     const [availableGuru, setAvailableGuru] = useState<any[]>([]);
-    const [availableKitab, setAvailableKitab] = useState<any[]>([]);
+    const [libraryKitab, setLibraryKitab] = useState<any[]>([]);
 
     const [selectedSantri, setSelectedSantri] = useState<number[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -88,17 +88,17 @@ export function KelasDetailPage() {
                 kalenderService.getAll().catch(() => ({ data: [] }))
             ]);
 
-            setKelasData(kRes.data);
-            setSantriInKelas(skRes.data);
-            setGuruInKelas(gRes.data);
-            setKitabInKelas(ktRes.data);
-            setAbsensiHistory(abRes.data || []);
-            setJurnalHistory(jrRes.data || []);
-            setProgressData(pRes.data);
-            setSesiList(sRes.data);
-            setKalenderList(klRes.data);
+            setKelasData(kRes?.data || null);
+            setSantriInKelas(skRes?.data || []);
+            setGuruInKelas(gRes?.data || []);
+            setKitabInKelas(ktRes?.data || []);
+            setAbsensiHistory(abRes?.data || []);
+            setJurnalHistory(jrRes?.data || []);
+            setProgressData(pRes?.data || { guru: [], kitab: [] });
+            setSesiList(sRes?.data || []);
+            setKalenderList(klRes?.data || []);
 
-            if (sRes.data.length > 0) {
+            if (sRes?.data && sRes.data.length > 0) {
                 setGuruForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
                 setKitabForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
             }
@@ -135,7 +135,7 @@ export function KelasDetailPage() {
             await kelasService.addSantri(parseInt(id!), selectedSantri);
             addToast('success', 'Santri berhasil ditambahkan');
             setIsSantriModalOpen(false);
-            fetchData();
+            await fetchData();
         } catch { addToast('error', 'Gagal menambahkan santri'); }
         finally { setSubmitting(false); }
     };
@@ -146,14 +146,14 @@ export function KelasDetailPage() {
         try {
             await kelasService.addGuru(parseInt(id!), {
                 ...guruForm,
-                start_page: parseInt(guruForm.start_page),
-                end_page: parseInt(guruForm.end_page),
-                start_sesi_id: parseInt(guruForm.start_sesi_id as any),
-                target_sesi_id: parseInt(guruForm.target_sesi_id as any)
+                start_page: parseInt(guruForm.start_page) || 0,
+                end_page: parseInt(guruForm.end_page) || 0,
+                start_sesi_id: parseInt(guruForm.start_sesi_id as any) || 0,
+                target_sesi_id: parseInt(guruForm.target_sesi_id as any) || 0
             });
             addToast('success', 'Target guru berhasil dikonfigurasi');
             setIsGuruModalOpen(false);
-            fetchData();
+            await fetchData();
         } catch { addToast('error', 'Gagal mengkonfigurasi guru'); }
         finally { setSubmitting(false); }
     };
@@ -164,13 +164,14 @@ export function KelasDetailPage() {
         try {
             await kelasService.addKitab(parseInt(id!), {
                 ...kitabForm,
-                total_halaman: parseInt(kitabForm.total_halaman),
-                start_sesi_id: parseInt(kitabForm.start_sesi_id as any),
-                target_sesi_id: parseInt(kitabForm.target_sesi_id as any)
+                kitab_id: parseInt(kitabForm.kitab_id as any) || 0,
+                total_halaman: parseInt(kitabForm.total_halaman as any) || 0,
+                start_sesi_id: (parseInt(kitabForm.start_sesi_id as any) || undefined) as any,
+                target_sesi_id: (parseInt(kitabForm.target_sesi_id as any) || undefined) as any
             });
             addToast('success', 'Materi berhasil ditambahkan');
             setIsKitabModalOpen(false);
-            fetchData();
+            await fetchData();
         } catch { addToast('error', 'Gagal menambahkan materi'); }
         finally { setSubmitting(false); }
     };
@@ -185,7 +186,7 @@ export function KelasDetailPage() {
             } as any);
             addToast('success', 'Agenda berhasil disimpan');
             setIsAgendaModalOpen(false);
-            fetchData();
+            await fetchData();
         } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan agenda'); }
         finally { setSubmitting(false); }
     };
@@ -236,18 +237,71 @@ export function KelasDetailPage() {
 
     const openGuruModal = async () => {
         setIsGuruModalOpen(true);
-        const [gRes, ktRes] = await Promise.all([guruService.getAll(), kelasService.getKitab(parseInt(id!))]);
-        setAvailableGuru(gRes.data || []);
-        setAvailableKitab(ktRes.data || []);
-        if (gRes.data.length > 0) setGuruForm(f => ({ ...f, guru_id: gRes.data[0].id }));
-        if (ktRes.data.length > 0) setGuruForm(f => ({ ...f, kitab_id: ktRes.data[0].kitab_id }));
+        const [gRes, ktRes] = await Promise.all([
+            guruService.getAll(),
+            kelasService.getKitab(parseInt(id!))
+        ]);
+
+        const gurus = gRes.data || [];
+        const kitsInClass = ktRes.data || [];
+
+        setAvailableGuru(gurus);
+
+        // Reset and initialize form
+        const initialGuruId = gurus.length > 0 ? gurus[0].id : 0;
+        const initialKitabId = kitsInClass.length > 0 ? kitsInClass[0].kitab_id : 0;
+
+        setGuruForm({
+            guru_id: initialGuruId,
+            kitab_id: initialKitabId,
+            start_page: '1',
+            end_page: '10',
+            target_label: '',
+            start_date: new Date().toISOString().split('T')[0],
+            start_sesi_id: sesiList.length > 0 ? sesiList[0].id : 0,
+            target_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            target_sesi_id: sesiList.length > 0 ? sesiList[sesiList.length - 1].id : 0
+        });
+    };
+
+    const calculateKitabTotalPages = (kitabId: number, kits: any[]) => {
+        const kitab = kits.find(k => k.id === kitabId);
+        if (!kitab || !kitab.jilid || kitab.jilid.length === 0) return '100';
+        const total = kitab.jilid.reduce((acc: number, j: any) => {
+            const pages = j.jumlah_halaman || (j.halaman_akhir - j.halaman_awal + 1) || 0;
+            return acc + pages;
+        }, 0);
+        return total > 0 ? total.toString() : '100';
     };
 
     const openKitabModal = async () => {
         setIsKitabModalOpen(true);
+        
+        // Ensure sesiList is loaded for form initialization
+        let sessions = sesiList;
+        if (sessions.length === 0) {
+            const sRes = await sesiService.getAll();
+            sessions = sRes.data || [];
+            setSesiList(sessions);
+        }
+
         const res = await kitabService.getAll({ limit: 100 });
-        setAvailableKitab(res.data || []);
-        if (res.data.length > 0) setKitabForm(f => ({ ...f, kitab_id: res.data[0].id }));
+        const kits = res.data || [];
+        setLibraryKitab(kits);
+
+        const initialKitabId = kits.length > 0 ? kits[0].id : 0;
+        const initialPages = calculateKitabTotalPages(initialKitabId, kits);
+
+        // Reset and initialize form
+        setKitabForm({
+            kitab_id: initialKitabId,
+            total_halaman: initialPages,
+            keterangan: '',
+            start_date: new Date().toISOString().split('T')[0],
+            start_sesi_id: sessions.length > 0 ? sessions[0].id : 0,
+            target_date: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            target_sesi_id: sessions.length > 0 ? sessions[sessions.length - 1].id : 0
+        });
     };
 
     if (loading && !kelasData) return <div className="page-content"><LoadingSpinner fullPage /></div>;
@@ -1058,7 +1112,7 @@ export function KelasDetailPage() {
                         <label className="form-label">Pilih Kitab</label>
                         <select className="form-input" value={guruForm.kitab_id} onChange={e => setGuruForm(f => ({ ...f, kitab_id: parseInt(e.target.value) }))}>
                             <option value="0">Pilih Kitab Terdaftar</option>
-                            {availableKitab.map(kt => <option key={kt.kitab_id} value={kt.kitab_id}>{kt.nama_kitab}</option>)}
+                            {kitabInKelas.map(kt => <option key={kt.kitab_id} value={kt.kitab_id}>{kt.nama_kitab}</option>)}
                         </select>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -1119,8 +1173,16 @@ export function KelasDetailPage() {
                 <form id="kitabForm" onSubmit={handleAddKitab} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
                         <label className="form-label">Pilih Kitab</label>
-                        <select className="form-input" value={kitabForm.kitab_id} onChange={e => setKitabForm(f => ({ ...f, kitab_id: parseInt(e.target.value) }))}>
-                            {availableKitab.map(kt => <option key={kt.id} value={kt.id}>{kt.nama_kitab}</option>)}
+                        <select
+                            className="form-input"
+                            value={kitabForm.kitab_id}
+                            onChange={e => {
+                                const newId = parseInt(e.target.value);
+                                const newPages = calculateKitabTotalPages(newId, libraryKitab);
+                                setKitabForm(f => ({ ...f, kitab_id: newId, total_halaman: newPages }));
+                            }}
+                        >
+                            {libraryKitab.map(kt => <option key={kt.id} value={kt.id}>{kt.nama_kitab}</option>)}
                         </select>
                     </div>
                     <div className="form-group">

@@ -368,8 +368,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
         .sidebar.collapsed .logo-text {
           opacity: 0;
           visibility: hidden;
+          display: none;
           width: 0;
           transform: translateX(-10px);
+        }
+
+        .sidebar.collapsed .sidebar-logo {
+          gap: 0;
+          justify-content: center;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+          padding: 0 10px;
+          justify-content: center;
         }
 
         .btn-close {
@@ -391,7 +402,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
           transform: rotate(90deg);
         }
 
-        /* ===== MENU WRAPPER ===== */
         .sidebar-menu-wrapper {
           flex: 1;
           overflow-y: auto;
@@ -399,6 +409,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
           padding: 16px 12px;
           scrollbar-width: thin;
           scrollbar-color: rgba(226, 232, 240, 0.8) transparent;
+          transition: padding 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar.collapsed .sidebar-menu-wrapper {
+          padding: 16px 6px;
         }
 
         .sidebar-menu-wrapper::-webkit-scrollbar {
@@ -488,7 +503,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
 
         .sidebar.collapsed .sidebar-item {
           justify-content: center;
-          padding: 12px;
+          padding: 10px 4px;
+        }
+
+        .sidebar.collapsed .item-left {
+          gap: 0;
+          justify-content: center;
         }
 
         .item-left {
@@ -551,6 +571,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
         .sidebar.collapsed .item-label {
           opacity: 0;
           visibility: hidden;
+          display: none;
           width: 0;
           transform: translateX(-10px);
         }
@@ -580,6 +601,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
         .sidebar.collapsed .item-chevron {
           opacity: 0;
           visibility: hidden;
+          display: none;
           width: 0;
         }
 

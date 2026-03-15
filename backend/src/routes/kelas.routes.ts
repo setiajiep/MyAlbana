@@ -168,7 +168,7 @@ kelas.delete('/:id/guru/:mapping_id', authMiddleware, requireRole('admin'), asyn
 kelas.get('/:id/kitab', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const results = await c.env.DB.prepare(
-        `SELECT kk.*, kt.nama_kitab, kt.pengarang 
+        `SELECT kk.*, kt.nama_kitab
          FROM kelas_kitab kk
          JOIN kitab kt ON kk.kitab_id = kt.id
          WHERE kk.kelas_id = ? 
