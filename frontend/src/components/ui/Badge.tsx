@@ -4,12 +4,14 @@ interface BadgeProps {
     children: React.ReactNode;
     variant?: 'success' | 'warning' | 'error' | 'info' | 'neutral';
     className?: string;
+    style?: React.CSSProperties;
 }
 
 export const Badge: React.FC<BadgeProps> = ({
     children,
     variant = 'neutral',
-    className = ''
+    className = '',
+    style = {}
 }) => {
     const styles: Record<string, React.CSSProperties> = {
         success: { background: '#dcfce7', color: '#166534' },
@@ -28,7 +30,8 @@ export const Badge: React.FC<BadgeProps> = ({
                 borderRadius: '99px',
                 fontSize: '12px',
                 fontWeight: 600,
-                ...styles[variant]
+                ...styles[variant],
+                ...style
             }}
             className={className}
         >
