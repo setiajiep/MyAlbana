@@ -28,17 +28,7 @@ const navItems: NavItem[] = [
     { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'] },
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'] },
     { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'] },
-    {
-        to: '/dashboard/kelas',
-        icon: Landmark,
-        label: 'Kelas',
-        roles: ['admin', 'guru', 'santri'],
-        submenu: [
-            { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'] },
-            { to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi', roles: ['admin', 'guru'] },
-            { to: '/dashboard/jurnal', icon: BookCopy, label: 'Jurnal Pengajian', roles: ['admin', 'guru'] },
-        ]
-    },
+    { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'] },
     { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'] },
     { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'] },
     { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'] },

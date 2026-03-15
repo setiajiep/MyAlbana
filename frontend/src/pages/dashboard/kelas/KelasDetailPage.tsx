@@ -12,7 +12,9 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked,
-    Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight
+    Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
+    Sparkles, Zap, Award, Calendar, Target, BookMarked as BookMarkedIcon,
+    UsersRound, Activity, FileText, Settings, ChevronDown
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
@@ -114,11 +116,9 @@ export function KelasDetailPage() {
         if (activeTab === 'overview') return;
 
         const handlePopState = (_e: PopStateEvent) => {
-            // If the user presses hardware back button, just return to overview
             setActiveTab('overview');
         };
 
-        // Push a dummy state so the next back button press is captured by popstate
         window.history.pushState({ tab: activeTab }, '');
         window.addEventListener('popstate', handlePopState);
 
@@ -253,92 +253,86 @@ export function KelasDetailPage() {
     if (loading && !kelasData) return <div className="page-content"><LoadingSpinner fullPage /></div>;
 
     return (
-        <div className="page-content animate-fade-in" style={{ padding: '16px', maxWidth: '100%' }}>
+        <div className="page-content animate-fade-in" style={kelasDetailStyles.pageContent}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
+            {/* Premium Back Button with smooth animation */}
             {activeTab !== 'overview' && (
-                <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center' }}>
+                <div style={kelasDetailStyles.backButtonContainer}>
                     <button
                         className="btn btn-ghost"
                         onClick={() => window.history.back()}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 12,
-                            padding: '10px 16px',
-                            borderRadius: '12px',
-                            background: 'rgba(0,0,0,0.03)'
-                        }}
+                        style={kelasDetailStyles.backButton}
                     >
-                        <ArrowLeft size={20} /> <span style={{ fontWeight: 700, fontSize: 16 }}>Kembali</span>
+                        <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali</span>
                     </button>
                 </div>
             )}
 
-            <div className="card" style={{
-                padding: '32px 24px',
-                marginBottom: 24,
-                background: 'linear-gradient(145deg, var(--primary) 0%, #065f46 100%)',
-                color: 'white',
-                border: 'none',
-                position: 'relative',
-                overflow: 'hidden',
-                borderRadius: '24px',
-                boxShadow: '0 12px 30px rgba(5, 150, 105, 0.15)'
-            }}>
-                <div style={{ position: 'absolute', top: -40, right: -40, opacity: 0.1, transform: 'rotate(-10deg)' }}>
-                    <Landmark size={180} color="white" />
-                </div>
-                <div style={{ position: 'relative', zIndex: 1 }}>
-                    <div style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        background: 'rgba(255,255,255,0.2)',
-                        padding: '4px 12px',
-                        borderRadius: '100px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        marginBottom: 12,
-                        backdropFilter: 'blur(8px)'
-                    }}>
-                        <div style={{ width: 6, height: 6, background: '#4ade80', borderRadius: '50%' }}></div>
+            {/* Stunning Glassmorphism Header */}
+            <div style={kelasDetailStyles.headerCard}>
+                <div style={kelasDetailStyles.headerGlowEffect} />
+                <div style={kelasDetailStyles.headerFloatingShape} />
+                <div style={kelasDetailStyles.headerContent}>
+                    <div style={kelasDetailStyles.headerBadge}>
+                        <div style={kelasDetailStyles.badgeDot} />
+                        <Sparkles size={12} color="#4ade80" />
                         DETAIL KELAS
                     </div>
-                    <h1 style={{ fontSize: 32, fontWeight: 900, color: 'white', letterSpacing: '-0.5px', marginBottom: 8 }}>{kelasData?.nama_kelas}</h1>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, color: 'rgba(255,255,255,0.9)' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><MapPin size={16} /> {kelasData?.gedung || '-'}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><Users size={16} /> {santriInKelas.length} Santri</span>
+                    <h1 style={kelasDetailStyles.headerTitle}>{kelasData?.nama_kelas}</h1>
+                    <div style={kelasDetailStyles.headerStats}>
+                        <div style={kelasDetailStyles.headerStat}>
+                            <MapPin size={16} />
+                            <span>{kelasData?.gedung || '-'}</span>
+                        </div>
+                        <div style={kelasDetailStyles.headerStatDivider} />
+                        <div style={kelasDetailStyles.headerStat}>
+                            <Users size={16} />
+                            <span>{santriInKelas.length} Santri</span>
+                        </div>
+                        <div style={kelasDetailStyles.headerStatDivider} />
+                        <div style={kelasDetailStyles.headerStat}>
+                            <BookOpen size={16} />
+                            <span>{kitabInKelas.length} Kitab</span>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Overview Hub (Grid of Cards) */}
+            {/* Overview Hub (Grid of Cards with Glowing Icons) */}
             {activeTab === 'overview' ? (
-                <div className="hub-grid">
-                    <HubCard
-                        icon={<Users size={24} />}
+                <div className="hub-grid" style={kelasDetailStyles.hubGrid}>
+                    <HubCardPremium
+                        icon={<Users size={28} />}
+                        glowColor="rgba(59, 130, 246, 0.4)"
+                        iconBg="linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)"
                         title="Daftar Santri"
                         subtitle={`${santriInKelas.length} santri terdaftarkan. Kelola data dan status santri di kelas ini.`}
                         footerText="Buka Daftar"
                         onClick={() => setActiveTab('santri')}
                     />
-                    <HubCard
-                        icon={<BarChart3 size={24} />}
+                    <HubCardPremium
+                        icon={<BarChart3 size={28} />}
+                        glowColor="rgba(16, 185, 129, 0.4)"
+                        iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
                         title="Progres Capaian"
                         subtitle="Pantau capaian setoran hafalan atau pengajian setiap santri secara detail."
                         footerText="Lihat Progres"
                         onClick={() => setActiveTab('progres_guru')}
                     />
-                    <HubCard
-                        icon={<ClipboardList size={24} />}
+                    <HubCardPremium
+                        icon={<ClipboardList size={28} />}
+                        glowColor="rgba(245, 158, 11, 0.4)"
+                        iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi & Jurnal"
                         subtitle="Rekapitulasi kehadiran dan catatan kegiatan harian di dalam kelas."
                         footerText="Kelola Data"
                         onClick={() => setActiveTab('absensi')}
                     />
-                    <HubCard
-                        icon={<TrendingUp size={24} />}
+                    <HubCardPremium
+                        icon={<TrendingUp size={28} />}
+                        glowColor="rgba(139, 92, 246, 0.4)"
+                        iconBg="linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)"
                         title="Progres Materi"
                         subtitle="Analisis progres penyelesaian kitab dan materi yang dipelajari."
                         footerText="Detail Materi"
@@ -346,22 +340,28 @@ export function KelasDetailPage() {
                     />
                     {isAdmin && (
                         <>
-                            <HubCard
-                                icon={<GraduationCap size={24} />}
+                            <HubCardPremium
+                                icon={<GraduationCap size={28} />}
+                                glowColor="rgba(236, 72, 153, 0.4)"
+                                iconBg="linear-gradient(135deg, #ec4899 0%, #db2777 100%)"
                                 title="Pengaturan Guru"
                                 subtitle="Atur penugasan guru pengajar dan target materi untuk kelas ini."
                                 footerText="Konfigurasi"
                                 onClick={() => setActiveTab('guru')}
                             />
-                            <HubCard
-                                icon={<BookOpen size={24} />}
+                            <HubCardPremium
+                                icon={<BookOpen size={28} />}
+                                glowColor="rgba(251, 146, 60, 0.4)"
+                                iconBg="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)"
                                 title="Materi Pengajian"
                                 subtitle="Kelola kitab-kitab yang menjadi kurikulum utama di kelas ini."
                                 footerText="Atur Kitab"
                                 onClick={() => setActiveTab('kitab')}
                             />
-                            <HubCard
-                                icon={<Clock size={24} />}
+                            <HubCardPremium
+                                icon={<Clock size={28} />}
+                                glowColor="rgba(6, 182, 212, 0.4)"
+                                iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
                                 title="Sesi & Kalender"
                                 subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
                                 footerText="Buka Sesi"
@@ -371,85 +371,69 @@ export function KelasDetailPage() {
                     )}
                 </div>
             ) : (
-                /* Detail Section View */
-                <div className="animate-fade-in" style={{ paddingBottom: 40 }}>
-                    <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        marginBottom: 24,
-                        padding: '0 4px'
-                    }}>
-                        <div className="hub-card-icon" style={{ width: 40, height: 40 }}>
-                            {activeTab === 'santri' && <Users size={20} />}
-                            {activeTab === 'progres_guru' && <BarChart3 size={20} />}
-                            {activeTab === 'absensi' && <ClipboardList size={20} />}
-                            {activeTab === 'guru' && <GraduationCap size={20} />}
-                            {activeTab === 'kitab' && <BookOpen size={20} />}
-                            {activeTab === 'sesi_kalender' && <Clock size={20} />}
-                            {activeTab === 'progres_materi' && <TrendingUp size={20} />}
+                /* Detail Section View with Premium Animations */
+                <div className="animate-fade-in" style={kelasDetailStyles.detailSection}>
+                    <div style={kelasDetailStyles.sectionHeader}>
+                        <div style={kelasDetailStyles.sectionIconWrapper}>
+                            {activeTab === 'santri' && <Users size={22} />}
+                            {activeTab === 'progres_guru' && <BarChart3 size={22} />}
+                            {activeTab === 'absensi' && <ClipboardList size={22} />}
+                            {activeTab === 'guru' && <GraduationCap size={22} />}
+                            {activeTab === 'kitab' && <BookOpen size={22} />}
+                            {activeTab === 'sesi_kalender' && <Clock size={22} />}
+                            {activeTab === 'progres_materi' && <TrendingUp size={22} />}
                         </div>
-                        <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
-                            {activeTab.replace('_', ' ')}
+                        <h2 style={kelasDetailStyles.sectionTitle}>
+                            {activeTab === 'progres_guru' ? 'Progres Capaian Guru' :
+                             activeTab === 'progres_materi' ? 'Progres Materi Kitab' :
+                             activeTab === 'sesi_kalender' ? 'Sesi & Kalender Akademik' :
+                             activeTab.replace('_', ' ')}
                         </h2>
                     </div>
+
+                    {/* SANTRI SECTION */}
                     {activeTab === 'santri' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div style={kelasDetailStyles.sectionActionBar}>
                                 <div>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Daftar Santri</h3>
-                                    <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{santriInKelas.length} santri aktif</p>
+                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Daftar Santri</h3>
+                                    <p style={kelasDetailStyles.sectionDescription}>{santriInKelas.length} santri aktif</p>
                                 </div>
                                 {isAdmin && (
                                     <button
-                                        className="btn btn-primary btn-sm"
+                                        className="btn btn-primary"
                                         onClick={openSantriModal}
-                                        style={{ borderRadius: '12px', padding: '8px 16px', height: 'auto' }}
+                                        style={kelasDetailStyles.addButton}
                                     >
-                                        <Plus size={16} /> Tambah
+                                        <Plus size={18} /> Tambah Santri
                                     </button>
                                 )}
                             </div>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+                            <div style={kelasDetailStyles.santriGrid}>
                                 {santriInKelas.length === 0 ? (
-                                    <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
-                                        Belum ada santri di kelas ini.
+                                    <div className="card" style={kelasDetailStyles.emptyState}>
+                                        <Users size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada santri di kelas ini.</p>
                                     </div>
                                 ) : (
-                                    santriInKelas.map((s: any) => (
+                                    santriInKelas.map((s: any, idx: number) => (
                                         <div key={s.id} className="card" style={{
-                                            padding: '16px 20px',
-                                            borderRadius: '20px',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
-                                            border: '1px solid var(--border-light)'
+                                            ...kelasDetailStyles.santriCard,
+                                            animationDelay: `${idx * 0.05}s`
                                         }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                                                <div style={{
-                                                    width: 48,
-                                                    height: 48,
-                                                    background: 'var(--primary-glow)',
-                                                    color: 'var(--primary)',
-                                                    borderRadius: '16px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    fontWeight: 800,
-                                                    fontSize: 18
-                                                }}>
-                                                    {s.nama.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>{s.nama}</div>
-                                                    <div style={{ fontSize: 13, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                                                        <MapPin size={12} /> {s.daerah}
-                                                    </div>
+                                            <div style={kelasDetailStyles.santriAvatar}>
+                                                {s.nama.charAt(0)}
+                                            </div>
+                                            <div style={kelasDetailStyles.santriInfo}>
+                                                <div style={kelasDetailStyles.santriName}>{s.nama}</div>
+                                                <div style={kelasDetailStyles.santriRegion}>
+                                                    <MapPin size={12} /> {s.daerah}
                                                 </div>
                                             </div>
-                                            <Badge variant={s.status === 'aktif' ? 'success' : 'error'}>{s.status.toUpperCase()}</Badge>
+                                            <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
+                                                {s.status.toUpperCase()}
+                                            </Badge>
                                         </div>
                                     ))
                                 )}
@@ -457,18 +441,27 @@ export function KelasDetailPage() {
                         </div>
                     )}
 
+                    {/* PROGRES GURU SECTION */}
                     {activeTab === 'progres_guru' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                            <div className="card" style={{ padding: 20, borderRadius: '20px' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                    <h3 style={{ fontSize: 18, fontWeight: 700 }}>Capaian Pengajaran</h3>
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div className="card" style={kelasDetailStyles.progresCard}>
+                                <div style={kelasDetailStyles.progresHeader}>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.progresTitle}>Capaian Pengajaran</h3>
+                                        <p style={kelasDetailStyles.progresDescription}>Monitor real-time progress pengajaran guru</p>
+                                    </div>
                                     {progressData.current_sesi && (
-                                        <Badge variant="info">Sesi: {progressData.current_sesi.nama_sesi}</Badge>
+                                        <div style={kelasDetailStyles.sesiBadge}>
+                                            <Clock size={14} />
+                                            <span>Sesi: {progressData.current_sesi.nama_sesi}</span>
+                                        </div>
                                     )}
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
-                                    {progressData.guru.length === 0 ? <p style={{ color: 'var(--text-muted)', padding: 20 }}>Belum ada data progres guru.</p> :
-                                        progressData.guru.map((g: any) => {
+                                <div style={kelasDetailStyles.progresGrid}>
+                                    {progressData.guru.length === 0 ? (
+                                        <p style={kelasDetailStyles.emptyText}>Belum ada data progres guru.</p>
+                                    ) : (
+                                        progressData.guru.map((g: any, idx: number) => {
                                             const totalRange = (g.end_page || 0) - (g.start_page || 0);
                                             const rawPercent = totalRange > 0 ? ((g.last_page || g.start_page) - g.start_page) / totalRange * 100 : 0;
                                             const targetPercent = totalRange > 0 ? ((g.target_page_should || g.start_page) - g.start_page) / totalRange * 100 : 0;
@@ -477,207 +470,401 @@ export function KelasDetailPage() {
                                             const isBehind = percent < tPercent - 2;
 
                                             return (
-                                                <div key={g.id} className="card" style={{ padding: 16, background: '#f8fafc', border: `1px solid ${isBehind ? '#fee2e2' : 'transparent'}`, borderRadius: '16px' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                        <div style={{ fontWeight: 700, fontSize: 15 }}>{g.nama_guru}</div>
-                                                        {isBehind && <Badge variant="error" className="animate-pulse">Slow</Badge>}
+                                                <div key={g.id} className="card" style={{
+                                                    ...kelasDetailStyles.progresItemCard,
+                                                    animationDelay: `${idx * 0.1}s`
+                                                }}>
+                                                    <div style={kelasDetailStyles.progresItemHeader}>
+                                                        <div style={kelasDetailStyles.progresTeacherInfo}>
+                                                            <div style={kelasDetailStyles.teacherAvatar}>
+                                                                <GraduationCap size={20} />
+                                                            </div>
+                                                            <div>
+                                                                <div style={kelasDetailStyles.teacherName}>{g.nama_guru}</div>
+                                                                <div style={kelasDetailStyles.teacherKitab}>{g.nama_kitab || 'Materi'}</div>
+                                                            </div>
+                                                        </div>
+                                                        {isBehind && (
+                                                            <Badge variant="error" style={kelasDetailStyles.behindBadge}>
+                                                                <Zap size={12} /> Slow
+                                                            </Badge>
+                                                        )}
                                                     </div>
-                                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>{g.nama_kitab || 'Materi'} | Hal {g.start_page}-{g.end_page}</div>
 
-                                                    <div style={{ height: 8, background: '#e2e8f0', borderRadius: 10, position: 'relative', marginBottom: 12 }}>
-                                                        <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? '#ef4444' : 'var(--primary)', borderRadius: 10, transition: 'width 0.8s ease' }} />
-                                                        <div style={{ position: 'absolute', top: -4, left: `${tPercent}%`, height: 16, width: 2, background: 'rgba(0,0,0,0.3)', zIndex: 2 }}></div>
+                                                    <div style={kelasDetailStyles.pageRange}>
+                                                        Hal {g.start_page} - {g.end_page}
                                                     </div>
 
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', opacity: 0.7 }}>
-                                                        <span style={{ color: isBehind ? '#ef4444' : 'var(--text-primary)' }}>RIIL: HAL {g.last_page || g.start_page}</span>
-                                                        <span style={{ color: 'var(--primary)' }}>TARGET: HAL {g.target_page_should || g.start_page}</span>
+                                                    <div style={kelasDetailStyles.progressTrackContainer}>
+                                                        <div style={kelasDetailStyles.progressTrack}>
+                                                            <div style={{
+                                                                ...kelasDetailStyles.progressFill,
+                                                                width: `${percent}%`,
+                                                                background: isBehind
+                                                                    ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)'
+                                                                    : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)',
+                                                                boxShadow: isBehind
+                                                                    ? '0 0 20px rgba(239, 68, 68, 0.4)'
+                                                                    : '0 0 20px rgba(22, 163, 74, 0.4)'
+                                                            }} />
+                                                            <div style={{
+                                                                ...kelasDetailStyles.targetMarker,
+                                                                left: `${tPercent}%`
+                                                            }}>
+                                                                <Target size={14} />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div style={kelasDetailStyles.progressStats}>
+                                                        <div style={kelasDetailStyles.statReal}>
+                                                            <span style={kelasDetailStyles.statLabel}>RIIL</span>
+                                                            <span style={{
+                                                                ...kelasDetailStyles.statValue,
+                                                                color: isBehind ? '#ef4444' : 'var(--text-primary)'
+                                                            }}>
+                                                                Hal {g.last_page || g.start_page}
+                                                            </span>
+                                                        </div>
+                                                        <div style={kelasDetailStyles.statTarget}>
+                                                            <span style={kelasDetailStyles.statLabel}>TARGET</span>
+                                                            <span style={kelasDetailStyles.statValueTarget}>
+                                                                Hal {g.target_page_should || g.start_page}
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             );
                                         })
-                                    }
+                                    )}
                                 </div>
                             </div>
                         </div>
                     )}
 
+                    {/* PROGRES MATERI SECTION */}
                     {activeTab === 'progres_materi' && (
-                        <div style={{ padding: 24 }}>
-                            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 30 }}>Progres Kitab Keseluruhan</h3>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-                                {progressData.kitab.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Belum ada materi pelajaran yang dipantau.</p> :
-                                    progressData.kitab.map((k: any) => {
-                                        const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
-                                        const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
-                                        const isBehind = percent < targetPercent - 1;
-
-                                        return (
-                                            <div key={k.id}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, alignItems: 'flex-end' }}>
-                                                    <div>
-                                                        <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary)' }}>{k.nama_kitab}</div>
-                                                        <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'flex', gap: 12 }}>
-                                                            <span>Target: {k.total_halaman} Hal</span>
-                                                            <span>•</span>
-                                                            <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Sasaran Sesi Ini: Hal {k.target_page_should || 0}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div style={{ textAlign: 'right' }}>
-                                                        <div style={{ fontWeight: 800, color: isBehind ? '#ef4444' : 'var(--primary)', fontSize: 24 }}>{percent.toFixed(1)}%</div>
-                                                        {isBehind && <div style={{ fontSize: 11, color: '#ef4444', fontWeight: 700 }}>⚠️ BEHIND SCHEDULE</div>}
-                                                    </div>
-                                                </div>
-                                                <div style={{ height: 16, background: '#f1f5f9', borderRadius: 20, position: 'relative', overflow: 'visible' }}>
-                                                    {/* Actual Progress Bar */}
-                                                    <div style={{ height: '100%', width: `${percent}%`, background: isBehind ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)' : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', borderRadius: 20, transition: 'width 0.5s ease', boxShadow: '0 0 10px rgba(79, 70, 229, 0.2)' }} />
-
-                                                    {/* Target Marker */}
-                                                    <div style={{
-                                                        position: 'absolute', top: -5, left: `${targetPercent}%`, height: 26, width: 3,
-                                                        background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)',
-                                                        zIndex: 10
-                                                    }}>
-                                                        <div style={{ position: 'absolute', top: -16, left: -25, width: 50, textAlign: 'center', fontSize: 10, fontWeight: 800, color: 'var(--primary)' }}>TARGET</div>
-                                                    </div>
-                                                </div>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-                                                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai: {k.start_date || '-'}</span>
-                                                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Saat ini: Halaman {k.current_page || 0}</span>
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                }
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'guru' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Penugasan Guru</h3>
-                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openGuruModal} style={{ borderRadius: '12px' }}><Plus size={16} /> Atur Target</button>}
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
-                                {guruInKelas.length === 0 ? (
-                                    <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada pembagian tugas guru.</div>
-                                ) : (
-                                    guruInKelas.map((g: any) => (
-                                        <div key={g.id} className="card" style={{ padding: 20, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                                    <div style={{ width: 40, height: 40, borderRadius: '12px', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                        <GraduationCap size={20} />
-                                                    </div>
-                                                    <div>
-                                                        <div style={{ fontWeight: 800, fontSize: 16 }}>{g.nama}</div>
-                                                        <div style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>Kitab: {g.nama_kitab || '-'}</div>
-                                                    </div>
-                                                </div>
-                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteGuru(g.id)}><Trash2 size={16} /></button>}
-                                            </div>
-                                            <div style={{ background: '#f8fafc', padding: 12, borderRadius: '12px', marginBottom: 12 }}>
-                                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>TARGET MATERI</div>
-                                                <div style={{ fontWeight: 700 }}>Halaman {g.start_page} - {g.end_page}</div>
-                                                <div style={{ marginTop: 4 }}><Badge variant="info">{g.target_label || 'Pelajaran Umum'}</Badge></div>
-                                            </div>
-                                            <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                                                <span>Mulai: {g.start_date}</span>
-                                                <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Selesai: {g.target_date}</span>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'kitab' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Kurikulum Kelas</h3>
-                                {isAdmin && <button className="btn btn-primary btn-sm" onClick={openKitabModal} style={{ borderRadius: '12px' }}><Plus size={16} /> Tambah Kitab</button>}
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
-                                {kitabInKelas.length === 0 ? (
-                                    <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada materi pelajaran.</div>
-                                ) : (
-                                    kitabInKelas.map((k: any) => (
-                                        <div key={k.id} className="card" style={{ padding: 20, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                                    <div style={{ width: 40, height: 40, borderRadius: '12px', background: '#f59e0b', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                        <BookOpen size={20} />
-                                                    </div>
-                                                    <div style={{ fontWeight: 800, fontSize: 16 }}>{k.nama_kitab}</div>
-                                                </div>
-                                                {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={() => handleDeleteKitab(k.id)}><Trash2 size={16} /></button>}
-                                            </div>
-                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-                                                <div style={{ background: '#f8fafc', padding: 12, borderRadius: '12px' }}>
-                                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>VOLUME</div>
-                                                    <div style={{ fontWeight: 700 }}>{k.total_halaman} Halaman</div>
-                                                </div>
-                                                <div style={{ background: '#fffbeb', padding: 12, borderRadius: '12px' }}>
-                                                    <div style={{ fontSize: 11, color: '#b45309' }}>TARGET KHATAM</div>
-                                                    <div style={{ fontWeight: 700, color: '#b45309' }}>{k.target_date}</div>
-                                                </div>
-                                            </div>
-                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mulai diajarkan sejak: {k.start_date}</div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'sesi_kalender' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                            {/* Management Sesi Cards */}
-                            <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, padding: '0 4px' }}>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Jadwal Sesi</h3>
-                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => { setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 }); setIsSesiEditModalOpen(true); }} style={{ borderRadius: '12px' }}><Plus size={16} /> Tambah Sesi</button>}
+                        <div style={kelasDetailStyles.materiContent}>
+                            {progressData.kitab.length === 0 ? (
+                                <div className="card" style={kelasDetailStyles.emptyState}>
+                                    <BookOpen size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                    <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada materi pelajaran yang dipantau.</p>
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
-                                    {sesiList.map((s: any) => (
-                                        <div key={s.id} onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }}
-                                            style={{ padding: 16, borderRadius: '20px', background: s.aktif ? 'white' : '#f1f5f9', border: '1px solid var(--border-light)', cursor: 'pointer', position: 'relative' }}>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
-                                                <span>SESI {s.urutan}</span>
+                            ) : (
+                                progressData.kitab.map((k: any, idx: number) => {
+                                    const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
+                                    const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
+                                    const isBehind = percent < targetPercent - 1;
+
+                                    return (
+                                        <div key={k.id} className="card" style={{
+                                            ...kelasDetailStyles.materiCard,
+                                            animationDelay: `${idx * 0.1}s`
+                                        }}>
+                                            <div style={kelasDetailStyles.materiHeader}>
+                                                <div style={kelasDetailStyles.materiIconWrapper}>
+                                                    <BookOpen size={24} />
+                                                </div>
+                                                <div style={kelasDetailStyles.materiInfo}>
+                                                    <h3 style={kelasDetailStyles.materiTitle}>{k.nama_kitab}</h3>
+                                                    <div style={kelasDetailStyles.materiMeta}>
+                                                        <span>Target: {k.total_halaman} Hal</span>
+                                                        <span style={kelasDetailStyles.metaDot}>•</span>
+                                                        <span style={kelasDetailStyles.materiTarget}>Sesi Ini: Hal {k.target_page_should || 0}</span>
+                                                    </div>
+                                                </div>
+                                                <div style={kelasDetailStyles.materiPercent}>
+                                                    <span style={{
+                                                        ...kelasDetailStyles.percentValue,
+                                                        color: isBehind ? '#ef4444' : 'var(--primary)'
+                                                    }}>
+                                                        {percent.toFixed(1)}%
+                                                    </span>
+                                                    {isBehind && (
+                                                        <div style={kelasDetailStyles.behindWarning}>
+                                                            <Zap size={10} /> BEHIND
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div style={kelasDetailStyles.materiProgressContainer}>
+                                                <div style={kelasDetailStyles.materiProgressTrack}>
+                                                    <div style={{
+                                                        ...kelasDetailStyles.materiProgressFill,
+                                                        width: `${percent}%`,
+                                                        background: isBehind
+                                                            ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)'
+                                                            : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)'
+                                                    }} />
+                                                    <div style={{
+                                                        ...kelasDetailStyles.materiTargetMarker,
+                                                        left: `${targetPercent}%`
+                                                    }}>
+                                                        <div style={kelasDetailStyles.targetLabel}>TARGET</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div style={kelasDetailStyles.materiFooter}>
+                                                <div style={kelasDetailStyles.materiDate}>
+                                                    <Calendar size={12} />
+                                                    <span>Mulai: {k.start_date || '-'}</span>
+                                                </div>
+                                                <div style={kelasDetailStyles.materiCurrent}>
+                                                    <Award size={14} />
+                                                    <span>Saat ini: Halaman {k.current_page || 0}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    )}
+
+                    {/* GURU SECTION */}
+                    {activeTab === 'guru' && (
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div style={kelasDetailStyles.sectionActionBar}>
+                                <h3 style={kelasDetailStyles.sectionSubtitle}>Penugasan Guru</h3>
+                                {isAdmin && (
+                                    <button className="btn btn-primary" onClick={openGuruModal} style={kelasDetailStyles.addButton}>
+                                        <Plus size={18} /> Atur Target
+                                    </button>
+                                )}
+                            </div>
+                            <div style={kelasDetailStyles.guruGrid}>
+                                {guruInKelas.length === 0 ? (
+                                    <div className="card" style={kelasDetailStyles.emptyState}>
+                                        <GraduationCap size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru.</p>
+                                    </div>
+                                ) : (
+                                    guruInKelas.map((g: any, idx: number) => (
+                                        <div key={g.id} className="card" style={{
+                                            ...kelasDetailStyles.guruCard,
+                                            animationDelay: `${idx * 0.05}s`
+                                        }}>
+                                            <div style={kelasDetailStyles.guruHeader}>
+                                                <div style={kelasDetailStyles.guruAvatar}>
+                                                    <GraduationCap size={22} />
+                                                </div>
+                                                <div style={kelasDetailStyles.guruInfo}>
+                                                    <div style={kelasDetailStyles.guruName}>{g.nama}</div>
+                                                    <div style={kelasDetailStyles.guruKitab}>
+                                                        <BookOpen size={12} /> {g.nama_kitab || '-'}
+                                                    </div>
+                                                </div>
+                                                {isAdmin && (
+                                                    <button
+                                                        className="btn btn-ghost"
+                                                        onClick={() => handleDeleteGuru(g.id)}
+                                                        style={kelasDetailStyles.deleteButton}
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div style={kelasDetailStyles.guruTargetBox}>
+                                                <div style={kelasDetailStyles.targetLabelSmall}>TARGET MATERI</div>
+                                                <div style={kelasDetailStyles.targetPages}>Halaman {g.start_page} - {g.end_page}</div>
+                                                <div style={{ marginTop: 8 }}>
+                                                    <Badge variant="info">{g.target_label || 'Pelajaran Umum'}</Badge>
+                                                </div>
+                                            </div>
+
+                                            <div style={kelasDetailStyles.guruDates}>
+                                                <div style={kelasDetailStyles.dateItem}>
+                                                    <span style={kelasDetailStyles.dateLabel}>Mulai</span>
+                                                    <span style={kelasDetailStyles.dateValue}>{g.start_date}</span>
+                                                </div>
+                                                <div style={kelasDetailStyles.dateItemTarget}>
+                                                    <span style={kelasDetailStyles.dateLabel}>Selesai</span>
+                                                    <span style={kelasDetailStyles.dateValueTarget}>{g.target_date}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* KITAB SECTION */}
+                    {activeTab === 'kitab' && (
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div style={kelasDetailStyles.sectionActionBar}>
+                                <h3 style={kelasDetailStyles.sectionSubtitle}>Kurikulum Kelas</h3>
+                                {isAdmin && (
+                                    <button className="btn btn-primary" onClick={openKitabModal} style={kelasDetailStyles.addButton}>
+                                        <Plus size={18} /> Tambah Kitab
+                                    </button>
+                                )}
+                            </div>
+                            <div style={kelasDetailStyles.kitabGrid}>
+                                {kitabInKelas.length === 0 ? (
+                                    <div className="card" style={kelasDetailStyles.emptyState}>
+                                        <BookOpen size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada materi pelajaran.</p>
+                                    </div>
+                                ) : (
+                                    kitabInKelas.map((k: any, idx: number) => (
+                                        <div key={k.id} className="card" style={{
+                                            ...kelasDetailStyles.kitabCard,
+                                            animationDelay: `${idx * 0.05}s`
+                                        }}>
+                                            <div style={kelasDetailStyles.kitabHeader}>
+                                                <div style={kelasDetailStyles.kitabIconWrapper}>
+                                                    <BookOpen size={22} />
+                                                </div>
+                                                <div style={kelasDetailStyles.kitabInfo}>
+                                                    <div style={kelasDetailStyles.kitabName}>{k.nama_kitab}</div>
+                                                </div>
+                                                {isAdmin && (
+                                                    <button
+                                                        className="btn btn-ghost"
+                                                        onClick={() => handleDeleteKitab(k.id)}
+                                                        style={kelasDetailStyles.deleteButton}
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div style={kelasDetailStyles.kitabStats}>
+                                                <div style={kelasDetailStyles.kitabStatBox}>
+                                                    <div style={kelasDetailStyles.kitabStatLabel}>VOLUME</div>
+                                                    <div style={kelasDetailStyles.kitabStatValue}>{k.total_halaman} Halaman</div>
+                                                </div>
+                                                <div style={kelasDetailStyles.kitabStatBoxTarget}>
+                                                    <div style={kelasDetailStyles.kitabStatLabelTarget}>TARGET KHATAM</div>
+                                                    <div style={kelasDetailStyles.kitabStatValueTarget}>{k.target_date}</div>
+                                                </div>
+                                            </div>
+
+                                            <div style={kelasDetailStyles.kitabFooter}>
+                                                <Calendar size={12} />
+                                                <span>Mulai diajarkan: {k.start_date}</span>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* SESI & KALENDER SECTION */}
+                    {activeTab === 'sesi_kalender' && (
+                        <div style={kelasDetailStyles.sectionContent}>
+                            {/* Sesi Management */}
+                            <div style={kelasDetailStyles.sesiSection}>
+                                <div style={kelasDetailStyles.sectionActionBar}>
+                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Jadwal Sesi Pengajaran</h3>
+                                    {isAdmin && (
+                                        <button
+                                            className="btn btn-primary"
+                                            onClick={() => {
+                                                setSesiForm({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: sesiList.length + 1, aktif: 1 });
+                                                setIsSesiEditModalOpen(true);
+                                            }}
+                                            style={kelasDetailStyles.addButton}
+                                        >
+                                            <Plus size={18} /> Tambah Sesi
+                                        </button>
+                                    )}
+                                </div>
+                                <div style={kelasDetailStyles.sesiGrid}>
+                                    {sesiList.map((s: any, idx: number) => (
+                                        <div
+                                            key={s.id}
+                                            onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }}
+                                            style={{
+                                                ...kelasDetailStyles.sesiCard,
+                                                background: s.aktif ? 'white' : '#f1f5f9',
+                                                animationDelay: `${idx * 0.05}s`
+                                            }}
+                                        >
+                                            <div style={kelasDetailStyles.sesiHeader}>
+                                                <div style={kelasDetailStyles.sesiBadgeSmall}>
+                                                    <span>SESI {s.urutan}</span>
+                                                </div>
                                                 {!s.aktif && <Badge variant="neutral">OFF</Badge>}
                                             </div>
-                                            <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 4 }}>{s.nama_sesi}</div>
-                                            <div style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>{s.jam_mulai} - {s.jam_selesai}</div>
+                                            <div style={kelasDetailStyles.sesiName}>{s.nama_sesi}</div>
+                                            <div style={kelasDetailStyles.sesiTime}>
+                                                <Clock size={14} />
+                                                <span>{s.jam_mulai} - {s.jam_selesai}</span>
+                                            </div>
+                                            {isAdmin && (
+                                                <div style={kelasDetailStyles.sesiEditHint}>
+                                                    <Settings size={12} /> Klik untuk edit
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
-                            {/* Kalender Agenda Cards */}
-                            <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, padding: '0 4px' }}>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800 }}>Agenda & Libur</h3>
-                                    {isAdmin && <button className="btn btn-primary btn-sm" onClick={() => setIsAgendaModalOpen(true)} style={{ borderRadius: '12px' }}><Plus size={16} /> Atur Libur</button>}
+                            {/* Kalender Agenda */}
+                            <div style={kelasDetailStyles.kalenderSection}>
+                                <div style={kelasDetailStyles.sectionActionBar}>
+                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Agenda & Libur Akademik</h3>
+                                    {isAdmin && (
+                                        <button className="btn btn-primary" onClick={() => setIsAgendaModalOpen(true)} style={kelasDetailStyles.addButton}>
+                                            <Plus size={18} /> Atur Libur
+                                        </button>
+                                    )}
                                 </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={kelasDetailStyles.kalenderList}>
                                     {kalenderList.length === 0 ? (
-                                        <div className="card" style={{ padding: 30, textAlign: 'center' }}>Tidak ada agenda khusus.</div>
+                                        <div className="card" style={kelasDetailStyles.emptyState}>
+                                            <Calendar size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                            <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Tidak ada agenda khusus.</p>
+                                        </div>
                                     ) : (
-                                        kalenderList.map((kl: any) => (
-                                            <div key={kl.id} className="card" style={{ padding: 16, borderRadius: '16px', borderLeft: kl.status === 'libur' ? '4px solid #ef4444' : '4px solid #10b981' }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                    <div>
-                                                        <div style={{ fontWeight: 800, fontSize: 15 }}>{new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}</div>
-                                                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{kl.nama_sesi || 'Sepanjang Hari'}</div>
-                                                        <div style={{ marginTop: 6, fontSize: 14 }}>
-                                                            <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>{kl.status.toUpperCase()}</Badge>
-                                                            <span style={{ marginLeft: 8, fontWeight: 500 }}>{kl.keterangan}</span>
+                                        kalenderList.map((kl: any, idx: number) => (
+                                            <div key={kl.id} className="card" style={{
+                                                ...kelasDetailStyles.kalenderCard,
+                                                ...kelasDetailStyles.kalenderCardStatus(kl.status === 'libur' ? '#ef4444' : '#10b981'),
+                                                animationDelay: `${idx * 0.05}s`
+                                            }}>
+                                                <div style={kelasDetailStyles.kalenderContent}>
+                                                    <div style={kelasDetailStyles.kalenderDate}>
+                                                        <div style={kelasDetailStyles.kalenderDayIcon}>
+                                                            <Calendar size={18} />
+                                                        </div>
+                                                        <div>
+                                                            <div style={kelasDetailStyles.kalenderDateText}>
+                                                                {new Date(kl.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}
+                                                            </div>
+                                                            <div style={kelasDetailStyles.kalenderSesi}>
+                                                                {kl.nama_sesi || 'Sepanjang Hari'}
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    {isAdmin && <button className="btn btn-ghost btn-sm text-error" onClick={async () => { if (confirm('Hapus agenda ini?')) { await kalenderService.delete(kl.id); fetchData(); } }}><Trash2 size={16} /></button>}
+                                                    <div style={kelasDetailStyles.kalenderMeta}>
+                                                        <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>
+                                                            {kl.status.toUpperCase()}
+                                                        </Badge>
+                                                        <span style={kelasDetailStyles.kalenderKeterangan}>{kl.keterangan}</span>
+                                                    </div>
                                                 </div>
+                                                {isAdmin && (
+                                                    <button
+                                                        className="btn btn-ghost"
+                                                        onClick={async () => {
+                                                            if (confirm('Hapus agenda ini?')) {
+                                                                await kalenderService.delete(kl.id);
+                                                                fetchData();
+                                                            }
+                                                        }}
+                                                        style={kelasDetailStyles.kalenderDelete}
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                )}
                                             </div>
                                         ))
                                     )}
@@ -686,79 +873,130 @@ export function KelasDetailPage() {
                         </div>
                     )}
 
+                    {/* ABSENSI SECTION */}
                     {activeTab === 'absensi' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Riwayat Kehadiran</h3>
-                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)} style={{ borderRadius: '12px' }}><ClipboardList size={16} /> Catat Absen</button>
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div style={kelasDetailStyles.sectionActionBar}>
+                                <h3 style={kelasDetailStyles.sectionSubtitle}>Riwayat Kehadiran</h3>
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)}
+                                    style={kelasDetailStyles.addButton}
+                                >
+                                    <ClipboardList size={18} /> Catat Absen
+                                </button>
                             </div>
                             {absensiHistory.length === 0 ? (
-                                <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada catatan absensi.</div>
+                                <div className="card" style={kelasDetailStyles.emptyState}>
+                                    <ClipboardList size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                    <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada catatan absensi.</p>
+                                </div>
                             ) : (
-                                Object.entries(
-                                    absensiHistory.reduce((acc: any, curr: any) => {
-                                        const dateKey = new Date(curr.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                                        const key = `${dateKey} | ${curr.nama_sesi}`;
-                                        if (!acc[key]) acc[key] = [];
-                                        acc[key].push(curr);
-                                        return acc;
-                                    }, {})
-                                ).map(([sessionKey, students]: [string, any]) => (
-                                    <div key={sessionKey} className="card" style={{ padding: 16, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
-                                        <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--primary)', marginBottom: 12, borderBottom: '1px solid var(--border-light)', paddingBottom: 8 }}>
-                                            {sessionKey}
-                                        </div>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                            {students.map((a: any) => (
-                                                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <span style={{ fontWeight: 600, fontSize: 14 }}>{a.nama_santri}</span>
-                                                    <Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>{a.status.toUpperCase()}</Badge>
+                                <div style={kelasDetailStyles.absensiList}>
+                                    {Object.entries(
+                                        absensiHistory.reduce((acc: any, curr: any) => {
+                                            const dateKey = new Date(curr.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                                            const key = `${dateKey} | ${curr.nama_sesi}`;
+                                            if (!acc[key]) acc[key] = [];
+                                            acc[key].push(curr);
+                                            return acc;
+                                        }, {})
+                                    ).map(([sessionKey, students]: [string, any], idx: number) => (
+                                        <div key={sessionKey} className="card" style={{
+                                            ...kelasDetailStyles.absensiSessionCard,
+                                            animationDelay: `${idx * 0.05}s`
+                                        }}>
+                                            <div style={kelasDetailStyles.absensiSessionHeader}>
+                                                <div style={kelasDetailStyles.absensiSessionTitle}>
+                                                    <Calendar size={16} />
+                                                    <span>{sessionKey}</span>
                                                 </div>
-                                            ))}
+                                                <Badge variant="info">{students.length} Santri</Badge>
+                                            </div>
+                                            <div style={kelasDetailStyles.absensiStudents}>
+                                                {students.map((a: any, sIdx: number) => (
+                                                    <div key={a.id} style={{
+                                                        ...kelasDetailStyles.absensiStudentItem,
+                                                        animationDelay: `${sIdx * 0.03}s`
+                                                    }}>
+                                                        <div style={kelasDetailStyles.absensiStudentName}>{a.nama_santri}</div>
+                                                        <Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>
+                                                            {a.status.toUpperCase()}
+                                                        </Badge>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))
+                                    ))}
+                                </div>
                             )}
                         </div>
                     )}
 
+                    {/* JURNAL SECTION */}
                     {activeTab === 'jurnal' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-                                <h3 style={{ fontSize: 18, fontWeight: 800 }}>Jurnal Pengajian</h3>
-                                <button className="btn btn-primary btn-sm" onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)} style={{ borderRadius: '12px' }}><BookMarked size={16} /> Buat Jurnal</button>
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div style={kelasDetailStyles.sectionActionBar}>
+                                <h3 style={kelasDetailStyles.sectionSubtitle}>Jurnal Pengajian</h3>
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)}
+                                    style={kelasDetailStyles.addButton}
+                                >
+                                    <BookMarkedIcon size={18} /> Buat Jurnal
+                                </button>
                             </div>
                             {jurnalHistory.length === 0 ? (
-                                <div className="card" style={{ padding: 40, textAlign: 'center' }}>Belum ada catatan jurnal.</div>
+                                <div className="card" style={kelasDetailStyles.emptyState}>
+                                    <FileText size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                    <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada catatan jurnal.</p>
+                                </div>
                             ) : (
-                                jurnalHistory.map((j: any) => (
-                                    <div key={j.id} className="card" style={{ padding: 16, borderRadius: '20px', border: '1px solid var(--border-light)' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                                            <div>
-                                                <div style={{ fontWeight: 800, fontSize: 15 }}>{new Date(j.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-                                                <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700 }}>Sesi: {j.nama_sesi}</div>
+                                <div style={kelasDetailStyles.jurnalList}>
+                                    {jurnalHistory.map((j: any, idx: number) => (
+                                        <div key={j.id} className="card" style={{
+                                            ...kelasDetailStyles.jurnalCard,
+                                            animationDelay: `${idx * 0.05}s`
+                                        }}>
+                                            <div style={kelasDetailStyles.jurnalHeader}>
+                                                <div style={kelasDetailStyles.jurnalDateSection}>
+                                                    <div style={kelasDetailStyles.jurnalDateIcon}>
+                                                        <Calendar size={18} />
+                                                    </div>
+                                                    <div>
+                                                        <div style={kelasDetailStyles.jurnalDateText}>
+                                                            {new Date(j.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                        </div>
+                                                        <div style={kelasDetailStyles.jurnalSesi}>
+                                                            <Clock size={12} /> Sesi: {j.nama_sesi}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div style={kelasDetailStyles.jurnalHalaman}>
+                                                    <BookOpen size={14} />
+                                                    <span>Hal. {j.halaman}</span>
+                                                </div>
                                             </div>
-                                            <Badge variant="success">Hal. {j.halaman}</Badge>
+                                            <div style={kelasDetailStyles.jurnalGrid}>
+                                                <div style={kelasDetailStyles.jurnalInfo}>
+                                                    <div style={kelasDetailStyles.jurnalLabel}>GURU</div>
+                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_guru}</div>
+                                                </div>
+                                                <div style={kelasDetailStyles.jurnalInfo}>
+                                                    <div style={kelasDetailStyles.jurnalLabel}>KITAB</div>
+                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_kitab}</div>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, borderTop: '1px solid var(--border-light)', paddingTop: 10 }}>
-                                            <div>
-                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>GURU</div>
-                                                <div style={{ fontWeight: 600, fontSize: 13 }}>{j.nama_guru}</div>
-                                            </div>
-                                            <div>
-                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>KITAB</div>
-                                                <div style={{ fontWeight: 600, fontSize: 13 }}>{j.nama_kitab}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))
+                                    ))}
+                                </div>
                             )}
                         </div>
                     )}
                 </div>
             )}
 
-            {/* Modals */}
+            {/* Modals (unchanged structure, just keeping functionality) */}
             <Modal isOpen={isSantriModalOpen} onClose={() => setIsSantriModalOpen(false)} title="Tambah Santri ke Kelas" size="md">
                 <div style={{ marginBottom: 16 }}><input className="form-input" placeholder="Cari santri..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
                 <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -935,26 +1173,28 @@ export function KelasDetailPage() {
                     <button className="btn btn-primary" disabled={submitting}><Save size={16} /> Simpan Sesi</button>
                 </form>
             </Modal>
-        </div >
+        </div>
     );
 }
 
-function HubCard({ icon, title, subtitle, footerText, onClick, badge }: any) {
+// Premium Hub Card with Glowing Effects
+function HubCardPremium({ icon, glowColor, iconBg, title, subtitle, footerText, onClick, badge }: any) {
     return (
-        <div className="hub-card" onClick={onClick}>
+        <div className="hub-card" onClick={onClick} style={hubCardStyles.card}>
+            <div style={{ ...hubCardStyles.glowEffect, background: glowColor }} />
             {badge && (
-                <div style={{ position: 'absolute', top: 12, right: 12 }}>
+                <div style={hubCardStyles.badge}>
                     <Badge variant="info">{badge}</Badge>
                 </div>
             )}
-            <div className="hub-card-icon">
-                {icon}
+            <div style={{ ...hubCardStyles.iconWrapper, background: iconBg }}>
+                <div style={hubCardStyles.iconGlow}>{icon}</div>
             </div>
-            <div style={{ flex: 1 }}>
-                <h3 className="hub-card-title">{title}</h3>
-                <p className="hub-card-subtitle">{subtitle}</p>
+            <div style={hubCardStyles.content}>
+                <h3 style={hubCardStyles.title}>{title}</h3>
+                <p style={hubCardStyles.subtitle}>{subtitle}</p>
             </div>
-            <div className="hub-card-footer">
+            <div style={hubCardStyles.footer}>
                 <span>{footerText}</span>
                 <ChevronRight size={18} />
             </div>
@@ -962,26 +1202,1132 @@ function HubCard({ icon, title, subtitle, footerText, onClick, badge }: any) {
     );
 }
 
-const Landmark = ({ size, color, style }: any) => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={style}
-    >
-        <line x1="3" y1="22" x2="21" y2="22"></line>
-        <line x1="6" y1="18" x2="6" y2="11"></line>
-        <line x1="10" y1="18" x2="10" y2="11"></line>
-        <line x1="14" y1="18" x2="14" y2="11"></line>
-        <line x1="18" y1="18" x2="18" y2="11"></line>
-        <polygon points="12 2 20 7 4 7 12 2"></polygon>
-    </svg>
-);
+// Inline Styles for Premium Glassmorphism Design
+const kelasDetailStyles: any = {
+    pageContent: {
+        padding: '20px',
+        maxWidth: '1200px',
+        margin: '0 auto'
+    },
+    backButtonContainer: {
+        marginBottom: '20px',
+        display: 'flex',
+        alignItems: 'center'
+    },
+    backButton: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        padding: '12px 18px',
+        borderRadius: '14px',
+        background: 'rgba(255,255,255,0.8)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(226, 232, 240, 0.8)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        fontWeight: 600 as const,
+        fontSize: '14px',
+        color: 'var(--text-secondary)'
+    },
+    backButtonText: {
+        fontWeight: 600,
+        fontSize: '14px'
+    },
+    headerCard: {
+        padding: '40px 32px',
+        marginBottom: '28px',
+        background: 'linear-gradient(135deg, rgba(22, 163, 74, 0.95) 0%, rgba(6, 95, 70, 0.95) 100%)',
+        borderRadius: '28px',
+        position: 'relative',
+        overflow: 'hidden',
+        boxShadow: '0 20px 60px rgba(5, 150, 105, 0.25), 0 0 40px rgba(22, 163, 74, 0.15)',
+        border: '1px solid rgba(255, 255, 255, 0.2)'
+    },
+    headerGlowEffect: {
+        position: 'absolute' as const,
+        top: '-50%',
+        right: '-20%',
+        width: '300px',
+        height: '300px',
+        background: 'radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%)',
+        borderRadius: '50%',
+        pointerEvents: 'none' as const
+    },
+    headerFloatingShape: {
+        position: 'absolute' as const,
+        bottom: '-30px',
+        left: '-30px',
+        width: '120px',
+        height: '120px',
+        background: 'radial-gradient(circle, rgba(74, 222, 128, 0.2) 0%, transparent 70%)',
+        borderRadius: '50%',
+        animation: 'float 6s ease-in-out infinite',
+        pointerEvents: 'none' as const
+    },
+    headerContent: {
+        position: 'relative' as const,
+        zIndex: 1
+    },
+    headerBadge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '8px',
+        background: 'rgba(255,255,255,0.2)',
+        padding: '6px 14px',
+        borderRadius: '100px',
+        fontSize: '11px',
+        fontWeight: 800,
+        marginBottom: '16px',
+        backdropFilter: 'blur(12px)',
+        color: 'white',
+        letterSpacing: '0.5px'
+    },
+    badgeDot: {
+        width: '8px',
+        height: '8px',
+        background: '#4ade80',
+        borderRadius: '50%',
+        animation: 'pulse 2s ease-in-out infinite'
+    },
+    headerTitle: {
+        fontSize: '34px',
+        fontWeight: 900,
+        color: 'white',
+        letterSpacing: '-0.5px',
+        marginBottom: '16px',
+        lineHeight: 1.2
+    },
+    headerStats: {
+        display: 'flex',
+        flexWrap: 'wrap' as const,
+        gap: '16px',
+        color: 'rgba(255,255,255,0.9)',
+        alignItems: 'center'
+    },
+    headerStat: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        fontSize: '14px',
+        fontWeight: 600
+    },
+    headerStatDivider: {
+        width: '1px',
+        height: '16px',
+        background: 'rgba(255,255,255,0.3)'
+    },
+    hubGrid: {
+        padding: '8px'
+    },
+    detailSection: {
+        paddingBottom: '40px'
+    },
+    sectionHeader: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '14px',
+        marginBottom: '24px',
+        padding: '0 4px'
+    },
+    sectionIconWrapper: {
+        width: '44px',
+        height: '44px',
+        borderRadius: '14px',
+        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: '0 8px 20px rgba(22, 163, 74, 0.3)'
+    },
+    sectionTitle: {
+        fontSize: '22px',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        textTransform: 'capitalize' as const,
+        letterSpacing: '-0.3px'
+    },
+    sectionContent: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '20px'
+    },
+    sectionActionBar: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '0 4px',
+        flexWrap: 'wrap' as const,
+        gap: '12px'
+    },
+    sectionSubtitle: {
+        fontSize: '18px',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        marginBottom: '4px'
+    },
+    sectionDescription: {
+        fontSize: '13px',
+        color: 'var(--text-muted)',
+        fontWeight: 500
+    },
+    addButton: {
+        borderRadius: '12px',
+        padding: '10px 18px',
+        height: 'auto',
+        fontWeight: 600,
+        fontSize: '14px',
+        boxShadow: '0 4px 14px rgba(22, 163, 74, 0.25)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+    },
+    santriGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr',
+        gap: '12px'
+    },
+    santriCard: {
+        padding: '18px 22px',
+        borderRadius: '20px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '16px',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        border: '1px solid var(--border-light)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    santriAvatar: {
+        width: '52px',
+        height: '52px',
+        background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%)',
+        color: 'white',
+        borderRadius: '16px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontWeight: 800,
+        fontSize: '20px',
+        boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+    },
+    santriInfo: {
+        flex: 1
+    },
+    santriName: {
+        fontWeight: 800,
+        fontSize: '16px',
+        color: 'var(--text-primary)',
+        marginBottom: '4px'
+    },
+    santriRegion: {
+        fontSize: '13px',
+        color: 'var(--text-muted)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontWeight: 500
+    },
+    statusBadge: {
+        fontWeight: 700,
+        fontSize: '11px',
+        padding: '4px 10px',
+        borderRadius: '8px'
+    },
+    emptyState: {
+        padding: '60px 40px',
+        textAlign: 'center' as const,
+        color: 'var(--text-muted)',
+        display: 'flex',
+        flexDirection: 'column' as const,
+        alignItems: 'center',
+        borderRadius: '24px',
+        background: 'linear-gradient(135deg, rgba(249,250,251,0.8) 0%, rgba(241,245,249,0.8) 100%)'
+    },
+    emptyText: {
+        color: 'var(--text-muted)',
+        padding: '20px',
+        textAlign: 'center' as const
+    },
+    // Progres Guru Styles
+    progresCard: {
+        padding: '28px',
+        borderRadius: '24px',
+        background: 'white',
+        boxShadow: '0 8px 30px rgba(0,0,0,0.06)'
+    },
+    progresHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: '24px',
+        flexWrap: 'wrap' as const,
+        gap: '16px'
+    },
+    progresTitle: {
+        fontSize: '20px',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        marginBottom: '6px'
+    },
+    progresDescription: {
+        fontSize: '13px',
+        color: 'var(--text-muted)',
+        fontWeight: 500
+    },
+    sesiBadge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        background: 'var(--primary-glow)',
+        padding: '6px 12px',
+        borderRadius: '100px',
+        fontSize: '12px',
+        fontWeight: 700,
+        color: 'var(--primary)'
+    },
+    progresGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+        gap: '16px'
+    },
+    progresItemCard: {
+        padding: '22px',
+        borderRadius: '20px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.5s ease forwards',
+        opacity: 0
+    },
+    progresItemHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '14px'
+    },
+    progresTeacherInfo: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px'
+    },
+    teacherAvatar: {
+        width: '42px',
+        height: '42px',
+        borderRadius: '12px',
+        background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%)',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+    },
+    teacherName: {
+        fontWeight: 800,
+        fontSize: '15px',
+        color: 'var(--text-primary)',
+        marginBottom: '2px'
+    },
+    teacherKitab: {
+        fontSize: '12px',
+        color: 'var(--text-secondary)',
+        fontWeight: 500
+    },
+    behindBadge: {
+        fontSize: '11px',
+        padding: '4px 10px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontWeight: 700
+    },
+    pageRange: {
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        marginBottom: '12px',
+        fontWeight: 500
+    },
+    progressTrackContainer: {
+        marginBottom: '14px'
+    },
+    progressTrack: {
+        height: '10px',
+        background: '#e2e8f0',
+        borderRadius: '10px',
+        position: 'relative' as const
+    },
+    progressFill: {
+        height: '100%',
+        borderRadius: '10px',
+        transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+        position: 'absolute' as const,
+        left: 0,
+        top: 0
+    },
+    targetMarker: {
+        position: 'absolute' as const,
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 2,
+        color: 'var(--primary)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+    },
+    progressStats: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    statReal: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '2px'
+    },
+    statTarget: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '2px'
+    },
+    statLabel: {
+        fontSize: '9px',
+        fontWeight: 800,
+        color: 'var(--text-muted)',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px'
+    },
+    statValue: {
+        fontSize: '14px',
+        fontWeight: 800
+    },
+    statValueTarget: {
+        fontSize: '14px',
+        fontWeight: 800,
+        color: 'var(--primary)'
+    },
+    // Progres Materi Styles
+    materiContent: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '24px',
+        padding: '8px'
+    },
+    materiCard: {
+        padding: '26px',
+        borderRadius: '24px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.05)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.5s ease forwards',
+        opacity: 0
+    },
+    materiHeader: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '16px',
+        marginBottom: '20px'
+    },
+    materiIconWrapper: {
+        width: '50px',
+        height: '50px',
+        borderRadius: '14px',
+        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        boxShadow: '0 4px 14px rgba(245, 158, 11, 0.3)'
+    },
+    materiInfo: {
+        flex: 1
+    },
+    materiTitle: {
+        fontSize: '18px',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        marginBottom: '6px',
+        lineHeight: 1.3
+    },
+    materiMeta: {
+        fontSize: '13px',
+        color: 'var(--text-secondary)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        fontWeight: 500
+    },
+    metaDot: {
+        color: 'var(--border)'
+    },
+    materiTarget: {
+        color: 'var(--primary)',
+        fontWeight: 700
+    },
+    materiPercent: {
+        textAlign: 'right' as const,
+        flexShrink: 0
+    },
+    percentValue: {
+        fontSize: '26px',
+        fontWeight: 900,
+        display: 'block',
+        lineHeight: 1
+    },
+    behindWarning: {
+        fontSize: '9px',
+        color: '#ef4444',
+        fontWeight: 800,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '3px',
+        marginTop: '4px',
+        textTransform: 'uppercase' as const
+    },
+    materiProgressContainer: {
+        marginBottom: '16px'
+    },
+    materiProgressTrack: {
+        height: '18px',
+        background: '#f1f5f9',
+        borderRadius: '20px',
+        position: 'relative' as const,
+        overflow: 'visible' as const
+    },
+    materiProgressFill: {
+        height: '100%',
+        borderRadius: '20px',
+        transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+        position: 'absolute' as const,
+        left: 0,
+        top: 0,
+        boxShadow: '0 0 15px rgba(79, 70, 229, 0.25)'
+    },
+    materiTargetMarker: {
+        position: 'absolute' as const,
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 10,
+        display: 'flex',
+        flexDirection: 'column' as const,
+        alignItems: 'center'
+    },
+    targetLabel: {
+        position: 'absolute' as const,
+        top: '-18px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        fontSize: '9px',
+        fontWeight: 800,
+        color: 'var(--primary)',
+        whiteSpace: 'nowrap' as const
+    },
+    materiFooter: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingTop: '16px',
+        borderTop: '1px solid var(--border-light)'
+    },
+    materiDate: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        fontWeight: 500
+    },
+    materiCurrent: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        fontSize: '13px',
+        fontWeight: 700,
+        color: 'var(--text-primary)'
+    },
+    // Guru Styles
+    guruGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr',
+        gap: '14px'
+    },
+    guruCard: {
+        padding: '22px',
+        borderRadius: '22px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    guruHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: '16px'
+    },
+    guruAvatar: {
+        width: '44px',
+        height: '44px',
+        borderRadius: '12px',
+        background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%)',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+    },
+    guruInfo: {
+        flex: 1,
+        marginLeft: '12px'
+    },
+    guruName: {
+        fontWeight: 800,
+        fontSize: '16px',
+        color: 'var(--text-primary)',
+        marginBottom: '4px'
+    },
+    guruKitab: {
+        fontSize: '13px',
+        color: 'var(--primary)',
+        fontWeight: 600,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px'
+    },
+    deleteButton: {
+        borderRadius: '10px',
+        padding: '8px',
+        color: '#ef4444',
+        transition: 'all 0.2s ease'
+    },
+    guruTargetBox: {
+        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+        padding: '16px',
+        borderRadius: '14px',
+        marginBottom: '14px'
+    },
+    targetLabelSmall: {
+        fontSize: '10px',
+        fontWeight: 800,
+        color: 'var(--text-muted)',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px',
+        marginBottom: '6px'
+    },
+    targetPages: {
+        fontWeight: 800,
+        fontSize: '16px',
+        color: 'var(--text-primary)',
+        marginBottom: '8px'
+    },
+    guruDates: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        fontSize: '12px'
+    },
+    dateItem: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '3px'
+    },
+    dateItemTarget: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '3px',
+        textAlign: 'right' as const
+    },
+    dateLabel: {
+        fontSize: '10px',
+        fontWeight: 700,
+        color: 'var(--text-muted)',
+        textTransform: 'uppercase' as const
+    },
+    dateValue: {
+        fontSize: '13px',
+        fontWeight: 600,
+        color: 'var(--text-secondary)'
+    },
+    dateValueTarget: {
+        fontSize: '13px',
+        fontWeight: 700,
+        color: 'var(--primary)'
+    },
+    // Kitab Styles
+    kitabGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr',
+        gap: '14px'
+    },
+    kitabCard: {
+        padding: '22px',
+        borderRadius: '22px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    kitabHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '18px'
+    },
+    kitabIconWrapper: {
+        width: '44px',
+        height: '44px',
+        borderRadius: '12px',
+        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)'
+    },
+    kitabInfo: {
+        flex: 1,
+        marginLeft: '12px'
+    },
+    kitabName: {
+        fontWeight: 800,
+        fontSize: '16px',
+        color: 'var(--text-primary)'
+    },
+    kitabStats: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '12px',
+        marginBottom: '16px'
+    },
+    kitabStatBox: {
+        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+        padding: '14px',
+        borderRadius: '12px'
+    },
+    kitabStatBoxTarget: {
+        background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+        padding: '14px',
+        borderRadius: '12px'
+    },
+    kitabStatLabel: {
+        fontSize: '10px',
+        fontWeight: 800,
+        color: 'var(--text-muted)',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px',
+        marginBottom: '6px'
+    },
+    kitabStatLabelTarget: {
+        fontSize: '10px',
+        fontWeight: 800,
+        color: '#b45309',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px',
+        marginBottom: '6px'
+    },
+    kitabStatValue: {
+        fontWeight: 800,
+        fontSize: '15px',
+        color: 'var(--text-primary)'
+    },
+    kitabStatValueTarget: {
+        fontWeight: 800,
+        fontSize: '14px',
+        color: '#b45309'
+    },
+    kitabFooter: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        fontWeight: 500,
+        paddingTop: '14px',
+        borderTop: '1px solid var(--border-light)'
+    },
+    // Sesi & Kalender Styles
+    sesiSection: {
+        marginBottom: '8px'
+    },
+    sesiGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+        gap: '12px'
+    },
+    sesiCard: {
+        padding: '18px',
+        borderRadius: '20px',
+        border: '1px solid var(--border-light)',
+        cursor: 'pointer',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0,
+        position: 'relative' as const
+    },
+    sesiHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '8px'
+    },
+    sesiBadgeSmall: {
+        fontSize: '9px',
+        fontWeight: 800,
+        color: 'var(--text-muted)',
+        letterSpacing: '0.5px'
+    },
+    sesiName: {
+        fontWeight: 800,
+        fontSize: '17px',
+        color: 'var(--text-primary)',
+        marginBottom: '6px'
+    },
+    sesiTime: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        fontSize: '13px',
+        color: 'var(--primary)',
+        fontWeight: 700,
+        marginBottom: '8px'
+    },
+    sesiEditHint: {
+        fontSize: '10px',
+        color: 'var(--text-muted)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontWeight: 600
+    },
+    kalenderSection: {
+        marginTop: '8px'
+    },
+    kalenderList: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '10px'
+    },
+    kalenderCard: (borderColor: string) => ({
+        padding: '18px',
+        borderRadius: '18px',
+        border: 'none',
+        borderLeft: `4px solid ${borderColor}`,
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0,
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    }),
+    kalenderContent: {
+        flex: 1
+    },
+    kalenderDate: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        marginBottom: '10px'
+    },
+    kalenderDayIcon: {
+        width: '40px',
+        height: '40px',
+        borderRadius: '12px',
+        background: 'var(--primary-glow)',
+        color: 'var(--primary)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+    },
+    kalenderDateText: {
+        fontWeight: 800,
+        fontSize: '15px',
+        color: 'var(--text-primary)',
+        marginBottom: '2px'
+    },
+    kalenderSesi: {
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        fontWeight: 500
+    },
+    kalenderMeta: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px'
+    },
+    kalenderKeterangan: {
+        fontSize: '13px',
+        fontWeight: 600,
+        color: 'var(--text-secondary)'
+    },
+    kalenderDelete: {
+        borderRadius: '10px',
+        padding: '8px',
+        color: '#ef4444',
+        marginLeft: '12px',
+        flexShrink: 0
+    },
+    // Absensi Styles
+    absensiList: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '14px'
+    },
+    absensiSessionCard: {
+        padding: '20px',
+        borderRadius: '20px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    absensiSessionHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '16px',
+        paddingBottom: '12px',
+        borderBottom: '1px solid var(--border-light)'
+    },
+    absensiSessionTitle: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        fontWeight: 800,
+        fontSize: '15px',
+        color: 'var(--primary)'
+    },
+    absensiStudents: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '10px'
+    },
+    absensiStudentItem: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '12px 14px',
+        borderRadius: '12px',
+        background: 'var(--surface-hover)',
+        transition: 'all 0.2s ease',
+        animation: 'fadeIn 0.3s ease forwards',
+        opacity: 0
+    },
+    absensiStudentName: {
+        fontWeight: 600,
+        fontSize: '14px',
+        color: 'var(--text-primary)'
+    },
+    // Jurnal Styles
+    jurnalList: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '14px'
+    },
+    jurnalCard: {
+        padding: '20px',
+        borderRadius: '20px',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    jurnalHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: '14px'
+    },
+    jurnalDateSection: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px'
+    },
+    jurnalDateIcon: {
+        width: '40px',
+        height: '40px',
+        borderRadius: '12px',
+        background: 'var(--primary-glow)',
+        color: 'var(--primary)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0
+    },
+    jurnalDateText: {
+        fontWeight: 800,
+        fontSize: '15px',
+        color: 'var(--text-primary)',
+        marginBottom: '2px'
+    },
+    jurnalSesi: {
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        fontWeight: 600,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px'
+    },
+    jurnalHalaman: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        background: 'var(--primary-glow)',
+        padding: '6px 12px',
+        borderRadius: '100px',
+        fontSize: '12px',
+        fontWeight: 700,
+        color: 'var(--primary)'
+    },
+    jurnalGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '16px',
+        paddingTop: '14px',
+        borderTop: '1px solid var(--border-light)'
+    },
+    jurnalInfo: {
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '4px'
+    },
+    jurnalLabel: {
+        fontSize: '10px',
+        fontWeight: 800,
+        color: 'var(--text-muted)',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px'
+    },
+    jurnalValue: {
+        fontWeight: 700,
+        fontSize: '14px',
+        color: 'var(--text-primary)'
+    }
+};
 
+const hubCardStyles: any = {
+    card: {
+        background: 'white',
+        borderRadius: '24px',
+        padding: '26px',
+        border: '1px solid var(--border-light)',
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column' as const,
+        gap: '18px',
+        position: 'relative' as const,
+        overflow: 'hidden' as const,
+        boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
+    },
+    glowEffect: {
+        position: 'absolute' as const,
+        top: '-60%',
+        right: '-40%',
+        width: '200px',
+        height: '200px',
+        borderRadius: '50%',
+        opacity: 0,
+        transition: 'opacity 0.4s ease',
+        pointerEvents: 'none' as const
+    },
+    badge: {
+        position: 'absolute' as const,
+        top: '14px',
+        right: '14px',
+        zIndex: 10
+    },
+    iconWrapper: {
+        width: '56px',
+        height: '56px',
+        borderRadius: '16px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        boxShadow: '0 8px 20px rgba(0,0,0,0.1)'
+    },
+    iconGlow: {
+        color: 'white',
+        filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5))'
+    },
+    content: {
+        flex: 1
+    },
+    title: {
+        fontSize: '18px',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        marginBottom: '8px',
+        lineHeight: 1.3
+    },
+    subtitle: {
+        fontSize: '13px',
+        color: 'var(--text-secondary)',
+        lineHeight: 1.6
+    },
+    footer: {
+        marginTop: 'auto',
+        paddingTop: '16px',
+        borderTop: '1px solid var(--border-light)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        color: 'var(--primary)',
+        fontWeight: 700,
+        fontSize: '14px'
+    }
+};
 
+// Add CSS animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(1.1); }
+    }
+    
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    .hub-card:hover {
+        transform: translateY(-6px) scale(1.02);
+        border-color: var(--primary);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    }
+    
+    .hub-card:hover [data-glow] {
+        opacity: 1;
+    }
+    
+    .santri-card:hover,
+    .guru-card:hover,
+    .kitab-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+`;
+document.head.appendChild(style);
