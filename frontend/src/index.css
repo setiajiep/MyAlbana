@@ -673,8 +673,6 @@ button {
     font-size: 14px;
     align-items: flex-start;
     justify-content: space-between;
-    width: 100%;
-    background: transparent !important;
   }
 
   .data-table.mobile-cards td:last-child,
@@ -684,6 +682,16 @@ button {
     border-top: 1px solid var(--border-light);
     margin-top: 8px;
     justify-content: flex-end;
+  }
+
+  .data-table.mobile-cards td.full-width-td {
+    display: block !important;
+    text-align: left !important;
+    padding: 12px 16px !important;
+  }
+
+  .data-table.mobile-cards td.full-width-td:before {
+    display: none !important;
   }
 
   /* Add labels using data-label attribute */
@@ -719,17 +727,12 @@ button {
   /* Expanded Row specifically for mobile */
   .expanded-row {
     display: block !important;
-    background: #f8fafc !important;
+    background: transparent !important;
     padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
     margin-top: -16px !important;
     margin-bottom: 24px !important;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg) !important;
-    border-left: 1px solid var(--border) !important;
-    border-right: 1px solid var(--border) !important;
-    border-bottom: 1px solid var(--border) !important;
-    /* Ensure no gap when expanded */
     position: relative;
     z-index: 1;
   }

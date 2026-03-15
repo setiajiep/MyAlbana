@@ -214,44 +214,45 @@ export function KitabPage() {
                                     </tr>
                                     {expanded.includes(k.id) && k.jilid && k.jilid.length > 0 && (
                                         <tr className="expanded-row">
-                                            <td colSpan={4} className="expanded-td">
-                                                <div style={{ padding: '4px 8px 12px 8px' }}>
+                                            <td colSpan={4} className="expanded-td full-width-td">
+                                                <div style={{ padding: '0 4px 16px 4px' }}>
                                                     <div style={{ 
                                                         display: 'flex', alignItems: 'center', gap: 10, 
                                                         fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', 
                                                         marginBottom: 16, textTransform: 'uppercase', letterSpacing: '1px',
-                                                        paddingBottom: 8, borderBottom: '1px dashed var(--border)'
+                                                        padding: '0 8px 8px 8px', borderBottom: '1px solid var(--border-light)'
                                                     }}>
-                                                        <Network size={14} /> Struktur Halaman Per Jilid
+                                                        <Network size={14} /> Struktur Halaman Kitab
                                                     </div>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                                         {k.jilid.map(j => (
-                                                            <div key={j.id} style={{
-                                                                padding: '12px 16px', background: 'white', borderRadius: 12,
-                                                                border: '1px solid var(--border-light)', fontSize: 13, boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                                                                display: 'flex', alignItems: 'center', gap: 12
+                                                            <div key={j.id} className="card" style={{
+                                                                padding: '16px', background: 'white', borderRadius: 16,
+                                                                border: '1px solid var(--border)', fontSize: 13, boxShadow: 'var(--shadow-sm)',
+                                                                display: 'flex', alignItems: 'center', gap: 16, margin: 0
                                                             }}>
                                                                 <div style={{ 
-                                                                    width: 32, height: 32, borderRadius: 10, 
-                                                                    background: 'var(--primary-glow)', color: 'var(--primary)',
+                                                                    width: 40, height: 40, borderRadius: 12, 
+                                                                    background: 'linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%)', 
+                                                                    color: 'white',
                                                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                    fontSize: 13, fontWeight: 800, flexShrink: 0,
-                                                                    border: '1px solid var(--primary-glow)'
+                                                                    fontSize: 14, fontWeight: 800, flexShrink: 0,
+                                                                    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)'
                                                                 }}>
                                                                     {j.nomor_jilid}
                                                                 </div>
                                                                 <div style={{ flex: 1 }}>
-                                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 14, marginBottom: 2 }}>Jilid {j.nomor_jilid}</div>
-                                                                    <div style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
-                                                                        <BookOpen size={10} /> Hal. {j.halaman_awal} – {j.halaman_akhir}
+                                                                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: 15, marginBottom: 4 }}>Jilid Ke-{j.nomor_jilid}</div>
+                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                                                        <div style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '2px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                                                                            <BookOpen size={12} /> Halaman {j.halaman_awal} – {j.halaman_akhir}
+                                                                        </div>
+                                                                        <div style={{ 
+                                                                            color: 'var(--primary)', fontSize: 11, fontWeight: 800
+                                                                        }}>
+                                                                            {j.halaman_akhir - j.halaman_awal + 1} HLR
+                                                                        </div>
                                                                     </div>
-                                                                </div>
-                                                                <div style={{ 
-                                                                    color: 'var(--primary)', background: '#f0fdf4', 
-                                                                    padding: '4px 10px', borderRadius: 20, 
-                                                                    fontSize: 11, fontWeight: 800, border: '1px solid #bbf7d0'
-                                                                }}>
-                                                                    {j.halaman_akhir - j.halaman_awal + 1} HLR
                                                                 </div>
                                                             </div>
                                                         ))}
