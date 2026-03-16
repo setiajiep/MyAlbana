@@ -27,10 +27,17 @@ liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
     }
 
     try {
-        // Support multiple sessions in one request
-        const targetSesiIds = sesi_ids && Array.isArray(sesi_ids) && sesi_ids.length > 0 
-            ? sesi_ids 
-            : [sesi_id || null];
+        // Log receipt of data for debugging
+        console.log('Received libur_rutin data:', { hari, minggu_ke, sesi_ids, status, keterangan });
+
+        // Logic handle multiple sessions
+        let targetSesiIds: (number | null)[] = [null];
+        
+        if (sesi_ids && Array.isArray(sesi_ids) && sesi_ids.length > 0) {
+            targetSesiIds = sesi_ids;
+        } else if (sesi_id) {
+            targetSesiIds = [parseInt(sesi_id as any)];
+        }
 
         const statements = targetSesiIds.map(sId => {
             return c.env.DB.prepare(
@@ -48,6 +55,7 @@ liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
 
         return successResponse(c, null, 'Libur rutin berhasil disimpan');
     } catch (err: any) {
+        console.error('Error saving libur_rutin:', err);
         return errorResponse(c, 'Internal Server Error', err.message);
     }
 });

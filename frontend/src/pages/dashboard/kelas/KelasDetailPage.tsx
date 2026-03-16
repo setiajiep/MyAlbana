@@ -220,16 +220,24 @@ export function KelasDetailPage() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await liburRutinService.create({
-                ...liburRutinForm,
-                hari: parseInt(liburRutinForm.hari as any),
-                minggu_ke: parseInt(liburRutinForm.minggu_ke as any),
-                sesi_ids: liburRutinForm.sesi_ids.length > 0 ? liburRutinForm.sesi_ids : null
-            });
+            const payload = {
+                hari: Number(liburRutinForm.hari),
+                minggu_ke: Number(liburRutinForm.minggu_ke),
+                sesi_ids: liburRutinForm.sesi_ids.length > 0 ? liburRutinForm.sesi_ids : null,
+                status: 'libur',
+                keterangan: liburRutinForm.keterangan
+            };
+            
+            console.log('Sending libur rutin payload:', payload);
+            await liburRutinService.create(payload);
+            
             addToast('success', 'Libur rutin berhasil ditambahkan');
             setIsLiburRutinModalOpen(false);
             await fetchData();
-        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan libur rutin'); }
+        } catch (err: any) { 
+            console.error('Error adding libur rutin:', err);
+            addToast('error', err.response?.data?.message || 'Gagal menyimpan libur rutin'); 
+        }
         finally { setSubmitting(false); }
     };
 
