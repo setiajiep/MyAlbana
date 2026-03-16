@@ -19,7 +19,7 @@ liburRutin.get('/', authMiddleware, async (c) => {
 
 // POST /api/libur-rutin - Admin only
 liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
-    const { hari, minggu_ke, sesi_id, status, keterangan } = await c.req.json();
+    const { hari, minggu_ke, sesi_id, sesi_ids, status, keterangan } = await c.req.json();
 
     // hari: 0-6
     if (hari === undefined || hari === null) {
@@ -27,17 +27,26 @@ liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
     }
 
     try {
-        const result = await c.env.DB.prepare(
-            'INSERT INTO libur_rutin (hari, minggu_ke, sesi_id, status, keterangan) VALUES (?, ?, ?, ?, ?)'
-        ).bind(
-            hari, 
-            minggu_ke !== undefined ? minggu_ke : 0, 
-            sesi_id || null, 
-            status || 'libur', 
-            keterangan || null
-        ).run();
+        // Support multiple sessions in one request
+        const targetSesiIds = sesi_ids && Array.isArray(sesi_ids) && sesi_ids.length > 0 
+            ? sesi_ids 
+            : [sesi_id || null];
 
-        return successResponse(c, { id: result.meta.last_row_id }, 'Libur rutin berhasil disimpan');
+        const statements = targetSesiIds.map(sId => {
+            return c.env.DB.prepare(
+                'INSERT INTO libur_rutin (hari, minggu_ke, sesi_id, status, keterangan) VALUES (?, ?, ?, ?, ?)'
+            ).bind(
+                hari, 
+                minggu_ke !== undefined ? minggu_ke : 0, 
+                sId ? parseInt(sId as any) : null, 
+                status || 'libur', 
+                keterangan || null
+            );
+        });
+
+        await c.env.DB.batch(statements);
+
+        return successResponse(c, null, 'Libur rutin berhasil disimpan');
     } catch (err: any) {
         return errorResponse(c, 'Internal Server Error', err.message);
     }

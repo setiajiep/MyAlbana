@@ -71,7 +71,7 @@ export function KelasDetailPage() {
     });
     const [agendaForm, setAgendaForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: '', status: 'libur', keterangan: '' });
     const [sesiForm, setSesiForm] = useState({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: 0, aktif: 1 });
-    const [liburRutinForm, setLiburRutinForm] = useState({ hari: 0, minggu_ke: 0, sesi_id: '', keterangan: '' });
+    const [liburRutinForm, setLiburRutinForm] = useState({ hari: 1, minggu_ke: 0, sesi_ids: [] as number[], keterangan: '' });
 
     const isAdmin = user?.role === 'admin';
     const isGuru = user?.role === 'guru';
@@ -224,7 +224,7 @@ export function KelasDetailPage() {
                 ...liburRutinForm,
                 hari: parseInt(liburRutinForm.hari as any),
                 minggu_ke: parseInt(liburRutinForm.minggu_ke as any),
-                sesi_id: liburRutinForm.sesi_id ? parseInt(liburRutinForm.sesi_id) : null
+                sesi_ids: liburRutinForm.sesi_ids.length > 0 ? liburRutinForm.sesi_ids : null
             });
             addToast('success', 'Libur rutin berhasil ditambahkan');
             setIsLiburRutinModalOpen(false);
@@ -980,7 +980,7 @@ export function KelasDetailPage() {
                                         <button
                                             className="btn btn-primary"
                                             onClick={() => {
-                                                setLiburRutinForm({ hari: 0, minggu_ke: 0, sesi_id: '', keterangan: '' });
+                                                setLiburRutinForm({ hari: 1, minggu_ke: 0, sesi_ids: [], keterangan: '' });
                                                 setIsLiburRutinModalOpen(true);
                                             }}
                                             style={kelasDetailStyles.addButton}
@@ -1475,11 +1475,37 @@ export function KelasDetailPage() {
                         </select>
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Sesi</label>
-                        <select className="form-input" value={liburRutinForm.sesi_id} onChange={e => setLiburRutinForm(f => ({ ...f, sesi_id: e.target.value }))}>
-                            <option value="">Full Day (Libur Total)</option>
-                            {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
-                        </select>
+                        <label className="form-label">Sesi (Boleh pilih lebih dari 1)</label>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, padding: '12px', background: 'var(--surface-hover)', borderRadius: '12px' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '14px', fontWeight: 600 }}>
+                                <input 
+                                    type="checkbox" 
+                                    checked={liburRutinForm.sesi_ids.length === 0} 
+                                    onChange={() => setLiburRutinForm(f => ({ ...f, sesi_ids: [] }))} 
+                                />
+                                <span style={{ color: liburRutinForm.sesi_ids.length === 0 ? 'var(--primary)' : 'inherit' }}>
+                                    Full Day (Libur Total)
+                                </span>
+                            </label>
+                            <div style={{ height: '1px', background: 'var(--border-light)', margin: '4px 0' }} />
+                            {sesiList.map(s => (
+                                <label key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '14px' }}>
+                                    <input 
+                                        type="checkbox" 
+                                        checked={liburRutinForm.sesi_ids.includes(s.id)} 
+                                        onChange={(e) => {
+                                            const ids = e.target.checked 
+                                                ? [...liburRutinForm.sesi_ids, s.id] 
+                                                : liburRutinForm.sesi_ids.filter(id => id !== s.id);
+                                            setLiburRutinForm(f => ({ ...f, sesi_ids: ids }));
+                                        }} 
+                                    />
+                                    <span style={{ color: liburRutinForm.sesi_ids.includes(s.id) ? 'var(--primary)' : 'inherit' }}>
+                                        Sesi {s.nama_sesi}
+                                    </span>
+                                </label>
+                            ))}
+                        </div>
                     </div>
                     <div className="form-group">
                         <label className="form-label">Keterangan</label>
