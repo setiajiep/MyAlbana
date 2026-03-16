@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
-import { kalenderService } from '../../../services/kalenderService';
+import { kalenderService, liburRutinService } from '../../../services/kalenderService';
 
 type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
 
@@ -42,6 +42,7 @@ export function KelasDetailPage() {
     const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; current_sesi?: any }>({ guru: [], kitab: [] });
     const [sesiList, setSesiList] = useState<any[]>([]);
     const [kalenderList, setKalenderList] = useState<any[]>([]);
+    const [liburRutinList, setLiburRutinList] = useState<any[]>([]);
 
     // Modals & Forms
     const [isSantriModalOpen, setIsSantriModalOpen] = useState(false);
@@ -49,6 +50,7 @@ export function KelasDetailPage() {
     const [isKitabModalOpen, setIsKitabModalOpen] = useState(false);
     const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
     const [isSesiEditModalOpen, setIsSesiEditModalOpen] = useState(false);
+    const [isLiburRutinModalOpen, setIsLiburRutinModalOpen] = useState(false);
 
     const [availableSantri, setAvailableSantri] = useState<any[]>([]);
     const [availableGuru, setAvailableGuru] = useState<any[]>([]);
@@ -69,6 +71,7 @@ export function KelasDetailPage() {
     });
     const [agendaForm, setAgendaForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: '', status: 'libur', keterangan: '' });
     const [sesiForm, setSesiForm] = useState({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: 0, aktif: 1 });
+    const [liburRutinForm, setLiburRutinForm] = useState({ hari: 0, minggu_ke: 0, sesi_id: '', keterangan: '' });
 
     const isAdmin = user?.role === 'admin';
     const isGuru = user?.role === 'guru';
@@ -77,7 +80,7 @@ export function KelasDetailPage() {
         if (!id) return;
         setLoading(true);
         try {
-            const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes, sRes, klRes] = await Promise.all([
+            const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes, sRes, klRes, lrRes] = await Promise.all([
                 kelasService.getById(parseInt(id)).catch(() => ({ data: null })),
                 kelasService.getSantri(parseInt(id)).catch(() => ({ data: [] })),
                 kelasService.getGuru(parseInt(id)).catch(() => ({ data: [] })),
@@ -86,7 +89,8 @@ export function KelasDetailPage() {
                 kegiatanService.getAll({ kelas_id: id, limit: 10 }).catch(() => ({ data: [] })),
                 kelasService.getProgress(parseInt(id)).catch(() => ({ data: { guru: [], kitab: [] } })),
                 sesiService.getAll().catch(() => ({ data: [] })),
-                kalenderService.getAll().catch(() => ({ data: [] }))
+                kalenderService.getAll().catch(() => ({ data: [] })),
+                liburRutinService.getAll().catch(() => ({ data: [] }))
             ]);
 
             setKelasData(kRes?.data || null);
@@ -98,6 +102,7 @@ export function KelasDetailPage() {
             setProgressData(pRes?.data || { guru: [], kitab: [] });
             setSesiList(sRes?.data || []);
             setKalenderList(klRes?.data || []);
+            setLiburRutinList(lrRes?.data || []);
 
             if (sRes?.data && sRes.data.length > 0) {
                 setGuruForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
@@ -209,6 +214,32 @@ export function KelasDetailPage() {
             fetchData();
         } catch { addToast('error', 'Gagal menyimpan sesi'); }
         finally { setSubmitting(false); }
+    };
+
+    const handleAddLiburRutin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            await liburRutinService.create({
+                ...liburRutinForm,
+                hari: parseInt(liburRutinForm.hari as any),
+                minggu_ke: parseInt(liburRutinForm.minggu_ke as any),
+                sesi_id: liburRutinForm.sesi_id ? parseInt(liburRutinForm.sesi_id) : null
+            });
+            addToast('success', 'Libur rutin berhasil ditambahkan');
+            setIsLiburRutinModalOpen(false);
+            await fetchData();
+        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan libur rutin'); }
+        finally { setSubmitting(false); }
+    };
+
+    const handleDeleteLiburRutin = async (idLibur: number) => {
+        if (!confirm('Hapus libur rutin ini?')) return;
+        try {
+            await liburRutinService.delete(idLibur);
+            addToast('success', 'Libur rutin dihapus');
+            fetchData();
+        } catch { addToast('error', 'Gagal menghapus libur rutin'); }
     };
 
     // Deletes
@@ -940,6 +971,73 @@ export function KelasDetailPage() {
                                     )}
                                 </div>
                             </div>
+
+                            {/* Libur Rutin Section */}
+                            <div style={kelasDetailStyles.liburRutinSection}>
+                                <div style={kelasDetailStyles.sectionActionBar}>
+                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Libur Rutin</h3>
+                                    {isAdmin && (
+                                        <button
+                                            className="btn btn-primary"
+                                            onClick={() => {
+                                                setLiburRutinForm({ hari: 0, minggu_ke: 0, sesi_id: '', keterangan: '' });
+                                                setIsLiburRutinModalOpen(true);
+                                            }}
+                                            style={kelasDetailStyles.addButton}
+                                        >
+                                            <Plus size={18} /> Tambah Libur Rutin
+                                        </button>
+                                    )}
+                                </div>
+                                <div style={kelasDetailStyles.liburRutinList}>
+                                    {liburRutinList.length === 0 ? (
+                                        <div className="card" style={kelasDetailStyles.emptyState}>
+                                            <Calendar size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                            <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Tidak ada libur rutin.</p>
+                                        </div>
+                                    ) : (
+                                        liburRutinList.map((lr: any, idx: number) => {
+                                            const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                                            const mingguLabels = ['Tiap Minggu', 'Ke-1', 'Ke-2', 'Ke-3', 'Ke-4', 'Ke-5'];
+                                            const sesiName = lr.nama_sesi || 'Full Day';
+                                            return (
+                                                <div key={lr.id} className="card" style={{
+                                                    ...kelasDetailStyles.liburRutinCard,
+                                                    animationDelay: `${idx * 0.05}s`
+                                                }}>
+                                                    <div style={kelasDetailStyles.liburRutinContent}>
+                                                        <div style={kelasDetailStyles.liburRutinIcon}>
+                                                            <Calendar size={18} />
+                                                        </div>
+                                                        <div style={kelasDetailStyles.liburRutinInfo}>
+                                                            <div style={kelasDetailStyles.liburRutinTitle}>
+                                                                Setiap {hariNames[lr.hari] || 'Hari'} {lr.minggu_ke > 0 ? mingguLabels[lr.minggu_ke] : ''}
+                                                            </div>
+                                                            <div style={kelasDetailStyles.liburRutinSesi}>
+                                                                <Clock size={12} /> {sesiName}
+                                                            </div>
+                                                        </div>
+                                                        {lr.keterangan && (
+                                                            <div style={kelasDetailStyles.liburRutinKeterangan}>
+                                                                {lr.keterangan}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    {isAdmin && (
+                                                        <button
+                                                            className="btn btn-ghost"
+                                                            onClick={() => handleDeleteLiburRutin(lr.id)}
+                                                            style={kelasDetailStyles.liburRutinDelete}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
 
@@ -1334,6 +1432,58 @@ export function KelasDetailPage() {
                             <option value={1}>Aktif</option>
                             <option value={0}>Nonaktif</option>
                         </select>
+                    </div>
+                </form>
+            </Modal>
+
+            <Modal
+                isOpen={isLiburRutinModalOpen}
+                onClose={() => setIsLiburRutinModalOpen(false)}
+                title="Tambah Libur Rutin"
+                size="sm"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsLiburRutinModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddLiburRutin as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Libur Rutin
+                        </button>
+                    </>
+                }
+            >
+                <form id="liburRutinForm" onSubmit={handleAddLiburRutin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="form-group">
+                        <label className="form-label">Hari</label>
+                        <select className="form-input" value={liburRutinForm.hari} onChange={e => setLiburRutinForm(f => ({ ...f, hari: parseInt(e.target.value) }))}>
+                            <option value={1}>Senin</option>
+                            <option value={2}>Selasa</option>
+                            <option value={3}>Rabu</option>
+                            <option value={4}>Kamis</option>
+                            <option value={5}>Jumat</option>
+                            <option value={6}>Sabtu</option>
+                            <option value={0}>Minggu</option>
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Minggu Ke</label>
+                        <select className="form-input" value={liburRutinForm.minggu_ke} onChange={e => setLiburRutinForm(f => ({ ...f, minggu_ke: parseInt(e.target.value) }))}>
+                            <option value={0}>Setiap Minggu</option>
+                            <option value={1}>Minggu ke-1</option>
+                            <option value={2}>Minggu ke-2</option>
+                            <option value={3}>Minggu ke-3</option>
+                            <option value={4}>Minggu ke-4</option>
+                            <option value={5}>Minggu ke-5</option>
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Sesi</label>
+                        <select className="form-input" value={liburRutinForm.sesi_id} onChange={e => setLiburRutinForm(f => ({ ...f, sesi_id: e.target.value }))}>
+                            <option value="">Full Day (Libur Total)</option>
+                            {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                        </select>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Keterangan</label>
+                        <input className="form-input" value={liburRutinForm.keterangan} onChange={e => setLiburRutinForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Contoh: Libur Rutin Syahriah" />
                     </div>
                 </form>
             </Modal>
@@ -2232,6 +2382,75 @@ const kelasDetailStyles: any = {
         color: '#ef4444',
         marginLeft: '12px',
         flexShrink: 0
+    },
+    liburRutinSection: {
+        marginTop: '24px'
+    },
+    liburRutinList: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gap: '12px'
+    },
+    liburRutinCard: {
+        padding: '16px',
+        borderRadius: '18px',
+        background: 'white',
+        border: '1px solid var(--border-light)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        transition: 'all 0.3s ease',
+        animation: 'slideInUp 0.4s ease forwards',
+        opacity: 0
+    },
+    liburRutinContent: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        flex: 1
+    },
+    liburRutinIcon: {
+        width: '36px',
+        height: '36px',
+        borderRadius: '10px',
+        background: 'rgba(59, 130, 246, 0.1)',
+        color: '#3b82f6',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0
+    },
+    liburRutinInfo: {
+        flex: 1
+    },
+    liburRutinTitle: {
+        fontWeight: 800,
+        fontSize: '14px',
+        color: 'var(--text-primary)'
+    },
+    liburRutinSesi: {
+        fontSize: '11px',
+        color: 'var(--text-muted)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontWeight: 600,
+        marginTop: '2px'
+    },
+    liburRutinKeterangan: {
+        fontSize: '11px',
+        color: 'var(--text-secondary)',
+        fontStyle: 'italic',
+        marginTop: '4px',
+        display: 'block'
+    },
+    liburRutinDelete: {
+        color: '#ef4444',
+        padding: '6px',
+        borderRadius: '8px',
+        opacity: 0.6,
+        transition: 'opacity 0.2s ease'
     },
     // Absensi Styles
     absensiList: {

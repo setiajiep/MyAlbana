@@ -14,3 +14,18 @@ export const kalenderService = {
         return res.data;
     }
 };
+
+export const liburRutinService = {
+    async getAll() {
+        const res = await apiClient.get('/api/libur-rutin');
+        return res.data;
+    },
+    async create(data: any) {
+        const res = await apiClient.post('/api/libur-rutin', data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/libur-rutin/${id}`);
+        return res.data;
+    }
+};
