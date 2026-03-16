@@ -897,8 +897,7 @@ export function KelasDetailPage() {
                                     ) : (
                                         kalenderList.map((kl: any, idx: number) => (
                                             <div key={kl.id} className="card" style={{
-                                                ...kelasDetailStyles.kalenderCard,
-                                                ...kelasDetailStyles.kalenderCardStatus(kl.status === 'libur' ? '#ef4444' : '#10b981'),
+                                                ...kelasDetailStyles.kalenderCard(kl.status === 'libur' ? '#ef4444' : '#10b981'),
                                                 animationDelay: `${idx * 0.05}s`
                                             }}>
                                                 <div style={kelasDetailStyles.kalenderContent}>
