@@ -22,7 +22,8 @@ export function ToastContainer({ toasts, removeToast }: ToastContainerProps) {
                     <span style={{ flex: 1 }}>{toast.message}</span>
                     <button
                         onClick={() => removeToast(toast.id)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', padding: 2 }}
+                        className="btn-ghost"
+                        style={{ padding: '4px' }}
                     >
                         <X size={14} />
                     </button>

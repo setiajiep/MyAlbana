@@ -24,6 +24,7 @@ import { LandingContentPage } from './pages/dashboard/LandingContentPage';
 import { KelasListPage } from './pages/dashboard/kelas/KelasListPage';
 import { KelasDetailPage } from './pages/dashboard/kelas/KelasDetailPage';
 import { SesiPage } from './pages/dashboard/sesi/SesiPage';
+import { TargetHarianPage } from './pages/dashboard/TargetHarianPage';
 import { AlumniPage } from './pages/dashboard/alumni/AlumniPage';
 import { PengajuanPage } from './pages/dashboard/pengajuan/PengajuanPage';
 import { ProfilePage } from './pages/dashboard/ProfilePage';
@@ -71,6 +72,7 @@ export function AppRouter() {
                         <Route path="kelas" element={<KelasListPage />} />
                         <Route path="kelas/:id" element={<KelasDetailPage />} />
                         <Route path="sesi" element={<SesiPage />} />
+                        <Route path="kelas/:id/target-harian" element={<TargetHarianPage />} />
                         <Route path="alumni" element={<AlumniPage />} />
                         <Route path="pengajuan" element={<PengajuanPage />} />
                         <Route path="profile" element={<ProfilePage />} />

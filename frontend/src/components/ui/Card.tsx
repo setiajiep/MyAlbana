@@ -19,14 +19,14 @@ export const Card: React.FC<CardProps> = ({
 }) => {
     return (
         <div
-            className={`card ${className} ${onClick ? 'cursor-pointer' : ''}`}
+            className={`card ${className || ''}${onClick ? ' cursor-pointer' : ''}`}
             onClick={onClick}
         >
             {(title || subtitle || headerAction) && (
                 <div className="card-header">
                     <div>
                         {title && <h3 className="card-title">{title}</h3>}
-                        {subtitle && <p className="text-secondary" style={{ fontSize: '13px' }}>{subtitle}</p>}
+                        {subtitle && <p className="text-secondary" style={{ fontSize: '13px', marginTop: '2px' }}>{subtitle}</p>}
                     </div>
                     {headerAction && <div>{headerAction}</div>}
                 </div>

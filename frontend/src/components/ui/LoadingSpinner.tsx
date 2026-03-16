@@ -12,18 +12,15 @@ export function LoadingSpinner({ size = 32, fullPage = false, message }: Loading
             <div style={{
                 position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center',
-                background: 'rgba(248,250,252,0.95)', zIndex: 1000,
-                backdropFilter: 'blur(8px)'
+                background: 'var(--background)', zIndex: 1000
             }}>
-                <div style={{ color: 'var(--primary)', marginBottom: 20 }}>
+                <div style={{ color: 'var(--primary)', marginBottom: 16 }}>
                     <Loader2 size={size} className="animate-spin" />
                 </div>
                 {message && (
-                    <p style={{
-                        color: 'var(--secondary)',
-                        fontSize: 15,
-                        fontWeight: 600,
-                        fontFamily: 'Outfit'
+                    <p className="text-secondary" style={{
+                        fontSize: 14,
+                        fontWeight: 500
                     }}>
                         {message}
                     </p>
@@ -44,8 +41,8 @@ export function SkeletonRow({ cols = 5 }: { cols?: number }) {
     return (
         <tr style={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
             {Array.from({ length: cols }).map((_, i) => (
-                <td key={i} style={{ padding: '16px 20px' }}>
-                    <div style={{ height: 16, background: '#E2E8F0', borderRadius: 6, width: i === 0 ? '40%' : '80%' }} />
+                <td key={i} style={{ padding: '14px 16px' }}>
+                    <div style={{ height: 14, background: 'var(--border-light)', borderRadius: 4, width: i === 0 ? '40%' : '80%' }} />
                 </td>
             ))}
         </tr>
@@ -54,21 +51,19 @@ export function SkeletonRow({ cols = 5 }: { cols?: number }) {
 
 export function EmptyState({ message = 'Tidak ada data ditemukan', icon }: { message?: string; icon?: React.ReactNode }) {
     return (
-        <div className="empty-state" style={{
-            background: 'white',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px border dashed var(--border)',
-            padding: '60px 40px'
+        <div className="card" style={{
+            padding: '48px 32px',
+            textAlign: 'center'
         }}>
             <div style={{
-                width: 64, height: 64, background: '#F1F5F9', borderRadius: '50%',
+                width: 56, height: 56, background: 'var(--surface-hover)', borderRadius: '50%',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 32, margin: '0 auto 20px'
+                fontSize: 28, margin: '0 auto 16px'
             }}>
                 {icon || '📁'}
             </div>
-            <h3 style={{ fontSize: 18, color: 'var(--secondary)', marginBottom: 8 }}>{message}</h3>
-            <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>Silakan coba filter lain atau muat ulang halaman.</p>
+            <h3 style={{ fontSize: 16, color: 'var(--text-primary)', marginBottom: 6 }}>{message}</h3>
+            <p className="text-muted" style={{ fontSize: 13 }}>Silakan coba filter lain atau muat ulang halaman.</p>
         </div>
     );
 }

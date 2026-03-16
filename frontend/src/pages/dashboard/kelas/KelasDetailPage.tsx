@@ -236,7 +236,8 @@ export function KelasDetailPage() {
             await fetchData();
         } catch (err: any) { 
             console.error('Error adding libur rutin:', err);
-            addToast('error', err.response?.data?.message || 'Gagal menyimpan libur rutin'); 
+            const msg = err.response?.data?.message || err.message || 'Gagal menyimpan libur rutin';
+            addToast('error', msg); 
         }
         finally { setSubmitting(false); }
     };
@@ -468,15 +469,26 @@ export function KelasDetailPage() {
                         </>
                     )}
                     {(isAdmin || isGuru) && (
-                        <HubCardPremium
-                            icon={<Clock size={28} />}
-                            glowColor="rgba(6, 182, 212, 0.4)"
-                            iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
-                            title="Sesi & Kalender"
-                            subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
-                            footerText="Buka Sesi"
-                            onClick={() => setActiveTab('sesi_kalender')}
-                        />
+                        <>
+                            <HubCardPremium
+                                icon={<Calendar size={24} />}
+                                glowColor="rgba(6, 182, 212, 0.4)"
+                                iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
+                                title="Sesi & Kalender Akademik"
+                                subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
+                                footerText="Buka Sesi"
+                                onClick={() => setActiveTab('sesi_kalender')}
+                            />
+                            <HubCardPremium
+                                icon={<Target size={24} />}
+                                glowColor="rgba(16, 185, 129, 0.4)"
+                                iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
+                                title="Target Harian"
+                                subtitle="Hitung proyeksi target halaman per sesi berdasarkan durasi belajar."
+                                footerText="Lihat Proyeksi"
+                                onClick={() => navigate(`/dashboard/kelas/${id}/target-harian`)}
+                            />
+                        </>
                     )}
                 </div>
             ) : (

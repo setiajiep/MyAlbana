@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, User, LogOut, Menu, Key, Shield, CheckCircle2 } from 'lucide-react';
+import { Bell, User, LogOut, Menu, Key } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SearchInput } from '../ui/SearchInput';
 import { Avatar } from '../ui/Avatar';
@@ -21,7 +21,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
     const [profileOpen, setProfileOpen] = useState(false);
     const [changePassOpen, setChangePassOpen] = useState(false);
 
-    // Change Password Form State
     const [passForm, setPassForm] = useState({ current: '', new: '', confirm: '' });
     const [saving, setSaving] = useState(false);
 
@@ -52,99 +51,99 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
     };
 
     const notifications = [
-        { id: 1, title: 'Validasi Santri', desc: 'Ada 5 pendaftar baru menunggu validasi.', time: '10m ago', icon: Shield, color: '#f59e0b' },
-        { id: 2, title: 'Absensi Selesai', desc: 'Laporan absensi kelas pagi telah diunggah.', time: '1h ago', icon: CheckCircle2, color: '#16a34a' },
+        { id: 1, title: 'Validasi Santri', desc: 'Ada 5 pendaftar baru menunggu validasi.', time: '10m ago', icon: Bell, color: '#f59e0b' },
+        { id: 2, title: 'Absensi Selesai', desc: 'Laporan absensi kelas pagi telah diunggah.', time: '1h ago', icon: Bell, color: '#16a34a' },
         { id: 3, title: 'Sistem Update', desc: 'Versi terbaru sistem telah diaktifkan.', time: '5h ago', icon: Bell, color: '#3b82f6' },
     ];
 
     return (
         <header className="topbar">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
                 <button
-                    onClick={onMenuClick}
-                    className="btn-ghost mobile-only"
-                    style={{ padding: '8px' }}
+                    onClick={() => {
+                        if (window.innerWidth <= 1024) {
+                            onMenuClick?.();
+                        } else {
+                            onCollapseToggle?.();
+                        }
+                    }}
+                    className="btn-ghost"
+                    style={{ 
+                        width: '38px', height: '38px', borderRadius: '10px', 
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        background: 'var(--surface-hover)'
+                    }}
                 >
                     <Menu size={20} />
                 </button>
-                <button
-                    onClick={onCollapseToggle}
-                    className="btn-ghost desktop-only"
-                    style={{ padding: '8px' }}
-                >
-                    <Menu size={20} />
-                </button>
-                <SearchInput className="hide-mobile" />
+                <div style={{ marginLeft: '8px', flex: 1 }}>
+                    <SearchInput className="hide-mobile" />
+                </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                {/* Notifications Dropdown */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <div style={{ position: 'relative' }}>
                     <button
                         className={`btn-ghost ${notifOpen ? 'active' : ''}`}
-                        style={{ padding: '8px', position: 'relative' }}
+                        style={{ padding: '6px', position: 'relative' }}
                         onClick={() => { setNotifOpen(!notifOpen); setUserMenuOpen(false); }}
                     >
-                        <Bell size={20} />
-                        <span style={{ position: 'absolute', top: 6, right: 6, width: 8, height: 8, background: '#ef4444', borderRadius: '50%', border: '2px solid white' }}></span>
+                        <Bell size={18} />
+                        <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, background: '#ef4444', borderRadius: '50%', border: '2px solid var(--surface)' }}></span>
                     </button>
 
                     {notifOpen && (
                         <div className="card animate-fade-in" style={{
-                            position: 'absolute', top: '100%', right: -10, marginTop: '12px',
-                            width: '320px', padding: 0, zIndex: 110, overflow: 'hidden'
+                            position: 'absolute', top: '100%', right: -10, marginTop: '8px',
+                            width: '300px', padding: 0, zIndex: 110, overflow: 'hidden'
                         }}>
-                            <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <h4 style={{ fontSize: '15px', fontWeight: 700 }}>Notifikasi</h4>
-                                <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}>Tandai dibaca</span>
+                            <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h4 style={{ fontSize: '14px', fontWeight: 600 }}>Notifikasi</h4>
+                                <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}>Baca semua</span>
                             </div>
-                            <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                            <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
                                 {notifications.map(n => (
-                                    <div key={n.id} style={{ padding: '12px 16px', display: 'flex', gap: '14px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer' }} className="user-menu-item">
-                                        <div style={{ width: 36, height: 36, borderRadius: '10px', background: n.color + '15', color: n.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            <n.icon size={18} />
+                                    <div key={n.id} style={{ padding: '12px 16px', display: 'flex', gap: '12px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer' }} className="user-menu-item">
+                                        <div style={{ width: 32, height: 32, borderRadius: '8px', background: n.color + '15', color: n.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <n.icon size={16} />
                                         </div>
                                         <div>
                                             <p style={{ fontSize: '13px', fontWeight: 600 }}>{n.title}</p>
-                                            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.4 }}>{n.desc}</p>
+                                            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.3 }}>{n.desc}</p>
                                             <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{n.time}</p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <div style={{ padding: '12px', textAlign: 'center', background: 'var(--surface-hover)' }}>
-                                <button style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Lihat semua notifikasi</button>
-                            </div>
                         </div>
                     )}
                 </div>
 
-                {/* Profile Dropdown */}
                 <div style={{ position: 'relative' }}>
                     <button
                         onClick={() => { setUserMenuOpen(!userMenuOpen); setNotifOpen(false); }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
                     >
                         <div style={{ textAlign: 'right' }} className="hide-mobile">
                             <p style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>{user?.name}</p>
                             <p style={{ fontSize: '11px', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{user?.role}</p>
                         </div>
-                        <Avatar name={user?.name || 'User'} size={36} />
+                        <Avatar name={user?.name || 'User'} size={34} />
                     </button>
 
                     {userMenuOpen && (
                         <div className="card animate-fade-in" style={{
-                            position: 'absolute', top: '100%', right: 0, marginTop: '12px',
-                            width: '220px', padding: '8px', zIndex: 110
+                            position: 'absolute', top: '100%', right: 0, marginTop: '8px',
+                            width: '200px', padding: '6px', zIndex: 110
                         }}>
-                            <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border-light)', marginBottom: '6px' }} className="show-mobile">
-                                <p style={{ fontWeight: 700, fontSize: '14px' }}>{user?.name}</p>
+                            <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', marginBottom: '4px' }} className="show-mobile">
+                                <p style={{ fontWeight: 600, fontSize: '13px' }}>{user?.name}</p>
                                 <p style={{ fontSize: '11px', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{user?.role}</p>
                             </div>
 
                             <button className="user-menu-item" onClick={() => { setProfileOpen(true); setUserMenuOpen(false); }}>
-                                <User size={16} /> Detail Profil
+                                <User size={16} /> Profil
                             </button>
                             <button className="user-menu-item" onClick={() => { setChangePassOpen(true); setUserMenuOpen(false); }}>
                                 <Key size={16} /> Ubah Sandi
@@ -164,76 +163,48 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                 </div>
             </div>
 
-            {/* Profile Detail Modal */}
             <Modal
                 isOpen={profileOpen}
                 onClose={() => setProfileOpen(false)}
-                title="Detail Profil Pengguna"
-                size="full"
+                title="Detail Profil"
+                size="md"
             >
-                <div style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 0' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '40px' }}>
-                        <Avatar name={user?.name || ''} size={120} style={{ fontSize: '40px', marginBottom: '24px', border: '4px solid white', boxShadow: '0 0 0 4px var(--primary-glow)' }} />
-                        <h2 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)' }}>{user?.name}</h2>
-                        <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                            <div style={{ background: 'var(--primary-glow)', color: 'var(--primary)', padding: '6px 16px', borderRadius: '99px', fontSize: '14px', fontWeight: 700, textTransform: 'capitalize' }}>
-                                {user?.role} Access
-                            </div>
+                <div style={{ padding: '20px 0' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '32px' }}>
+                        <Avatar name={user?.name || ''} size={100} style={{ fontSize: '36px', marginBottom: '16px', border: '3px solid var(--surface)', boxShadow: '0 0 0 3px var(--primary-glow)' }} />
+                        <h2 style={{ fontSize: '24px', fontWeight: 700 }}>{user?.name}</h2>
+                        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                            <span className="badge badge-neutral" style={{ textTransform: 'capitalize' }}>
+                                {user?.role}
+                            </span>
                         </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
-                        <div className="card" style={{ padding: '24px' }}>
-                            <h4 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <User size={18} className="text-primary" /> Informasi Akun
-                            </h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
+                        <div className="card">
+                            <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '16px' }}>Informasi Akun</h4>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                 <div>
-                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nama Lengkap</label>
-                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>{user?.name}</p>
+                                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nama Lengkap</label>
+                                    <p style={{ fontSize: '14px', fontWeight: 500, marginTop: '4px' }}>{user?.name}</p>
                                 </div>
                                 <div style={{ height: '1px', background: 'var(--border-light)' }}></div>
                                 <div>
-                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Alamat Email</label>
-                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>{user?.email}</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="card" style={{ padding: '24px' }}>
-                            <h4 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <Shield size={18} className="text-primary" /> Keamanan & Status
-                            </h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                <div>
-                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Status Akun</label>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                                        <div style={{ width: 8, height: 8, background: '#16a34a', borderRadius: '50%' }}></div>
-                                        <span style={{ fontWeight: 600, color: '#16a34a' }}>Aktif</span>
-                                    </div>
-                                </div>
-                                <div style={{ height: '1px', background: 'var(--border-light)' }}></div>
-                                <div>
-                                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Login Terakhir</label>
-                                    <p style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>Hari ini, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Email</label>
+                                    <p style={{ fontSize: '14px', fontWeight: 500, marginTop: '4px' }}>{user?.email}</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div style={{ marginTop: '40px', textAlign: 'center' }}>
-                        <button
-                            className="btn btn-primary btn-lg"
-                            style={{ padding: '0 40px' }}
-                            onClick={() => setProfileOpen(false)}
-                        >
-                            Kembali ke Dashboard
+                    <div style={{ marginTop: '24px', textAlign: 'center' }}>
+                        <button className="btn btn-primary btn-md" onClick={() => setProfileOpen(false)}>
+                            Kembali
                         </button>
                     </div>
                 </div>
             </Modal>
 
-            {/* Change Password Modal */}
             <Modal
                 isOpen={changePassOpen}
                 onClose={() => { setChangePassOpen(false); setPassForm({ current: '', new: '', confirm: '' }); }}
@@ -241,9 +212,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                 size="sm"
                 footer={
                     <>
-                        <button className="btn btn-ghost" onClick={() => setChangePassOpen(false)}>Batal</button>
-                        <button className="btn btn-primary" onClick={handleChangePass} disabled={saving}>
-                            {saving ? <span className="spinner" /> : 'Perbarui Sandi'}
+                        <button className="btn btn-ghost btn-md" onClick={() => setChangePassOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleChangePass} disabled={saving}>
+                            {saving ? <span className="spinner" /> : 'Perbarui'}
                         </button>
                     </>
                 }
@@ -260,7 +231,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                             required
                         />
                     </div>
-                    <div style={{ height: '1px', background: 'var(--border-light)', margin: '4px 0' }}></div>
                     <div className="form-group">
                         <label className="form-label">Kata Sandi Baru</label>
                         <input
@@ -273,7 +243,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                         />
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Konfirmasi Kata Sandi Baru</label>
+                        <label className="form-label">Konfirmasi Kata Sandi</label>
                         <input
                             type="password"
                             className="form-input"
@@ -290,9 +260,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                 .user-menu-item {
                     display: flex;
                     align-items: center;
-                    gap: 12px;
-                    padding: 10px 12px;
-                    border-radius: 8px;
+                    gap: 10px;
+                    padding: 8px 10px;
+                    border-radius: 6px;
                     color: var(--text-secondary);
                     font-weight: 500;
                     font-size: 13px;
@@ -304,11 +274,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                     background: var(--surface-hover);
                     color: var(--text-primary);
                 }
-                .desktop-only { display: block; }
-                .mobile-only { display: none; }
                 @media (max-width: 1024px) {
-                    .desktop-only { display: none !important; }
-                    .mobile-only { display: block !important; }
                     .hide-mobile { display: none !important; }
                     .show-mobile { display: block !important; }
                 }

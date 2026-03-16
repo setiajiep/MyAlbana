@@ -17,15 +17,13 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div className={`modal-content modal-${size}`}>
                 <div className="modal-header">
-                    <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{title}</h3>
+                    <h3>{title}</h3>
                     <button
                         onClick={onClose}
-                        style={{
-                            background: 'none', border: 'none', cursor: 'pointer',
-                            padding: 4, borderRadius: 4, color: 'var(--text-secondary)',
-                        }}
+                        className="btn-ghost"
+                        style={{ padding: '6px' }}
                     >
-                        <X size={20} />
+                        <X size={18} />
                     </button>
                 </div>
                 <div className="modal-body">{children}</div>
@@ -52,10 +50,10 @@ export function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, con
         <div className="modal-overlay">
             <div className="modal-content modal-sm">
                 <div className="modal-header">
-                    <h3 style={{ fontSize: 17, fontWeight: 700 }}>{title}</h3>
+                    <h3>{title}</h3>
                 </div>
                 <div className="modal-body">
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{message}</p>
+                    <p className="text-secondary" style={{ fontSize: '14px' }}>{message}</p>
                 </div>
                 <div className="modal-footer">
                     <button className="btn btn-ghost btn-md" onClick={onCancel}>Batal</button>

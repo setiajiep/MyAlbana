@@ -7,7 +7,7 @@ export const BottomNav: React.FC = () => {
         { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
         { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas' },
         { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab' },
-        { to: '/dashboard/profile', icon: User, label: 'Profil' }, // Changed from profile link to profile page
+        { to: '/dashboard/profile', icon: User, label: 'Profil' },
     ];
 
     return (
@@ -21,9 +21,7 @@ export const BottomNav: React.FC = () => {
                         end={item.to === '/dashboard'}
                         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
                     >
-                        <div className="bottom-nav-icon">
-                            <Icon size={24} strokeWidth={2.5} />
-                        </div>
+                        <Icon size={22} strokeWidth={2} />
                         <span>{item.label}</span>
                     </NavLink>
                 );

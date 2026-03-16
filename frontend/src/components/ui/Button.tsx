@@ -24,7 +24,7 @@ export function Button({
             {...props}
         >
             {loading ? (
-                <span className="spinner" style={{ width: size === 'sm' ? 14 : 18, height: size === 'sm' ? 14 : 18 }} />
+                <span className="spinner" />
             ) : icon}
             {children}
         </button>

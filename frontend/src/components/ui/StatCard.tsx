@@ -21,20 +21,25 @@ export const StatCard: React.FC<StatCardProps> = ({
     className = '',
     color = 'primary'
 }) => {
-    // Map color prop to CSS variables or literal colors if needed
-    // However, the project seems to use var(--primary-glow) etc.
-    const colorKey = color === 'danger' ? 'error' : color;
-    const bgVar = `var(--${colorKey}-glow)`;
-    const textVar = `var(--${colorKey})`;
+    const colorStyles: Record<string, { bg: string; color: string }> = {
+        primary: { bg: 'var(--primary-glow)', color: 'var(--primary)' },
+        success: { bg: 'rgba(34, 197, 94, 0.08)', color: '#16a34a' },
+        warning: { bg: 'rgba(245, 158, 11, 0.08)', color: '#d97706' },
+        error: { bg: 'rgba(239, 68, 68, 0.08)', color: '#dc2626' },
+        info: { bg: 'rgba(59, 130, 246, 0.08)', color: '#2563eb' },
+        danger: { bg: 'rgba(239, 68, 68, 0.08)', color: '#dc2626' },
+    };
+
+    const style = colorStyles[color];
 
     return (
         <div className={`card animate-fade-in ${className}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                 <div style={{
                     padding: '10px',
-                    borderRadius: '12px',
-                    background: bgVar,
-                    color: textVar
+                    borderRadius: '8px',
+                    background: style.bg,
+                    color: style.color
                 }}>
                     <Icon size={20} />
                 </div>
@@ -42,8 +47,8 @@ export const StatCard: React.FC<StatCardProps> = ({
                     <div style={{
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: trend.isUp ? '#16a34a' : '#ef4444',
-                        background: trend.isUp ? 'rgba(22, 163, 74, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                        color: trend.isUp ? '#16a34a' : '#dc2626',
+                        background: trend.isUp ? 'rgba(22, 163, 74, 0.08)' : 'rgba(220, 38, 38, 0.08)',
                         padding: '2px 8px',
                         borderRadius: '99px'
                     }}>
@@ -52,7 +57,7 @@ export const StatCard: React.FC<StatCardProps> = ({
                 )}
             </div>
             <div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 500 }}>{title}</p>
+                <p className="text-secondary" style={{ fontSize: '13px', fontWeight: 500 }}>{title}</p>
                 <h2 style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{value}</h2>
             </div>
         </div>

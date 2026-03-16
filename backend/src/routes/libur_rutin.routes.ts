@@ -19,15 +19,15 @@ liburRutin.get('/', authMiddleware, async (c) => {
 
 // POST /api/libur-rutin - Admin only
 liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
-    const { hari, minggu_ke, sesi_id, sesi_ids, status, keterangan } = await c.req.json();
-
-    // hari: 0-6
-    if (hari === undefined || hari === null) {
-        return errorResponse(c, 'Validation Error', 'Hari wajib diisi (0-6)', 422);
-    }
-
     try {
-        console.log('Received libur_rutin payload:', { hari, minggu_ke, sesi_ids, status, keterangan });
+        const body = await c.req.json();
+        const { hari, minggu_ke, sesi_ids, status, keterangan } = body;
+
+        console.log('Libur Rutin POST payload:', body);
+
+        if (hari === undefined || hari === null) {
+            return errorResponse(c, 'Validation Error', 'Hari wajib diisi (0-6)', 422);
+        }
 
         const h = Number(hari);
         const mk = Number(minggu_ke || 0);
@@ -38,18 +38,20 @@ liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
         let targetSesiIds: (number | null)[] = [null];
         if (Array.isArray(sesi_ids) && sesi_ids.length > 0) {
             targetSesiIds = sesi_ids.map(id => (id !== null && id !== undefined) ? Number(id) : null);
-        } else if (sesi_id !== undefined && sesi_id !== null && sesi_id !== '') {
-            targetSesiIds = [Number(sesi_id)];
+        } else if (body.sesi_id !== undefined && body.sesi_id !== null && body.sesi_id !== '') {
+            targetSesiIds = [Number(body.sesi_id)];
         }
 
-        console.log('Processing targetSesiIds:', targetSesiIds);
+        console.log('Processing Libur Rutin for sessions:', targetSesiIds);
 
-        // Perform inserts
-        for (const sId of targetSesiIds) {
-            await c.env.DB.prepare(
+        // Use batch to perform multiple inserts efficiently
+        const statements = targetSesiIds.map(sId => 
+            c.env.DB.prepare(
                 'INSERT INTO libur_rutin (hari, minggu_ke, sesi_id, status, keterangan) VALUES (?, ?, ?, ?, ?)'
-            ).bind(h, mk, sId, st, ket).run();
-        }
+            ).bind(h, mk, sId, st, ket)
+        );
+
+        await c.env.DB.batch(statements);
 
         return successResponse(c, null, 'Libur rutin berhasil disimpan');
     } catch (err: any) {
