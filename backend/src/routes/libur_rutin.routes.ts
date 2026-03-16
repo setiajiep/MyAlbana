@@ -27,35 +27,33 @@ liburRutin.post('/', authMiddleware, requireRole('admin'), async (c) => {
     }
 
     try {
-        // Log receipt of data for debugging
-        console.log('Received libur_rutin data:', { hari, minggu_ke, sesi_ids, status, keterangan });
+        console.log('Received libur_rutin payload:', { hari, minggu_ke, sesi_ids, status, keterangan });
 
-        // Logic handle multiple sessions
+        const h = Number(hari);
+        const mk = Number(minggu_ke || 0);
+        const st = status || 'libur';
+        const ket = keterangan || null;
+
+        // Determine session IDs to insert
         let targetSesiIds: (number | null)[] = [null];
-        
-        if (sesi_ids && Array.isArray(sesi_ids) && sesi_ids.length > 0) {
-            targetSesiIds = sesi_ids;
-        } else if (sesi_id) {
-            targetSesiIds = [parseInt(sesi_id as any)];
+        if (Array.isArray(sesi_ids) && sesi_ids.length > 0) {
+            targetSesiIds = sesi_ids.map(id => (id !== null && id !== undefined) ? Number(id) : null);
+        } else if (sesi_id !== undefined && sesi_id !== null && sesi_id !== '') {
+            targetSesiIds = [Number(sesi_id)];
         }
 
-        const statements = targetSesiIds.map(sId => {
-            return c.env.DB.prepare(
-                'INSERT INTO libur_rutin (hari, minggu_ke, sesi_id, status, keterangan) VALUES (?, ?, ?, ?, ?)'
-            ).bind(
-                hari, 
-                minggu_ke !== undefined ? minggu_ke : 0, 
-                sId ? parseInt(sId as any) : null, 
-                status || 'libur', 
-                keterangan || null
-            );
-        });
+        console.log('Processing targetSesiIds:', targetSesiIds);
 
-        await c.env.DB.batch(statements);
+        // Perform inserts
+        for (const sId of targetSesiIds) {
+            await c.env.DB.prepare(
+                'INSERT INTO libur_rutin (hari, minggu_ke, sesi_id, status, keterangan) VALUES (?, ?, ?, ?, ?)'
+            ).bind(h, mk, sId, st, ket).run();
+        }
 
         return successResponse(c, null, 'Libur rutin berhasil disimpan');
     } catch (err: any) {
-        console.error('Error saving libur_rutin:', err);
+        console.error('CRITICAL: Error saving libur_rutin:', err);
         return errorResponse(c, 'Internal Server Error', err.message);
     }
 });
