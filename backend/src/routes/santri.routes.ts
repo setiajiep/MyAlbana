@@ -90,6 +90,29 @@ santri.delete('/:id', authMiddleware, requireRole('admin'), async (c) => {
     return successResponse(c, null, 'Santri berhasil dinonaktifkan');
 });
 
+// DELETE /api/santri/:id/permanent - Admin only
+santri.delete('/:id/permanent', authMiddleware, requireRole('admin'), async (c) => {
+    const id = parseInt(c.req.param('id'));
+
+    const santriData = await c.env.DB.prepare('SELECT id, user_id FROM santri WHERE id = ?').bind(id).first<{ id: number; user_id: number }>();
+    if (!santriData) return errorResponse(c, 'Not Found', 'Santri tidak ditemukan', 404);
+
+    try {
+        // Delete from santri table
+        await c.env.DB.prepare('DELETE FROM santri WHERE id = ?').bind(id).run();
+        
+        // Delete from users table if exists
+        if (santriData.user_id) {
+            await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(santriData.user_id).run();
+        }
+
+        return successResponse(c, null, 'Santri dan akun berhasil dihapus permanen');
+    } catch (err) {
+        console.error('Permanent delete error:', err);
+        return errorResponse(c, 'Server Error', 'Gagal menghapus data secara permanen', 500);
+    }
+});
+
 // PUT /api/santri/:id/validate - Admin only
 santri.put('/:id/validate', authMiddleware, requireRole('admin'), async (c) => {
     const id = parseInt(c.req.param('id'));

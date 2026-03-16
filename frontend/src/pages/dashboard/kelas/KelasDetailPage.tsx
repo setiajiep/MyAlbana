@@ -71,6 +71,7 @@ export function KelasDetailPage() {
     const [sesiForm, setSesiForm] = useState({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: 0, aktif: 1 });
 
     const isAdmin = user?.role === 'admin';
+    const isGuru = user?.role === 'guru';
 
     const fetchData = async () => {
         if (!id) return;
@@ -425,16 +426,18 @@ export function KelasDetailPage() {
                                 footerText="Atur Kitab"
                                 onClick={() => setActiveTab('kitab')}
                             />
-                            <HubCardPremium
-                                icon={<Clock size={28} />}
-                                glowColor="rgba(6, 182, 212, 0.4)"
-                                iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
-                                title="Sesi & Kalender"
-                                subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
-                                footerText="Buka Sesi"
-                                onClick={() => setActiveTab('sesi_kalender')}
-                            />
                         </>
+                    )}
+                    {(isAdmin || isGuru) && (
+                        <HubCardPremium
+                            icon={<Clock size={28} />}
+                            glowColor="rgba(6, 182, 212, 0.4)"
+                            iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
+                            title="Sesi & Kalender"
+                            subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
+                            footerText="Buka Sesi"
+                            onClick={() => setActiveTab('sesi_kalender')}
+                        />
                     )}
                 </div>
             ) : (

@@ -23,6 +23,10 @@ export const santriService = {
         const res = await apiClient.delete(`/api/santri/${id}`);
         return res.data;
     },
+    async deletePermanent(id: number) {
+        const res = await apiClient.delete(`/api/santri/${id}/permanent`);
+        return res.data;
+    },
     async validate(id: number, action: 'terima' | 'tolak', kelompok?: string) {
         const res = await apiClient.put(`/api/santri/${id}/validate`, { action, kelompok });
         return res.data;
@@ -140,12 +144,20 @@ export const userService = {
         const res = await apiClient.get('/api/users', { params });
         return res.data;
     },
+    async create(data: unknown) {
+        const res = await apiClient.post('/api/users', data);
+        return res.data;
+    },
     async update(id: number, data: unknown) {
         const res = await apiClient.put(`/api/users/${id}`, data);
         return res.data;
     },
     async delete(id: number) {
         const res = await apiClient.delete(`/api/users/${id}`);
+        return res.data;
+    },
+    async deletePermanent(id: number) {
+        const res = await apiClient.delete(`/api/users/${id}/permanent`);
         return res.data;
     },
 };

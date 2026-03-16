@@ -4,8 +4,16 @@ import { signJWT } from '../utils/jwt';
 import { hashPassword, comparePassword } from '../utils/password';
 import { successResponse, errorResponse } from '../utils/response';
 import { authMiddleware } from '../middleware/auth.middleware';
+import { sendEmail } from '../utils/email';
 
 const auth = new Hono<{ Bindings: Env }>();
+
+// Helper to generate random token
+function generateResetToken(): string {
+    const array = new Uint8Array(32);
+    crypto.getRandomValues(array);
+    return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // POST /api/auth/register
 auth.post('/register', async (c) => {
@@ -160,6 +168,119 @@ auth.post('/change-password', authMiddleware, async (c) => {
         return successResponse(c, null, 'Password berhasil diubah');
     } catch (err) {
         return errorResponse(c, 'Server Error', 'Gagal mengubah password', 500);
+    }
+});
+
+// POST /api/auth/forgot-password
+auth.post('/forgot-password', async (c) => {
+    try {
+        const { email } = await c.req.json();
+
+        if (!email) {
+            return errorResponse(c, 'Validation Error', 'Email wajib diisi', 422);
+        }
+
+        const user = await c.env.DB.prepare(
+            'SELECT id, email, name FROM users WHERE email = ? AND status != \'pending\''
+        ).bind(email).first<{ id: number; email: string; name: string }>();
+
+        if (!user) {
+            // Return success to prevent email enumeration
+            return successResponse(c, null, 'Jika email terdaftar, link reset password telah dikirim');
+        }
+
+        // Invalidate existing tokens
+        await c.env.DB.prepare(
+            'UPDATE password_reset_tokens SET used = 1 WHERE user_id = ? AND used = 0'
+        ).bind(user.id).run();
+
+        // Generate new token
+        const token = generateResetToken();
+        const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
+
+        await c.env.DB.prepare(
+            'INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (?, ?, ?)'
+        ).bind(user.id, token, expiresAt).run();
+
+        // Send email via MailChannels
+        const resetLink = `${c.env.FRONTEND_URL}/reset-password/${token}`;
+        
+        await sendEmail({
+            to: user.email,
+            toName: user.name,
+            subject: 'Reset Password MyAlbana',
+            content: `
+                <div style="font-family: sans-serif; padding: 20px; color: #333;">
+                    <h2>Halo, ${user.name}</h2>
+                    <p>Kami menerima permintaan untuk mereset password akun MyAlbana Anda.</p>
+                    <p>Silakan klik tombol di bawah ini untuk melanjutkan:</p>
+                    <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #3b82f6; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 20px 0;">Reset Password Saya</a>
+                    <p>Link ini akan kadaluarsa dalam 1 jam.</p>
+                    <p>Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #666;">MyAlbana - Sistem Manajemen Pondok Pesantren</p>
+                </div>
+            `
+        });
+
+        console.log(`[PASSWORD RESET] Token for ${user.email}: ${token}`);
+
+        return successResponse(c, null, 'Jika email terdaftar, link reset password telah dikirim');
+    } catch (err) {
+        console.error('Forgot password error:', err);
+        return errorResponse(c, 'Server Error', 'Terjadi kesalahan, coba lagi', 500);
+    }
+});
+
+// POST /api/auth/reset-password
+auth.post('/reset-password', async (c) => {
+    try {
+        const { token, new_password } = await c.req.json();
+
+        if (!token || !new_password) {
+            return errorResponse(c, 'Validation Error', 'Token dan password baru wajib diisi', 422);
+        }
+
+        if (new_password.length < 8) {
+            return errorResponse(c, 'Validation Error', 'Password baru minimal 8 karakter', 422);
+        }
+
+        // Validate token
+        const resetToken = await c.env.DB.prepare(
+            `SELECT prt.user_id, prt.expires_at, prt.used, u.email 
+             FROM password_reset_tokens prt
+             JOIN users u ON prt.user_id = u.id
+             WHERE prt.token = ?`
+        ).bind(token).first<{ user_id: number; expires_at: string; used: number; email: string }>();
+
+        if (!resetToken) {
+            return errorResponse(c, 'Invalid token', 'Token tidak valid', 400);
+        }
+
+        if (resetToken.used === 1) {
+            return errorResponse(c, 'Token used', 'Token sudah digunakan', 400);
+        }
+
+        const now = new Date().toISOString();
+        if (resetToken.expires_at < now) {
+            return errorResponse(c, 'Token expired', 'Token sudah kadaluarsa', 400);
+        }
+
+        // Update password
+        const newHash = await hashPassword(new_password);
+        await c.env.DB.prepare(
+            'UPDATE users SET password_hash = ?, updated_at = datetime(\'now\') WHERE id = ?'
+        ).bind(newHash, resetToken.user_id).run();
+
+        // Mark token as used
+        await c.env.DB.prepare(
+            'UPDATE password_reset_tokens SET used = 1 WHERE token = ?'
+        ).bind(token).run();
+
+        return successResponse(c, null, 'Password berhasil direset');
+    } catch (err) {
+        console.error('Reset password error:', err);
+        return errorResponse(c, 'Server Error', 'Gagal mereset password', 500);
     }
 });
 

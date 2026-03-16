@@ -27,6 +27,16 @@ export const authService = {
         return res.data;
     },
 
+    async forgotPassword(email: string) {
+        const res = await apiClient.post('/api/auth/forgot-password', { email });
+        return res.data;
+    },
+
+    async resetPassword(token: string, new_password: string) {
+        const res = await apiClient.post('/api/auth/reset-password', { token, new_password });
+        return res.data;
+    },
+
     async updateProfile(data: { name?: string; email?: string }) {
         const res = await apiClient.put('/api/users/profile', data);
         return res.data;

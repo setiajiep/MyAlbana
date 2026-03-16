@@ -6,7 +6,7 @@ import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
-import { Edit, Trash2, Settings } from 'lucide-react';
+import { Edit, Trash2, Settings, UserPlus, XCircle } from 'lucide-react';
 import type { UserModel } from '../../types/models';
 
 export function UserManagementPage() {
@@ -19,11 +19,14 @@ export function UserManagementPage() {
     const [roleFilter, setRoleFilter] = useState('');
     const [editTarget, setEditTarget] = useState<UserModel | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<UserModel | null>(null);
+    const [permanentTarget, setPermanentTarget] = useState<UserModel | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
     const LIMIT = 15;
-    const [editForm, setEditForm] = useState({ name: '', email: '', role: 'santri', status: 'active' });
+    const [editForm, setEditForm] = useState({ name: '', email: '', role: 'santri', status: 'active', password: '' });
+    const [isCreate, setIsCreate] = useState(false);
+    const [showModal, setShowModal] = useState(false);
 
     const fetchData = async () => {
         setLoading(true);
@@ -44,19 +47,35 @@ export function UserManagementPage() {
 
     const openEdit = (u: UserModel) => {
         setEditTarget(u);
-        setEditForm({ name: u.name, email: u.email, role: u.role, status: u.status });
+        setEditForm({ name: u.name, email: u.email, role: u.role, status: u.status, password: '' });
+        setIsCreate(false);
+        setShowModal(true);
+    };
+
+    const openCreate = () => {
+        setEditTarget(null);
+        setEditForm({ name: '', email: '', role: 'santri', status: 'active', password: '' });
+        setIsCreate(true);
+        setShowModal(true);
     };
 
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
-        if (!editTarget) return;
         setSaving(true);
         try {
-            await userService.update(editTarget.id, editForm);
-            addToast('success', 'User berhasil diperbarui');
-            setEditTarget(null);
+            if (isCreate) {
+                await userService.create(editForm);
+                addToast('success', 'User baru berhasil ditambahkan');
+            } else if (editTarget) {
+                await userService.update(editTarget.id, editForm);
+                addToast('success', 'User berhasil diperbarui');
+            }
+            setShowModal(false);
             fetchData();
-        } catch { addToast('error', 'Gagal memperbarui user'); }
+        } catch (err: any) {
+            const msg = err.response?.data?.message || 'Gagal menyimpan user';
+            addToast('error', msg);
+        }
         finally { setSaving(false); }
     };
 
@@ -69,6 +88,21 @@ export function UserManagementPage() {
             setDeleteTarget(null);
             fetchData();
         } catch { addToast('error', 'Gagal menghapus user'); }
+        finally { setDeleteLoading(false); }
+    };
+
+    const handlePermanentDelete = async () => {
+        if (!permanentTarget) return;
+        setDeleteLoading(true);
+        try {
+            await userService.deletePermanent(permanentTarget.id);
+            addToast('success', 'User berhasil dihapus permanen');
+            setPermanentTarget(null);
+            fetchData();
+        } catch (err: any) {
+            const msg = err.response?.data?.message || 'Gagal menghapus user secara permanen';
+            addToast('error', msg);
+        }
         finally { setDeleteLoading(false); }
     };
 
@@ -92,6 +126,10 @@ export function UserManagementPage() {
                         Kelola hak akses, peranan, dan status akun pengguna sistem.
                     </p>
                 </div>
+                <button className="btn btn-primary" onClick={openCreate} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 24px', borderRadius: 12, boxShadow: '0 4px 12px var(--primary-shadow)' }}>
+                    <UserPlus size={18} />
+                    <span>Tambah User</span>
+                </button>
             </div>
 
             <div className="card" style={{ padding: 20, marginBottom: 20 }}>
@@ -165,8 +203,9 @@ export function UserManagementPage() {
                                     </td>
                                     <td data-label="Aksi">
                                         <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(u)}><Edit size={14} /></button>
-                                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(u)} style={{ color: 'var(--error)' }}><Trash2 size={14} /></button>
+                                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(u)} title="Edit User"><Edit size={14} /></button>
+                                            <button className="btn btn-ghost btn-sm" onClick={() => setDeleteTarget(u)} title="Nonaktifkan" style={{ color: 'var(--text-muted)' }}><Trash2 size={14} /></button>
+                                            <button className="btn btn-ghost btn-sm" onClick={() => setPermanentTarget(u)} title="HAPUS PERMANEN" style={{ color: 'var(--error)' }}><XCircle size={14} /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -181,15 +220,15 @@ export function UserManagementPage() {
             </div>
 
             <Modal
-                isOpen={!!editTarget}
-                onClose={() => setEditTarget(null)}
-                title="Edit User"
+                isOpen={showModal}
+                onClose={() => setShowModal(false)}
+                title={isCreate ? 'Tambah User Baru' : 'Edit User'}
                 size="sm"
                 footer={
                     <>
-                        <button className="btn btn-ghost btn-md" onClick={() => setEditTarget(null)}>Batal</button>
+                        <button className="btn btn-ghost btn-md" onClick={() => setShowModal(false)}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleSave as unknown as (e: MouseEvent<HTMLButtonElement>) => void} disabled={saving}>
-                            {saving ? <span className="spinner" /> : 'Simpan'}
+                            {saving ? <span className="spinner" /> : isCreate ? 'Tambah User' : 'Simpan'}
                         </button>
                     </>
                 }
@@ -203,6 +242,12 @@ export function UserManagementPage() {
                         <label className="form-label">Email</label>
                         <input type="email" className="form-input" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} required />
                     </div>
+                    {isCreate && (
+                        <div className="form-group">
+                            <label className="form-label">Password</label>
+                            <input type="password" className="form-input" value={editForm.password} onChange={e => setEditForm(p => ({ ...p, password: e.target.value }))} required placeholder="Minimal 6 karakter" />
+                        </div>
+                    )}
                     <div className="form-group">
                         <label className="form-label">Role</label>
                         <select className="form-input" value={editForm.role} onChange={e => setEditForm(p => ({ ...p, role: e.target.value }))}>
@@ -229,6 +274,16 @@ export function UserManagementPage() {
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteTarget(null)}
                 confirmText="Nonaktifkan"
+                loading={deleteLoading}
+            />
+
+            <ConfirmDialog
+                isOpen={!!permanentTarget}
+                title="HAPUS PERMANEN USER"
+                message={`PERINGATAN: Anda akan menghapus user ${permanentTarget?.name} secara PERMANEN. Tindakan ini tidak dapat dibatalkan.`}
+                onConfirm={handlePermanentDelete}
+                onCancel={() => setPermanentTarget(null)}
+                confirmText="HAPUS PERMANEN"
                 loading={deleteLoading}
             />
         </div>

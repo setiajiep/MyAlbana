@@ -7,7 +7,7 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Search, Edit, Trash2, Users, MapPin } from 'lucide-react';
+import { Search, Edit, Trash2, Users, MapPin, XCircle } from 'lucide-react';
 import type { Santri } from '../../types/models';
 
 export function SantriPage() {
@@ -20,6 +20,7 @@ export function SantriPage() {
     const [statusFilter, setStatusFilter] = useState('');
     const [editModal, setEditModal] = useState<Santri | null>(null);
     const [deleteConfirm, setDeleteConfirm] = useState<Santri | null>(null);
+    const [permanentDelete, setPermanentDelete] = useState<Santri | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [editForm, setEditForm] = useState<Partial<Santri>>({});
     const [editLoading, setEditLoading] = useState(false);
@@ -59,6 +60,21 @@ export function SantriPage() {
             fetchData();
         } catch {
             addToast('error', 'Gagal menghapus santri');
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
+
+    const handlePermanentDelete = async () => {
+        if (!permanentDelete) return;
+        setDeleteLoading(true);
+        try {
+            await santriService.deletePermanent(permanentDelete.id);
+            addToast('success', 'Santri dan akun berhasil dihapus permanen');
+            setPermanentDelete(null);
+            fetchData();
+        } catch {
+            addToast('error', 'Gagal menghapus santri secara permanen');
         } finally {
             setDeleteLoading(false);
         }
@@ -223,8 +239,11 @@ export function SantriPage() {
                                                 <button className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" style={{ width: 32, height: 32, padding: 0 }}>
                                                     <Edit size={14} />
                                                 </button>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(s)} title="Nonaktifkan Santri" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(s)} title="Nonaktifkan Santri" style={{ width: 32, height: 32, padding: 0, color: 'var(--text-muted)' }}>
                                                     <Trash2 size={14} />
+                                                </button>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => setPermanentDelete(s)} title="HAPUS PERMANEN" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
+                                                    <XCircle size={14} />
                                                 </button>
                                             </div>
                                         </td>
@@ -347,6 +366,16 @@ export function SantriPage() {
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteConfirm(null)}
                 confirmText="Ya, Nonaktifkan"
+                loading={deleteLoading}
+            />
+
+            <ConfirmDialog
+                isOpen={!!permanentDelete}
+                title="HAPUS PERMANEN SANTRI"
+                message={`PERINGATAN: Anda akan menghapus data santri ${permanentDelete?.nama} dan AKUN-nya secara permanen. Tindakan ini tidak dapat dibatalkan.`}
+                onConfirm={handlePermanentDelete}
+                onCancel={() => setPermanentDelete(null)}
+                confirmText="HAPUS PERMANEN"
                 loading={deleteLoading}
             />
         </div>
