@@ -508,11 +508,13 @@ button {
   inset: 0;
   background: rgba(15, 23, 42, 0.5);
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* Changed from center to prevent top cut-off */
   justify-content: center;
   z-index: 3000;
-  padding: 20px;
+  padding: 40px 20px; /* Added more vertical padding */
+  overflow-y: auto; /* Allow scrolling the overlay if modal is too tall */
   animation: fadeIn 0.2s ease;
+  backdrop-filter: blur(4px); /* Modern touch */
 }
 
 .modal-content {
