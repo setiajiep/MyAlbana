@@ -51,7 +51,7 @@ export function LandingPage() {
                         <img src="/LOGO.png" alt="Logo" style={{ width: 42, height: 42, objectFit: 'contain' }} />
                         <div>
                             <div className="logo-text" style={{ color: 'var(--primary)', fontWeight: 900, fontSize: 22, letterSpacing: '-1px' }}>MyAlbana</div>
-                            <div className="logo-subtext" style={{ color: 'var(--text-secondary)', fontSize: 10, fontWeight: 800, letterSpacing: '1px' }}>OFFICIAL IBSMS</div>
+                            <div className="logo-subtext" style={{ color: 'var(--text-secondary)', fontSize: 10, fontWeight: 800, letterSpacing: '1px' }}>BURHAN ALBANA ISLAMIC BOARDING SCHOOL</div>
                         </div>
                     </div>
 
@@ -59,7 +59,7 @@ export function LandingPage() {
                     <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
                         <a href="#hero" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontSize: 14, fontWeight: 700 }}>Beranda</a>
                         <a href="#tentang" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Profil</a>
-                        <a href="#fitur" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Fitur</a>
+                        <a href="#fitur" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Layanan</a>
                         <a href="#berita" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Warta</a>
                         <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }}></div>
                         <link rel="stylesheet" href="" />
@@ -91,7 +91,7 @@ export function LandingPage() {
                     </div>
                     <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Beranda</a>
                     <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Profil</a>
-                    <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Fitur Utama</a>
+                    <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Layanan Terpadu</a>
                     <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', textDecoration: 'none' }}>Warta Pesantren</a>
                     <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <Link to="/login" className="btn btn-ghost" style={{ borderRadius: 14, padding: 16 }}>Masuk Portal</Link>
@@ -107,16 +107,15 @@ export function LandingPage() {
                 position: 'relative'
             }}>
                 <div className="container" style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 12, fontWeight: 900, color: 'var(--primary)', letterSpacing: '4px', marginBottom: 16 }}>
-                        ISLAMIC BOARDING SCHOOL MANAGEMENT SYSTEM
+                    <div style={{ fontSize: 13, fontWeight: 900, color: 'var(--primary)', letterSpacing: '2px', marginBottom: 16, textTransform: 'uppercase' }}>
+                        Selamat Datang di Pondok Pesantren Kutubisittah Burhan Albana
                     </div>
-                    <h1 style={{ fontSize: 'clamp(36px, 7vw, 72px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-2px', marginBottom: 20 }}>
-                        Modern Way to <br />
-                        <span style={{ color: 'var(--primary)' }}>Manage Pesantren.</span>
+                    <h1 style={{ fontSize: 'clamp(32px, 6vw, 64px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-1px', marginBottom: 24, padding: '0 20px' }}>
+                        Mengkaji Mengamalkan Sunnah <br />
+                        <span style={{ color: 'var(--primary)' }}>Menerampilkan 29 Karakter Luhur.</span>
                     </h1>
-                    <p style={{ fontSize: 18, color: 'var(--text-secondary)', maxWidth: 700, margin: '0 auto 40px', lineHeight: 1.6 }}>
-                        Satu pintu manajemen pondok pesantren untuk monitoring santri,
-                        absensi digital, rekapitulasi progres kurikulum, dll.
+                    <p style={{ fontSize: 17, color: 'var(--text-secondary)', maxWidth: 840, margin: '0 auto 40px', lineHeight: 1.7 }}>
+                        Kami memadukan Kurikulum Pondok Pesantren Klasik dengan sistem monitoring modern, memberikan kemudahan bagi guru, dan orang tua untuk memantau ketercapaian akademik dan perkembangan akhlak peserta didik dan putra-putrinya secara nyata.
                     </p>
                     <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
                         <Link to="/login" className="btn btn-primary" style={{ padding: '16px 36px', borderRadius: 14, fontSize: 16, fontWeight: 800 }}>
@@ -137,8 +136,8 @@ export function LandingPage() {
             <section id="tentang" style={{ padding: '80px 0' }}>
                 <div className="container">
                     <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 60, alignItems: 'center' }}>
-                        <div style={{ padding: 32, borderRadius: 32, background: '#f8fafc', border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'center' }}>
-                            <img src="/LOGO.png" alt="Profile" style={{ width: '100%', maxWidth: 300, filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.06))' }} />
+                        <div style={{ height: 480, borderRadius: 32, overflow: 'hidden', background: '#f8fafc', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)' }}>
+                            <img src="/images/pesantren.png" alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </div>
                         <div>
                             <div className="section-label" style={{ marginBottom: 12 }}>{profil?.title || 'TENTANG KAMI'}</div>

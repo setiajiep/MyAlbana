@@ -1,6 +1,7 @@
 // Type definitions for environment bindings
 export interface Env {
     DB: D1Database;
+    R2: R2Bucket;
     JWT_SECRET: string;
     FRONTEND_URL: string;
     JWT_EXPIRY: string;

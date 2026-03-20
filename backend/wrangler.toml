@@ -13,3 +13,8 @@ binding = "DB"
 database_name = "myalbana-db"
 database_id = "7d259587-c1fb-43a2-b5fe-3e75debdfa0c"
 migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "myalbana-assets"
+preview_bucket_name = "myalbana-assets-preview"
