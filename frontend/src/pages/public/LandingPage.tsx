@@ -102,29 +102,89 @@ export function LandingPage() {
 
             {/* Hero Section */}
             <section id="hero" style={{
-                paddingTop: 140, paddingBottom: 80,
-                background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%)',
+                paddingTop: 'clamp(100px, 15vh, 160px)',
+                paddingBottom: 'clamp(60px, 10vh, 100px)',
+                background: 'radial-gradient(circle at top right, #f0fdf4 0%, #ffffff 70%)',
                 position: 'relative'
             }}>
                 <div className="container" style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 13, fontWeight: 900, color: 'var(--primary)', letterSpacing: '2px', marginBottom: 16, textTransform: 'uppercase' }}>
-                        Selamat Datang di Pondok Pesantren Kutubisittah Burhan Albana
+                    <div style={{ 
+                        fontSize: 'clamp(12px, 2vw, 14px)', 
+                        fontWeight: 800, 
+                        color: 'var(--primary)', 
+                        letterSpacing: '0.25em', 
+                        marginBottom: 16, 
+                        textTransform: 'uppercase',
+                        opacity: 0.9
+                    }}>
+                        Selamat Datang di
                     </div>
-                    <h1 style={{ fontSize: 'clamp(32px, 6vw, 64px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-1px', marginBottom: 24, padding: '0 20px' }}>
-                        Mengkaji Mengamalkan Sunnah <br />
-                        <span style={{ color: 'var(--primary)' }}>Menerampilkan 29 Karakter Luhur.</span>
+                    <div style={{ 
+                        fontSize: 'clamp(20px, 4vw, 36px)', 
+                        fontWeight: 700, 
+                        color: '#1e293b', 
+                        marginBottom: 4, 
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1.2
+                    }}>
+                        Pondok Pesantren Kutubisittah
+                    </div>
+                    <h1 style={{ 
+                        fontSize: 'clamp(44px, 12vw, 92px)', 
+                        fontWeight: 900, 
+                        lineHeight: 0.95, 
+                        letterSpacing: '-0.05em', 
+                        marginBottom: 32, 
+                        color: '#0f172a' 
+                    }}>
+                        <span style={{ color: 'var(--primary)', display: 'inline-block' }}>BURHAN</span> <br className="mobile-only" /> ALBANA
                     </h1>
-                    <p style={{ fontSize: 17, color: 'var(--text-secondary)', maxWidth: 840, margin: '0 auto 40px', lineHeight: 1.7 }}>
-                        Kami memadukan Kurikulum Pondok Pesantren Klasik dengan sistem monitoring modern, memberikan kemudahan bagi guru, dan orang tua untuk memantau ketercapaian akademik dan perkembangan akhlak peserta didik dan putra-putrinya secara nyata.
-                    </p>
-                    <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <Link to="/login" className="btn btn-primary" style={{ padding: '16px 36px', borderRadius: 14, fontSize: 16, fontWeight: 800 }}>
-                            Mulai Sekarang <ArrowRight size={18} style={{ marginLeft: 8 }} />
+                    <div style={{ maxWidth: 840, margin: '0 auto 48px', padding: '0 10px' }}>
+                        <div style={{ 
+                            fontSize: 'clamp(17px, 3vw, 24px)', 
+                            fontWeight: 700, 
+                            color: '#334155', 
+                            marginBottom: 8,
+                            lineHeight: 1.3
+                        }}>
+                            Mengkaji Mengamalkan Sunnah
+                        </div>
+                        <div style={{ 
+                            fontSize: 'clamp(14px, 2.2vw, 18px)', 
+                            fontWeight: 500, 
+                            color: '#64748b',
+                            lineHeight: 1.6
+                        }}>
+                            Menerampilkan 29 Karakter Luhur.
+                        </div>
+                    </div>
+                    <div style={{ 
+                        display: 'flex', 
+                        gap: 12, 
+                        justifyContent: 'center', 
+                        flexWrap: 'wrap',
+                        padding: '0 20px'
+                    }}>
+                        <Link to="/login" className="btn btn-primary hero-btn" style={{ 
+                            padding: '16px 36px', 
+                            borderRadius: 14, 
+                            fontSize: 16, 
+                            fontWeight: 800,
+                            minWidth: 'clamp(160px, 40vw, 200px)',
+                            boxShadow: '0 10px 25px -5px rgba(22, 163, 74, 0.4)'
+                        }}>
+                            Mulai Sekarang
                         </Link>
-                        <Link to="/daftar" className="btn" style={{
-                            padding: '16px 36px', borderRadius: 14, fontSize: 16, fontWeight: 800,
-                            background: '#f0fdf4', color: '#16a34a', border: '1px solid #dcfce7',
-                            boxShadow: '0 4px 12px rgba(22, 163, 74, 0.08)'
+                        <Link to="/daftar" className="btn hero-btn" style={{
+                            padding: '16px 36px', 
+                            borderRadius: 14, 
+                            fontSize: 16, 
+                            fontWeight: 800,
+                            minWidth: 'clamp(160px, 40vw, 200px)',
+                            background: '#ffffff', 
+                            color: '#16a34a', 
+                            border: '1.5px solid #dcfce7',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
                         }}>
                             Pendaftaran Online
                         </Link>
@@ -133,18 +193,39 @@ export function LandingPage() {
             </section>
 
             {/* Profil Section */}
-            <section id="tentang" style={{ padding: '80px 0' }}>
+            <section id="tentang" style={{ padding: 'clamp(60px, 10vh, 100px) 0', background: 'white' }}>
                 <div className="container">
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 60, alignItems: 'center' }}>
-                        <div style={{ height: 480, borderRadius: 32, overflow: 'hidden', background: '#f8fafc', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)' }}>
-                            <img src="/images/pesantren.png" alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.25fr)', gap: 'clamp(40px, 8vw, 100px)', alignItems: 'center' }}>
+                        <div style={{ 
+                            padding: 'clamp(40px, 8vw, 80px)', 
+                            borderRadius: 'clamp(40px, 10vw, 64px)', 
+                            background: '#f8fafc', 
+                            border: '1px solid var(--border-light)', 
+                            display: 'flex', 
+                            justifyContent: 'center',
+                            boxShadow: '0 20px 50px -20px rgba(0,0,0,0.05)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <img src="/LOGO.png" alt="Burhan Albana Logo" style={{ width: '100%', maxWidth: 280, height: 'auto', filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.08))' }} />
                         </div>
                         <div>
-                            <div className="section-label" style={{ marginBottom: 12 }}>{profil?.title || 'TENTANG KAMI'}</div>
-                            <h2 style={{ fontSize: 36, fontWeight: 900, lineHeight: 1.1, marginBottom: 20 }}>
-                                Mencetak Generus Muballigh <br /> yang memiliki <span style={{ color: 'var(--primary)' }}>29 Karakter Luhur.</span>
+                            <div className="section-label" style={{ marginBottom: 16, opacity: 0.8 }}>{profil?.title || 'SEKILAS PROFIL'}</div>
+                            <h2 style={{ 
+                                fontSize: 'clamp(28px, 5vw, 42px)', 
+                                fontWeight: 900, 
+                                lineHeight: 1.15, 
+                                marginBottom: 24,
+                                color: '#0f172a'
+                            }}>
+                                Mencetak Generus <span style={{ color: 'var(--primary)' }}>Muballigh</span> <br /> yang Berkarakter Luhur.
                             </h2>
-                            <div style={{ fontSize: 16, lineHeight: 1.8, color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}>
+                            <div style={{ 
+                                fontSize: 'clamp(15px, 2.5vw, 17px)', 
+                                lineHeight: 1.8, 
+                                color: '#475569', 
+                                whiteSpace: 'pre-line' 
+                            }}>
                                 {profil?.content}
                             </div>
                         </div>
@@ -294,21 +375,31 @@ export function LandingPage() {
             </footer>
 
             <style>{`
-                .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-                .section-label { font-size: 10px; font-weight: 900; letter-spacing: 2.5px; color: var(--primary); text-transform: uppercase; }
+                .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 40px); }
+                .section-label { font-size: 11px; font-weight: 800; letter-spacing: 0.2em; color: var(--primary); text-transform: uppercase; }
                 
+                .mobile-only { display: none; }
+                
+                .hero-btn {
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                }
+                .hero-btn:hover {
+                    transform: translateY(-4px);
+                    filter: brightness(1.05);
+                }
+
                 @media (max-width: 1024px) {
                     .nav-links { display: none !important; }
                     .mobile-toggle { display: block !important; }
-                    .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+                    .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; text-align: center; }
+                    .responsive-grid div { display: flex; flex-direction: column; align-items: center; }
                     .footer-grid { grid-template-columns: 1fr 1fr !important; }
                 }
 
                 @media (max-width: 768px) {
-                    .container { padding: 0 20px; }
-                    h1 { font-size: 36px !important; line-height: 1.2 !important; }
-                    .responsive-grid { gap: 32px !important; }
-                    .footer-grid { grid-template-columns: 1fr !important; }
+                    .mobile-only { display: block; }
+                    .container { padding: 0 24px; }
+                    .responsive-grid { gap: 48px !important; }
                     footer { padding: 60px 0 30px !important; }
                 }
             `}</style>
