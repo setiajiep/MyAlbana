@@ -46,7 +46,7 @@ users.post('/', authMiddleware, requireRole('admin'), async (c) => {
         const hashedPassword = await hashPassword(password);
         
         const result = await c.env.DB.prepare(
-            "INSERT INTO users (name, email, password, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
+            "INSERT INTO users (name, email, password_hash, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
         ).bind(name, email, hashedPassword, role, status || 'active').run();
 
         const newUser = await c.env.DB.prepare('SELECT id, name, email, role, status FROM users WHERE id = ?')
