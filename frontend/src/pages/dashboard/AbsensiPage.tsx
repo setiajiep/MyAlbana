@@ -119,23 +119,22 @@ export function AbsensiPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 48, flexDirection: 'column', alignItems: 'flex-start', gap: 32 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 14, fontWeight: 600 }}>
-                    <ArrowLeft size={16} /> Kembali
+            <div style={{ marginBottom: 24 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 13, fontWeight: 700, boxShadow: 'var(--shadow-xs)' }}>
+                    <ArrowLeft size={14} /> Kembali
                 </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%' }}>
-                    <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 12 }}>
-                            <div style={{ background: 'var(--primary-glow)', padding: 14, borderRadius: 16, color: 'var(--primary)', display: 'flex', boxShadow: '0 6px 16px var(--primary-shadow)' }}>
-                                <ClipboardList size={28} />
-                            </div>
-                            <h1 className="page-title" style={{ fontSize: 32, fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-                                Absensi Kegiatan
-                            </h1>
-                        </div>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 17, maxWidth: 650, lineHeight: 1.6, margin: 0 }}>
-                            Kelola kehadiran santri berdasarkan kelas dan sesi waktu dengan rapi.
-                        </p>
+            </div>
+
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <ClipboardList size={28} />
+                    </div>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">
+                            Absensi Kegiatan {searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` - ${kelasList.find(k => k.id === kelasId).nama_kelas}` : ''}
+                        </h1>
+                        <p className="premium-header-subtitle">Kelola kehadiran santri berdasarkan kelas dan sesi waktu dengan rapi.</p>
                     </div>
                 </div>
             </div>
@@ -187,14 +186,16 @@ export function AbsensiPage() {
 
             <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>
                 <div className="auto-grid" style={{ gap: 16 }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Landmark size={14} style={{ color: 'var(--primary)' }} /> Pilih Kelas
-                        </label>
-                        <select className="form-input" style={{ background: '#f8fafc' }} value={kelasId} onChange={e => setKelasId(parseInt(e.target.value))}>
-                            {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
-                        </select>
-                    </div>
+                    {!searchParams.get('kelas_id') && (
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <Landmark size={14} style={{ color: 'var(--primary)' }} /> Pilih Kelas
+                            </label>
+                            <select className="form-input" style={{ background: '#f8fafc' }} value={kelasId} onChange={e => setKelasId(parseInt(e.target.value))}>
+                                {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
+                            </select>
+                        </div>
+                    )}
                     <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <Clock size={14} style={{ color: 'var(--primary)' }} /> Pilih Sesi

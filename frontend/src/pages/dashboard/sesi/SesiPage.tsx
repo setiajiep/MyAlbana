@@ -173,32 +173,30 @@ export function SesiPage() {
         <div className="page-content animate-fade-in">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header" style={{ marginBottom: 32 }}>
-                <div>
-                    <h1 className="page-title" style={{ fontSize: 24, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 10, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px rgba(22, 163, 74, 0.15)' }}>
-                            <Calendar size={22} />
-                        </div>
-                        Sesi & Kalender Akademik
-                    </h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: 8, fontSize: 14, fontWeight: 500 }}>
-                        Manajemen waktu pengajaran, agenda kegiatan, dan hari libur santri.
-                    </p>
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <Calendar size={28} />
+                    </div>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Sesi & Kalender Akademik</h1>
+                        <p className="premium-header-subtitle">Manajemen waktu pengajaran, agenda kegiatan, dan hari libur santri.</p>
+                    </div>
                 </div>
                 
                 <div style={{ display: 'flex', gap: 10 }}>
                     {viewMode === 'sesi' && (
-                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1 }); setIsSesiModalOpen(true); }}>
+                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1 }); setIsSesiModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                             <Plus size={18} /> Tambah Sesi
                         </button>
                     )}
                     {viewMode === 'kalender' && (
-                        <button className="btn btn-primary" onClick={() => setIsAgendaModalOpen(true)}>
+                        <button className="btn btn-primary" onClick={() => setIsAgendaModalOpen(true)} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                             <Plus size={18} /> Atur Libur / Agenda
                         </button>
                     )}
                     {viewMode === 'libur_rutin' && (
-                        <button className="btn btn-primary" onClick={() => { setLiburRutinForm({ hari: 1, minggu_ke: 0, sesi_ids: [], keterangan: '' }); setIsLiburRutinModalOpen(true); }}>
+                        <button className="btn btn-primary" onClick={() => { setLiburRutinForm({ hari: 1, minggu_ke: 0, sesi_ids: [], keterangan: '' }); setIsLiburRutinModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                             <Plus size={18} /> Tambah Libur Rutin
                         </button>
                     )}

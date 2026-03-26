@@ -88,6 +88,13 @@ export function JurnalPengajianPage() {
 
     useEffect(() => { fetchData(); }, [filterKelas]);
 
+    useEffect(() => {
+        const action = searchParams.get('action');
+        if (action === 'create') {
+            setIsModalOpen(true);
+        }
+    }, [searchParams]);
+
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSaving(true);
@@ -103,30 +110,27 @@ export function JurnalPengajianPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 48, flexDirection: 'column', alignItems: 'flex-start', gap: 32 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 14, fontWeight: 600 }}>
-                    <ArrowLeft size={16} /> Kembali
+            <div style={{ marginBottom: 24 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 13, fontWeight: 700, boxShadow: 'var(--shadow-xs)' }}>
+                    <ArrowLeft size={14} /> Kembali
                 </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%', flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1, minWidth: 300 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 12 }}>
-                            <div style={{ background: 'var(--primary-glow)', padding: 14, borderRadius: 16, color: 'var(--primary)', display: 'flex', boxShadow: '0 6px 16px var(--primary-shadow)' }}>
-                                <BookMarked size={28} />
-                            </div>
-                            <h1 className="page-title" style={{ fontSize: 32, fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-                                Jurnal Pengajian
-                            </h1>
-                        </div>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 17, maxWidth: 650, lineHeight: 1.6, margin: 0 }}>
-                            Pencatatan progres pengajian kitab harian berdasarkan kelas dan sesi yang terintegrasi.
-                        </p>
+            </div>
+
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <BookMarked size={28} />
                     </div>
-                    {canInput && (
-                        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ padding: '14px 28px', height: 'fit-content', fontSize: 15, fontWeight: 700, borderRadius: 14, boxShadow: '0 8px 20px var(--primary-shadow)' }}>
-                            <Plus size={22} /> Isi Jurnal Hari Ini
-                        </button>
-                    )}
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Jurnal Pengajian</h1>
+                        <p className="premium-header-subtitle">Pencatatan progres pengajian kitab harian berdasarkan kelas dan sesi.</p>
+                    </div>
                 </div>
+                {canInput && (
+                    <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
+                        <Plus size={20} /> Isi Jurnal Hari Ini
+                    </button>
+                )}
             </div>
 
             <div className="card" style={{ padding: '20px 24px', marginBottom: 32, border: '1px solid var(--border-light)' }}>

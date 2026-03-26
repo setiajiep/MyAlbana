@@ -152,44 +152,18 @@ export function UserManagementPage() {
         <div className="page-content" style={{ perspective: '1000px' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
             
-            {/* Page Header */}
-            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                        <div style={{ 
-                            background: 'linear-gradient(135deg, var(--primary) 0%, #22c55e 100%)', 
-                            padding: 12, 
-                            borderRadius: 16, 
-                            color: 'white', 
-                            display: 'flex', 
-                            boxShadow: '0 8px 16px var(--primary-shadow)' 
-                        }}>
-                            <Settings size={26} />
-                        </div>
-                        <h1 className="page-title" style={{ fontSize: 32, fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-                            Manajemen User
-                        </h1>
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <Settings size={28} />
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.6 }}>
-                        Pengaturan hak akses sistem, pengelolaan data akun, dan pemantauan status pengguna secara terpusat.
-                    </p>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Manajemen User</h1>
+                        <p className="premium-header-subtitle">Pengaturan hak akses sistem, pengelolaan akun, dan status pengguna.</p>
+                    </div>
                 </div>
-                <button 
-                    className="btn btn-primary" 
-                    onClick={openCreate} 
-                    style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: 12, 
-                        padding: '14px 28px', 
-                        borderRadius: 14, 
-                        fontSize: 15,
-                        boxShadow: '0 10px 20px var(--primary-shadow)',
-                        height: 'fit-content'
-                    }}
-                >
-                    <UserPlus size={20} />
-                    <span>Tambah User Baru</span>
+                <button className="btn btn-primary" onClick={openCreate} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
+                    <UserPlus size={20} /> Tambah User Baru
                 </button>
             </div>
 

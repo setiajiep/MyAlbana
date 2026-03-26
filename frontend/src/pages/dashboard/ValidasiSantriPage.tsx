@@ -51,22 +51,18 @@ export function ValidasiSantriPage() {
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
-                            <UserCheck size={24} />
-                        </div>
-                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                            Validasi Santri Baru
-                        </h1>
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <UserCheck size={28} />
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
-                        Tinjau dan proses pendaftaran calon santri baru.
-                    </p>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Validasi Santri Baru</h1>
+                        <p className="premium-header-subtitle">Tinjau dan proses pendaftaran calon santri baru.</p>
+                    </div>
                 </div>
-                <div style={{ padding: '8px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 24, fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', boxShadow: 'var(--shadow-sm)', display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 8, height: 8, background: 'var(--warning)', borderRadius: '50%', boxShadow: '0 0 0 4px #fffbeb' }} />
+                <div className="premium-header-badge" style={{ borderColor: 'var(--warning)', background: '#fffbeb' }}>
+                    <div className="premium-header-dot" style={{ background: 'var(--warning)', boxShadow: '0 0 0 4px #fef3c7' }} />
                     {pendingList.length} Menunggu Validasi
                 </div>
             </div>

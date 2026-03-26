@@ -100,21 +100,17 @@ export function KitabPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div className="page-header" style={{ marginBottom: 40, display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-                        <div style={{ background: 'var(--primary-glow)', padding: 12, borderRadius: 14, color: 'var(--primary)', display: 'flex', boxShadow: '0 4px 12px var(--primary-shadow)' }}>
-                            <BookOpen size={24} />
-                        </div>
-                        <h1 className="page-title" style={{ fontSize: 28, fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                            Manajemen Kitab
-                        </h1>
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <BookOpen size={28} />
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 16, maxWidth: 600, lineHeight: 1.5 }}>
-                        Kelola data kitab, struktur jilid, dan referensi halaman.
-                    </p>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Manajemen Kitab</h1>
+                        <p className="premium-header-subtitle">Kelola data kitab, struktur jilid, dan referensi halaman.</p>
+                    </div>
                 </div>
-                <button className="btn btn-primary" onClick={openCreate} style={{ padding: '12px 24px', boxShadow: '0 4px 12px rgba(59, 130, 246, 0.25)', height: 'fit-content' }}>
+                <button className="btn btn-primary" onClick={openCreate} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                     <Plus size={20} /> Tambah Kitab Baru
                 </button>
             </div>

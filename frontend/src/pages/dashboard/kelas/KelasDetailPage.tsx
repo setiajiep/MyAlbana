@@ -356,57 +356,53 @@ export function KelasDetailPage() {
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
             {/* Premium Back Button with smooth animation */}
-            {activeTab !== 'overview' && (
-                <div style={kelasDetailStyles.backButtonContainer}>
-                    <button
-                        className="btn btn-ghost"
-                        onClick={() => window.history.back()}
-                        style={kelasDetailStyles.backButton}
-                    >
-                        <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali</span>
-                    </button>
-                </div>
-            )}
-
-            {/* Stunning Glassmorphism Header */}
-            <div style={kelasDetailStyles.headerCard}>
-                <div style={kelasDetailStyles.headerGlowEffect} />
-                <div style={kelasDetailStyles.headerFloatingShape} />
-                <div style={kelasDetailStyles.headerContent}>
-                    <div style={kelasDetailStyles.headerBadge}>
-                        <div style={kelasDetailStyles.badgeDot} />
-                        <Sparkles size={12} color="#4ade80" />
-                        DETAIL KELAS
-                    </div>
-                    <h1 style={kelasDetailStyles.headerTitle}>{kelasData?.nama_kelas}</h1>
-                    <div style={kelasDetailStyles.headerStats}>
-                        <div style={kelasDetailStyles.headerStat}>
-                            <MapPin size={16} />
-                            <span>{kelasData?.gedung || '-'}</span>
-                        </div>
-                        <div style={kelasDetailStyles.headerStatDivider} />
-                        <div style={kelasDetailStyles.headerStat}>
-                            <Users size={16} />
-                            <span>{santriInKelas.length} Santri</span>
-                        </div>
-                        <div style={kelasDetailStyles.headerStatDivider} />
-                        <div style={kelasDetailStyles.headerStat}>
-                            <BookOpen size={16} />
-                            <span>{kitabInKelas.length} Kitab</span>
-                        </div>
-                    </div>
-                </div>
+            <div style={kelasDetailStyles.backButtonContainer}>
+                <button
+                    className="btn btn-ghost"
+                    onClick={() => activeTab === 'overview' ? navigate('/dashboard/kelas') : setActiveTab('overview')}
+                    style={kelasDetailStyles.backButton}
+                >
+                    <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>{activeTab === 'overview' ? 'Daftar Kelas' : 'Kembali ke Menu'}</span>
+                </button>
             </div>
 
             {/* Overview Hub (Grid of Cards with Glowing Icons) */}
             {activeTab === 'overview' ? (
-                <div className="hub-grid" style={kelasDetailStyles.hubGrid}>
+                <div className="animate-fade-in">
+                    {/* Stunning Glassmorphism Header */}
+                    <div style={kelasDetailStyles.headerCard}>
+                        <div style={kelasDetailStyles.headerGlowEffect} />
+                        <div style={kelasDetailStyles.headerFloatingShape} />
+                        <div style={kelasDetailStyles.headerContent}>
+                            <div style={kelasDetailStyles.headerBadge}>
+                                <div style={kelasDetailStyles.badgeDot} />
+                                <Sparkles size={12} color="#4ade80" />
+                                DETAIL KELAS
+                            </div>
+                            <h1 style={kelasDetailStyles.headerTitle}>{kelasData?.nama_kelas}</h1>
+                            <div style={kelasDetailStyles.headerStats}>
+                                <div style={kelasDetailStyles.headerStat}>
+                                    <MapPin size={16} />
+                                    <span>{kelasData?.gedung || '-'}</span>
+                                </div>
+                                <div style={kelasDetailStyles.headerStat}>
+                                    <Users size={14} />
+                                    <span>{santriInKelas.length} Santri</span>
+                                </div>
+                                <div style={kelasDetailStyles.headerStat}>
+                                    <BookOpen size={14} />
+                                    <span>{kitabInKelas.length} Kitab</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="hub-grid" style={kelasDetailStyles.hubGrid}>
                     <HubCardPremium
                         icon={<Users size={28} />}
                         glowColor="rgba(59, 130, 246, 0.4)"
                         iconBg="linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)"
                         title="Daftar Santri"
-                        subtitle={`${santriInKelas.length} santri terdaftarkan. Kelola data dan status santri di kelas ini.`}
                         footerText="Buka Daftar"
                         onClick={() => setActiveTab('santri')}
                     />
@@ -415,7 +411,6 @@ export function KelasDetailPage() {
                         glowColor="rgba(16, 185, 129, 0.4)"
                         iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
                         title="Progres Capaian"
-                        subtitle="Pantau capaian setoran hafalan atau pengajian setiap santri secara detail."
                         footerText="Lihat Progres"
                         onClick={() => setActiveTab('progres_guru')}
                     />
@@ -424,7 +419,6 @@ export function KelasDetailPage() {
                         glowColor="rgba(245, 158, 11, 0.4)"
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi Santri"
-                        subtitle="Rekapitulasi kehadiran harian santri di dalam kelas."
                         footerText="Kelola Absen"
                         onClick={() => setActiveTab('absensi')}
                     />
@@ -433,7 +427,6 @@ export function KelasDetailPage() {
                         glowColor="rgba(20, 184, 166, 0.4)"
                         iconBg="linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)"
                         title="Jurnal Pengajian"
-                        subtitle="Catatan progres pengajian kitab dan kegiatan harian kelas."
                         footerText="Buka Jurnal"
                         onClick={() => setActiveTab('jurnal')}
                     />
@@ -442,7 +435,6 @@ export function KelasDetailPage() {
                         glowColor="rgba(139, 92, 246, 0.4)"
                         iconBg="linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)"
                         title="Progres Materi"
-                        subtitle="Analisis progres penyelesaian kitab dan materi yang dipelajari."
                         footerText="Detail Materi"
                         onClick={() => setActiveTab('progres_materi')}
                     />
@@ -453,7 +445,6 @@ export function KelasDetailPage() {
                                 glowColor="rgba(236, 72, 153, 0.4)"
                                 iconBg="linear-gradient(135deg, #ec4899 0%, #db2777 100%)"
                                 title="Pengaturan Guru"
-                                subtitle="Atur penugasan guru pengajar dan target materi untuk kelas ini."
                                 footerText="Konfigurasi"
                                 onClick={() => setActiveTab('guru')}
                             />
@@ -462,7 +453,6 @@ export function KelasDetailPage() {
                                 glowColor="rgba(251, 146, 60, 0.4)"
                                 iconBg="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)"
                                 title="Materi Pengajian"
-                                subtitle="Kelola kitab-kitab yang menjadi kurikulum utama di kelas ini."
                                 footerText="Atur Kitab"
                                 onClick={() => setActiveTab('kitab')}
                             />
@@ -475,7 +465,6 @@ export function KelasDetailPage() {
                                 glowColor="rgba(6, 182, 212, 0.4)"
                                 iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
                                 title="Sesi & Kalender Akademik"
-                                subtitle="Manajemen waktu pengajaran dan jadwal libur atau kegiatan khusus."
                                 footerText="Buka Sesi"
                                 onClick={() => setActiveTab('sesi_kalender')}
                             />
@@ -484,12 +473,12 @@ export function KelasDetailPage() {
                                 glowColor="rgba(16, 185, 129, 0.4)"
                                 iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
                                 title="Target Harian"
-                                subtitle="Hitung proyeksi target halaman per sesi berdasarkan durasi belajar."
                                 footerText="Lihat Proyeksi"
                                 onClick={() => navigate(`/dashboard/kelas/${id}/target-harian`)}
                             />
                         </>
                     )}
+                    </div>
                 </div>
             ) : (
                 /* Detail Section View with Premium Animations */
@@ -1128,7 +1117,7 @@ export function KelasDetailPage() {
                                 <h3 style={kelasDetailStyles.sectionSubtitle}>Jurnal Pengajian</h3>
                                 <button
                                     className="btn btn-primary"
-                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}`)}
+                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}&action=create`)}
                                     style={kelasDetailStyles.addButton}
                                 >
                                     <BookMarkedIcon size={18} /> Buat Jurnal
@@ -1538,21 +1527,22 @@ export function KelasDetailPage() {
 }
 
 // Premium Hub Card with Glowing Effects
-function HubCardPremium({ icon, glowColor, iconBg, title, subtitle, footerText, onClick, badge }: any) {
+function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, badge }: any) {
     return (
         <div className="hub-card" onClick={onClick} style={hubCardStyles.card}>
-            <div style={{ ...hubCardStyles.glowEffect, background: glowColor }} />
+            <div style={{ ...hubCardStyles.glowEffect, background: glowColor }} data-glow />
             {badge && (
                 <div style={hubCardStyles.badge}>
                     <Badge variant="info">{badge}</Badge>
                 </div>
             )}
-            <div style={{ ...hubCardStyles.iconWrapper, background: iconBg }}>
-                <div style={hubCardStyles.iconGlow}>{icon}</div>
-            </div>
-            <div style={hubCardStyles.content}>
-                <h3 style={hubCardStyles.title}>{title}</h3>
-                <p style={hubCardStyles.subtitle}>{subtitle}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                <div style={{ ...hubCardStyles.iconWrapper, background: iconBg }}>
+                    <div style={hubCardStyles.iconGlow}>{icon}</div>
+                </div>
+                <div style={hubCardStyles.content}>
+                    <h3 style={hubCardStyles.title}>{title}</h3>
+                </div>
             </div>
             <div style={hubCardStyles.footer}>
                 <span>{footerText}</span>
@@ -1593,8 +1583,8 @@ const kelasDetailStyles: any = {
         fontSize: '14px'
     },
     headerCard: {
-        padding: '40px 32px',
-        marginBottom: '28px',
+        padding: '28px 32px',
+        marginBottom: '24px',
         background: 'linear-gradient(135deg, rgba(22, 163, 74, 0.95) 0%, rgba(6, 95, 70, 0.95) 100%)',
         borderRadius: '28px',
         position: 'relative',
@@ -1631,15 +1621,16 @@ const kelasDetailStyles: any = {
         display: 'inline-flex',
         alignItems: 'center',
         gap: '8px',
-        background: 'rgba(255,255,255,0.2)',
-        padding: '6px 14px',
+        background: 'rgba(255,255,255,0.15)',
+        padding: '6px 16px',
         borderRadius: '100px',
         fontSize: '11px',
         fontWeight: 800,
-        marginBottom: '16px',
+        marginBottom: '12px',
         backdropFilter: 'blur(12px)',
         color: 'white',
-        letterSpacing: '0.5px'
+        letterSpacing: '1px',
+        border: '1px solid rgba(255,255,255,0.1)'
     },
     badgeDot: {
         width: '8px',
@@ -1649,34 +1640,37 @@ const kelasDetailStyles: any = {
         animation: 'pulse 2s ease-in-out infinite'
     },
     headerTitle: {
-        fontSize: '34px',
+        fontSize: '28px',
         fontWeight: 900,
         color: 'white',
         letterSpacing: '-0.5px',
-        marginBottom: '16px',
+        marginBottom: '12px',
         lineHeight: 1.2
     },
     headerStats: {
         display: 'flex',
         flexWrap: 'wrap' as const,
-        gap: '16px',
-        color: 'rgba(255,255,255,0.9)',
+        gap: '12px',
+        color: 'white',
         alignItems: 'center'
     },
     headerStat: {
         display: 'flex',
         alignItems: 'center',
         gap: '8px',
-        fontSize: '14px',
-        fontWeight: 600
-    },
-    headerStatDivider: {
-        width: '1px',
-        height: '16px',
-        background: 'rgba(255,255,255,0.3)'
+        fontSize: '13px',
+        fontWeight: 700,
+        background: 'rgba(255,255,255,0.1)',
+        padding: '6px 14px',
+        borderRadius: '12px',
+        border: '1px solid rgba(255,255,255,0.1)',
+        backdropFilter: 'blur(8px)'
     },
     hubGrid: {
-        padding: '8px'
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gap: '20px',
+        padding: '24px 8px'
     },
     detailSection: {
         paddingBottom: '40px'
@@ -1731,12 +1725,15 @@ const kelasDetailStyles: any = {
         fontWeight: 500
     },
     addButton: {
-        borderRadius: '12px',
-        padding: '10px 18px',
+        borderRadius: '14px',
+        padding: '12px 24px',
         height: 'auto',
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: '14px',
-        boxShadow: '0 4px 14px rgba(22, 163, 74, 0.25)',
+        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)',
+        border: 'none',
+        color: 'white',
+        boxShadow: '0 8px 16px rgba(22, 163, 74, 0.25)',
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
     },
     santriGrid: {
@@ -2640,15 +2637,16 @@ const kelasDetailStyles: any = {
 
 const hubCardStyles: any = {
     card: {
-        background: 'white',
+        padding: '20px',
+        background: 'rgba(255, 255, 255, 0.8)',
+        backdropFilter: 'blur(12px)',
         borderRadius: '24px',
-        padding: '26px',
-        border: '1px solid var(--border-light)',
-        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        border: '1px solid rgba(226, 232, 240, 0.8)',
         cursor: 'pointer',
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
         flexDirection: 'column' as const,
-        gap: '18px',
+        gap: '12px',
         position: 'relative' as const,
         overflow: 'hidden' as const,
         boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
@@ -2671,15 +2669,15 @@ const hubCardStyles: any = {
         zIndex: 10
     },
     iconWrapper: {
-        width: '56px',
-        height: '56px',
-        borderRadius: '16px',
+        width: '48px',
+        height: '48px',
+        borderRadius: '14px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-        boxShadow: '0 8px 20px rgba(0,0,0,0.1)'
+        boxShadow: '0 8px 16px rgba(0,0,0,0.1)'
     },
     iconGlow: {
         color: 'white',
@@ -2689,16 +2687,11 @@ const hubCardStyles: any = {
         flex: 1
     },
     title: {
-        fontSize: '18px',
+        fontSize: '16px',
         fontWeight: 800,
         color: 'var(--text-primary)',
-        marginBottom: '8px',
-        lineHeight: 1.3
-    },
-    subtitle: {
-        fontSize: '13px',
-        color: 'var(--text-secondary)',
-        lineHeight: 1.6
+        marginBottom: '0',
+        lineHeight: 1.2
     },
     footer: {
         marginTop: 'auto',
