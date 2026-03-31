@@ -4,6 +4,11 @@
 > [!IMPORTANT]
 > Dokumen ini adalah **blueprint implementasi penuh** untuk aplikasi MyAlbana. Dirancang agar AI coding agent dapat langsung mengimplementasikannya step-by-step tanpa ambiguitas.
 
+**Legal Entity:** Yayasan Burhan Albana Badri (SK Menkumham RI, March 9, 2022)  
+**Founded:** January 22, 2019  
+**Location:** Lampung Tengah, Indonesia  
+**Affiliation:** DPP Lembaga Dakwah Islam Indonesia (LDII)
+
 ---
 
 ## 1. System Architecture
@@ -33,8 +38,9 @@ graph TD
 | Layer | Service | Domain |
 |-------|---------|--------|
 | Frontend | Cloudflare Pages | `myalbana.pages.dev` |
-| Backend API | Cloudflare Workers | `api-myalbana.<domain>.workers.dev` |
+| Backend API | Cloudflare Workers | `api-myalbana.setiajiekaputra00.workers.dev` |
 | Database | Cloudflare D1 | Internal binding via `wrangler.toml` |
+| Asset Storage | Cloudflare R2 | `myalbana-assets` bucket |
 
 ### 1.3 Authentication Flow
 
@@ -86,12 +92,17 @@ graph LR
 | Manajemen Santri | ✅ | 👁️ | ❌ | ❌ |
 | Manajemen Guru | ✅ | ❌ | ❌ | ❌ |
 | Manajemen Kitab | ✅ | 👁️ | 👁️ | ❌ |
-| Input Absensi | ✅ | ✅ | ❌ | ❌ |
+| Input Absensi | ✅ | ✅ (kelasnya) | ❌ | ❌ |
 | Lihat Absensi | ✅ (semua) | ✅ (kelasnya) | ✅ (sendiri) | ❌ |
 | Input Jurnal | ✅ | ✅ | ❌ | ❌ |
-| Lihat Jurnal | ✅ (semua) | ✅ (sendiri) | 👁️ | ❌ |
+| Lihat Jurnal | ✅ (semua) | ✅ (sendiri) | 👁️ (kelasnya) | ❌ |
+| Manajemen Kelas | ✅ | 👁️ | ❌ | ❌ |
 | Dashboard | ✅ | ✅ | ✅ | ❌ |
 | Manajemen User | ✅ | ❌ | ❌ | ❌ |
+| Alumni Management | ✅ | ❌ | ❌ | ❌ |
+| Pengajuan Kembali | ✅ | ❌ | ✅ (submit) | ❌ |
+| Kalender & Libur | ✅ | 👁️ | ❌ | ❌ |
+| Target Harian | ✅ | 👁️ | ❌ | ❌ |
 
 > 👁️ = View only
 
