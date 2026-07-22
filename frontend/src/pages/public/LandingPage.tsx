@@ -2,12 +2,26 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { landingService } from '../../services/services';
 import {
-    Users, GraduationCap, BookOpen,
-    Globe, Shield, MapPin, 
-    ClipboardList, BookMarked, Settings, UserPlus,
-    Instagram, Facebook, Youtube, MessageCircle
+    MapPin, 
+    Instagram, Facebook, Youtube, MessageCircle, BookOpen, Award,
+    Target, Compass, Sparkles, CheckCircle2, Rocket, Quote
 } from 'lucide-react';
 import type { LandingContent } from '../../types/models';
+
+const parseMisiItems = (rawContent?: string): string[] => {
+    if (!rawContent || !rawContent.trim()) {
+        return [
+            "Menyelenggarakan pendidikan Al-Qur'an dan kutubisittah secara sistematis dan terstruktur.",
+            "Membentuk karakter santri yang berakhlakul karimah, mandiri, dan berjiwa kepemimpinan.",
+            "Mengembangkan potensi keilmuan agama dan wawasan umum santri secara seimbang.",
+            "Membangun lingkungan pesantren yang kondusif, asri, dan berlandaskan tuntunan sunnah."
+        ];
+    }
+
+    const lines = rawContent.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const cleaned = lines.map(line => line.replace(/^(\d+[\.\)]|-|\*)\s*/, '').trim()).filter(Boolean);
+    return cleaned.length > 0 ? cleaned : [rawContent.trim()];
+};
 
 export function LandingPage() {
     const [contents, setContents] = useState<LandingContent[]>([]);
@@ -29,22 +43,12 @@ export function LandingPage() {
     const misi = getContent('misi');
     const beritaItems = contents.filter(c => c.section_key === 'berita' && c.is_active);
 
-    const features = [
-        { icon: Users, title: 'Manajemen Santri', desc: 'Pengelolaan data induk dan profil santri secara terpusat.' },
-        { icon: ClipboardList, title: 'Absensi Digital', desc: 'Pencatatan kehadiran real-time untuk fajar, pagi, siang, dan malam.' },
-        { icon: BookMarked, title: 'Jurnal Pengajian', desc: 'Monitoring progres kajian kitab dan hafalan santri secara harian.' },
-        { icon: BookOpen, title: 'Manajemen Kitab', desc: 'Pengaturan jilid dan kurikulum kitab yang diajarkan di pesantren.' },
-        { icon: GraduationCap, title: 'Dashboard Guru', desc: 'Akses khusus asatidz untuk input nilai dan absensi santri.' },
-        { icon: Settings, title: 'Dashboard Admin', desc: 'Kendali penuh konfigurasi sistem dan manajemen pengguna.' },
-        { icon: UserPlus, title: 'Registrasi Online', desc: 'Sistem pendaftaran santri baru terintegrasi dan transparan.' },
-    ];
-
     return (
         <div style={{ backgroundColor: '#fff', color: '#1e293b', scrollBehavior: 'smooth', overflowX: 'hidden' }}>
             {/* Header / Navbar */}
             <nav style={{
                 position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
-                background: scrolled ? 'rgba(255, 255, 255, 0.85)' : 'transparent',
+                background: scrolled ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
                 backdropFilter: scrolled ? 'blur(20px)' : 'none',
                 borderBottom: scrolled ? '1px solid rgba(0,0,0,0.05)' : 'none',
                 transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -83,16 +87,17 @@ export function LandingPage() {
                     <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
                         <a href="#hero" className="nav-item">Beranda</a>
                         <a href="#tentang" className="nav-item">Profil</a>
-                        <a href="#fitur" className="nav-item">Layanan</a>
+                        <a href="#visi-misi" className="nav-item">Visi &amp; Misi</a>
+                        <a href="#berita" className="nav-item">Warta</a>
                         <div style={{ width: 1, height: 24, background: 'rgba(0,0,0,0.1)', margin: '0 8px' }}></div>
-                        <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>Masuk</Link>
+                        <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>Login</Link>
                         <Link to="/daftar" className="btn btn-primary" style={{ 
                             borderRadius: 12, 
                             padding: '10px 24px', 
                             fontWeight: 800, 
                             fontSize: 14,
                             boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)'
-                        }}>Daftar</Link>
+                        }}>Mendaftar</Link>
                     </div>
 
                     {/* Mobile Menu Toggle */}
@@ -120,11 +125,12 @@ export function LandingPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                         <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Beranda</a>
                         <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Profil</a>
-                        <a href="#fitur" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Layanan Terpadu</a>
+                        <a href="#visi-misi" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Visi &amp; Misi</a>
+                        <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Warta</a>
                     </div>
                     <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <Link to="/login" className="btn" style={{ borderRadius: 16, padding: 20, background: '#f1f5f9', fontWeight: 800 }}>Masuk Portal</Link>
-                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 16, padding: 20, fontWeight: 800 }}>Daftar Sekarang</Link>
+                        <Link to="/login" className="btn" style={{ borderRadius: 16, padding: 20, background: '#f1f5f9', fontWeight: 800 }}>Login</Link>
+                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 16, padding: 20, fontWeight: 800 }}>Mendaftar</Link>
                     </div>
                 </div>
             )}
@@ -132,8 +138,8 @@ export function LandingPage() {
             {/* Hero Section */}
             <section id="hero" style={{
                 minHeight: '100vh',
-                paddingTop: 'clamp(100px, 15vh, 160px)',
-                paddingBottom: '60px',
+                paddingTop: 'clamp(110px, 16vh, 160px)',
+                paddingBottom: '80px',
                 display: 'flex',
                 alignItems: 'center',
                 position: 'relative',
@@ -141,87 +147,146 @@ export function LandingPage() {
             }}>
                 <div style={{
                     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                    background: `linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.5)), url("/masjid-luar-2.jpg")`,
+                    background: `linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(248,250,252,0.85) 100%), url("/masjid-luar-2.jpg")`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
-                    filter: 'blur(4px)',
-                    transform: 'scale(1.1)', // Prevents blurred edges from being visible
+                    filter: 'blur(3px)',
+                    transform: 'scale(1.08)',
                     zIndex: 1
                 }}></div>
                 <div className="container" style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
-                    <div className="section-label" style={{ 
-                        marginBottom: 16, 
-                        fontSize: 14, 
-                        fontWeight: 900, 
-                        color: 'var(--primary)',
-                        letterSpacing: '0.2em',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 12
-                    }}>
-                        <div style={{ width: 40, height: 1.5, background: 'var(--primary)', opacity: 0.3 }}></div>
-                        SELAMAT DATANG DI
-                        <div style={{ width: 40, height: 1.5, background: 'var(--primary)', opacity: 0.3 }}></div>
+                    
+                    {/* Welcome Header Tag */}
+                    <div style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 22px', borderRadius: 100, background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.2)', marginBottom: 16 }}>
+                        <span style={{ fontSize: 'clamp(13px, 2vw, 15px)', fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                            Selamat Datang di
+                        </span>
                     </div>
                     
+                    {/* Subtitle Institution Name */}
                     <div style={{ 
-                        fontSize: 'clamp(20px, 4vw, 28px)', 
-                        fontWeight: 600, 
-                        color: '#475569', 
+                        fontSize: 'clamp(22px, 4.5vw, 32px)', 
+                        fontWeight: 800, 
+                        color: '#334155', 
                         marginBottom: 12, 
-                        lineHeight: 1.2,
+                        lineHeight: 1.3,
                         letterSpacing: '-0.02em'
                     }}>
                         Pondok Pesantren Kutubisittah
                     </div>
                     
+                    {/* Main Title */}
                     <h1 style={{ 
-                        fontSize: 'clamp(48px, 12vw, 100px)', 
+                        fontSize: 'clamp(44px, 10vw, 92px)', 
                         fontWeight: 950, 
-                        lineHeight: 0.85, 
-                        letterSpacing: '-0.06em', 
+                        lineHeight: 0.92, 
+                        letterSpacing: '-0.05em', 
                         marginBottom: 32, 
-                        color: '#0f172a',
-                        textShadow: '0 10px 40px rgba(0,0,0,0.05)'
+                        color: '#0f172a'
                     }}>
-                        <span style={{ color: 'var(--primary)' }}>BURHAN</span><br />ALBANA
+                        <span style={{ 
+                            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                            WebkitBackgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent'
+                        }}>BURHAN</span> ALBANA
                     </h1>
 
-                    <div style={{ maxWidth: 880, margin: '0 auto 32px' }}>
+                    {/* Motto Showcase Executive Card */}
+                    <div style={{ 
+                        maxWidth: 780, 
+                        margin: '0 auto 40px',
+                        padding: '24px 28px',
+                        borderRadius: 24,
+                        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 253, 244, 0.9) 100%)',
+                        backdropFilter: 'blur(20px)',
+                        border: '1.5px solid rgba(22, 163, 74, 0.25)',
+                        boxShadow: '0 20px 45px -12px rgba(22, 163, 74, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.8) inset',
+                        textAlign: 'center'
+                    }}>
+                        {/* Dual Motto Layout */}
                         <div style={{ 
-                            fontSize: 'clamp(17px, 5vw, 24px)', 
-                            fontWeight: 300, 
-                            color: '#0f172a', 
-                            marginBottom: 8,
-                            letterSpacing: '0.05em',
-                            textTransform: 'uppercase',
-                            background: 'rgba(255,255,255,0.4)',
-                            backdropFilter: 'blur(10px)',
-                            display: 'inline-block',
-                            padding: '4px 12px',
-                            borderRadius: '8px'
+                            display: 'grid', 
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', 
+                            gap: 16,
+                            alignItems: 'stretch'
                         }}>
-                            Mengkaji <span style={{ fontWeight: 800 }}>Mengamalkan</span> Sunnah
-                        </div>
-                        <br />
-                        <div style={{ 
-                            fontSize: 'clamp(14px, 3.8vw, 19px)', 
-                            fontWeight: 800, 
-                            color: 'var(--primary)',
-                            background: '#fff',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            padding: '8px 24px',
-                            borderRadius: '100px',
-                            boxShadow: '0 10px 25px rgba(0,0,0,0.05)',
-                            border: '1.5px solid var(--primary)',
-                            marginTop: 6
-                        }}>
-                            Menerampilkan 29 Karakter Luhur
+                            {/* Motto Pillar 1 */}
+                            <div style={{
+                                padding: '20px 18px',
+                                borderRadius: 18,
+                                background: '#ffffff',
+                                border: '1px solid rgba(22, 163, 74, 0.18)',
+                                boxShadow: '0 6px 20px rgba(0,0,0,0.03)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 14,
+                                transition: 'all 0.3s ease'
+                            }}>
+                                <div style={{
+                                    width: 44,
+                                    height: 44,
+                                    borderRadius: 12,
+                                    background: 'linear-gradient(135deg, #16a34a, #15803d)',
+                                    color: 'white',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 6px 14px rgba(22, 163, 74, 0.25)',
+                                    flexShrink: 0
+                                }}>
+                                    <BookOpen size={22} />
+                                </div>
+                                <div style={{
+                                    fontSize: 'clamp(15px, 2.2vw, 18px)',
+                                    fontWeight: 850,
+                                    color: '#0f172a',
+                                    lineHeight: 1.3,
+                                    textAlign: 'left'
+                                }}>
+                                    Mengkaji &amp; Mengamalkan Sunnah
+                                </div>
+                            </div>
+
+                            {/* Motto Pillar 2 */}
+                            <div style={{
+                                padding: '20px 18px',
+                                borderRadius: 18,
+                                background: '#ffffff',
+                                border: '1px solid rgba(217, 119, 6, 0.2)',
+                                boxShadow: '0 6px 20px rgba(0,0,0,0.03)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 14,
+                                transition: 'all 0.3s ease'
+                            }}>
+                                <div style={{
+                                    width: 44,
+                                    height: 44,
+                                    borderRadius: 12,
+                                    background: 'linear-gradient(135deg, #d97706, #b45309)',
+                                    color: 'white',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 6px 14px rgba(217, 119, 6, 0.25)',
+                                    flexShrink: 0
+                                }}>
+                                    <Award size={22} />
+                                </div>
+                                <div style={{
+                                    fontSize: 'clamp(15px, 2.2vw, 18px)',
+                                    fontWeight: 850,
+                                    color: '#0f172a',
+                                    lineHeight: 1.3,
+                                    textAlign: 'left'
+                                }}>
+                                    Menerampilkan 29 Karakter Luhur
+                                </div>
+                            </div>
                         </div>
                     </div>
 
+                    {/* Action Buttons */}
                     <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
                         <Link to="/login" className="btn btn-primary hero-btn" style={{ 
                             padding: '18px 48px', 
@@ -231,7 +296,7 @@ export function LandingPage() {
                             minWidth: 180,
                             boxShadow: '0 15px 35px rgba(22, 163, 74, 0.3)'
                         }}>
-                            Masuk Portal
+                            Login
                         </Link>
                         <Link to="/daftar" className="btn hero-btn" style={{ 
                             padding: '18px 48px', 
@@ -244,18 +309,18 @@ export function LandingPage() {
                             border: '2px solid #e2e8f0',
                             boxShadow: '0 10px 20px rgba(0,0,0,0.03)'
                         }}>
-                            Daftar Baru
+                            Mendaftar
                         </Link>
                     </div>
                 </div>
 
-                {/* Decorative Scroll Down */}
+                {/* Decorative Scroll Down Indicator */}
                 <div style={{ 
-                    position: 'absolute', bottom: 40, left: '50%', transform: 'translateX(-50%)',
+                    position: 'absolute', bottom: 30, left: '50%', transform: 'translateX(-50%)',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                    opacity: scrolled ? 0 : 0.5, transition: 'all 0.3s ease'
+                    opacity: scrolled ? 0 : 0.6, transition: 'all 0.3s ease'
                 }}>
-                    <div style={{ width: 1, height: 40, background: 'linear-gradient(to bottom, var(--primary), transparent)' }}></div>
+                    <div style={{ width: 1, height: 36, background: 'linear-gradient(to bottom, var(--primary), transparent)' }}></div>
                 </div>
             </section>
 
@@ -277,7 +342,7 @@ export function LandingPage() {
                         <div style={{ textAlign: 'left' }}>
                             <div className="section-label" style={{ marginBottom: 16 }}>MANIFESTO KAMI</div>
                             <h2 style={{ fontSize: 'clamp(28px, 5vw, 44px)', fontWeight: 950, lineHeight: 1.1, marginBottom: 24, color: '#0f172a', letterSpacing: '-1.5px' }}>
-                                Membentuk <span style={{ color: 'var(--primary)' }}>Muballigh Prefesional Religius</span> yang Memiliki 29 Karakter Luhur.
+                                Membentuk <span style={{ color: 'var(--primary)' }}>Muballigh Profesional Religius</span> yang Memiliki 29 Karakter Luhur.
                             </h2>
                             <p style={{ fontSize: '18px', lineHeight: 1.8, color: '#475569', whiteSpace: 'pre-line', fontWeight: 500 }}>
                                 {profil?.content || "Pondok Pesantren Kutubisittah Burhan Albana Lampung mencetak generasi unggul yang berkarakter luhur dan mendalami sunnah melalui kurikulum yang terintegrasi."}
@@ -287,63 +352,159 @@ export function LandingPage() {
                 </div>
             </section>
 
-            {/* Fitur Section */}
-            <section id="fitur" style={{ padding: '120px 0', background: '#f4f7f5' }}>
-                <div className="container">
-                    <div style={{ textAlign: 'center', maxWidth: 700, margin: '0 auto 64px' }}>
-                        <div className="section-label" style={{ marginBottom: 16 }}>EKOSISTEM DIGITAL</div>
-                        <h2 style={{ fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 950, letterSpacing: '-1px' }}>Layanan Terpadu & Modern.</h2>
-                        <p style={{ color: '#64748b', fontSize: 18, marginTop: 12 }}>Satu platform untuk semua kebutuhan manajemen pendidikan pesantren.</p>
+            {/* Visi Misi Section */}
+            <section id="visi-misi" style={{ padding: '100px 0', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', position: 'relative', overflow: 'hidden' }}>
+                {/* Decorative Background Accents */}
+                <div style={{
+                    position: 'absolute', top: '-10%', right: '-5%', width: '450px', height: '450px',
+                    borderRadius: '50%', background: 'radial-gradient(circle, rgba(22, 163, 74, 0.07) 0%, rgba(255,255,255,0) 70%)',
+                    pointerEvents: 'none'
+                }} />
+                <div style={{
+                    position: 'absolute', bottom: '-10%', left: '-5%', width: '450px', height: '450px',
+                    borderRadius: '50%', background: 'radial-gradient(circle, rgba(2, 132, 199, 0.07) 0%, rgba(255,255,255,0) 70%)',
+                    pointerEvents: 'none'
+                }} />
+
+                <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+                    <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 60px' }}>
+                        <div className="section-label" style={{
+                            marginBottom: 14, display: 'inline-flex', alignItems: 'center', gap: 6,
+                            padding: '6px 18px', borderRadius: 999, background: 'rgba(22, 163, 74, 0.1)',
+                            color: 'var(--primary)', fontWeight: 800, fontSize: 13, letterSpacing: '0.05em'
+                        }}>
+                            <Sparkles size={14} /> PRINSIP & LANDASAN
+                        </div>
+                        <h2 style={{ fontSize: 'clamp(32px, 4.5vw, 42px)', fontWeight: 950, letterSpacing: '-1.5px', color: '#0f172a', lineHeight: 1.2, marginTop: 4 }}>
+                            Visi & Misi Utama Pesantren.
+                        </h2>
+                        <p style={{ fontSize: 16, color: '#64748b', marginTop: 12, lineHeight: 1.7, fontWeight: 500 }}>
+                            Pijakan dan langkah strategis Pondok Pesantren Burhan Albana dalam mencetak generasi Qur'ani berilmu dan berakhlak mulia.
+                        </p>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
-                        {features.slice(0, 6).map((f, i) => (
-                            <div key={i} className="feature-card" style={{ 
-                                padding: 32, 
-                                borderRadius: 32, 
-                                background: 'white', 
-                                border: '1px solid #e2e8f0',
-                                transition: 'all 0.3s ease',
-                                cursor: 'default'
-                            }}>
-                                <div style={{ width: 56, height: 56, borderRadius: 16, background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, color: '#22c55e' }}>
-                                    <f.icon size={28} strokeWidth={1.5} />
+
+                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 32, alignItems: 'stretch' }}>
+                        
+                        {/* Visi Card */}
+                        <div className="visi-misi-card" style={{
+                            padding: '44px 40px', borderRadius: 36, background: '#ffffff',
+                            border: '1px solid #e2e8f0', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.03)',
+                            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+                            position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                        }}>
+                            {/* Accent Top Border Bar */}
+                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: 'linear-gradient(90deg, #16a34a 0%, #22c55e 100%)' }} />
+                            
+                            <div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                        <div style={{
+                                            width: 52, height: 52, borderRadius: 16,
+                                            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                                            color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            boxShadow: '0 8px 20px rgba(22, 163, 74, 0.3)'
+                                        }}>
+                                            <Target size={26} />
+                                        </div>
+                                        <div>
+                                            <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: '#16a34a', letterSpacing: '0.08em' }}>CITA-CITA UTAMA</span>
+                                            <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px', color: '#0f172a', margin: 0 }}>Visi</h3>
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '6px 14px', borderRadius: 99, background: '#f0fdf4', color: '#16a34a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <Compass size={14} /> Goal
+                                    </div>
                                 </div>
-                                <h3 style={{ fontSize: 20, fontWeight: 900, marginBottom: 12, color: '#0f172a' }}>{f.title}</h3>
-                                <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.7, fontWeight: 500 }}>{f.desc}</p>
+
+                                <div style={{ position: 'relative', background: '#f8fafc', padding: 28, borderRadius: 24, border: '1px solid #f1f5f9', marginBottom: 28 }}>
+                                    <Quote size={32} style={{ position: 'absolute', top: 16, right: 16, color: '#cbd5e1', opacity: 0.4 }} />
+                                    <p style={{
+                                        fontSize: 17, lineHeight: 1.8, color: '#334155', fontWeight: 600,
+                                        position: 'relative', zIndex: 1, margin: 0, whiteSpace: 'pre-line'
+                                    }}>
+                                        {visi?.content || "Menjadi lembaga pendidikan Islam terkemuka yang melahirkan generasi Qur'ani, berilmu mandiri, berakhlak mulia, dan unggul dalam penguasaan Kitab Kuning serta sunnah."}
+                                    </p>
+                                </div>
                             </div>
-                        ))}
+
+                            {/* Visi Key Pillars */}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <CheckCircle2 size={15} /> Generasi Qur'ani
+                                </span>
+                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <CheckCircle2 size={15} /> Karakter Luhur
+                                </span>
+                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <CheckCircle2 size={15} /> Keilmuan Mandiri
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Misi Card */}
+                        <div className="visi-misi-card" style={{
+                            padding: '44px 40px', borderRadius: 36, background: '#ffffff',
+                            border: '1px solid #e2e8f0', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.03)',
+                            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+                            position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                        }}>
+                            {/* Accent Top Border Bar */}
+                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)' }} />
+
+                            <div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                        <div style={{
+                                            width: 52, height: 52, borderRadius: 16,
+                                            background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                                            color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            boxShadow: '0 8px 20px rgba(2, 132, 199, 0.3)'
+                                        }}>
+                                            <Rocket size={26} />
+                                        </div>
+                                        <div>
+                                            <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: '#0284c7', letterSpacing: '0.08em' }}>LANGKAH STRATEGIS</span>
+                                            <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px', color: '#0f172a', margin: 0 }}>Misi</h3>
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '6px 14px', borderRadius: 99, background: '#f0f9ff', color: '#0284c7', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <Award size={14} /> Action
+                                    </div>
+                                </div>
+
+                                {/* Formatted Mission List */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                    {parseMisiItems(misi?.content).map((item, idx) => (
+                                        <div key={idx} style={{
+                                            display: 'flex', alignItems: 'flex-start', gap: 14,
+                                            padding: '16px 20px', borderRadius: 20, background: '#f8fafc',
+                                            border: '1px solid #f1f5f9', transition: 'all 0.2s ease'
+                                        }}>
+                                            <div className="misi-item-badge" style={{
+                                                minWidth: 28, height: 28, borderRadius: 10,
+                                                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                                                color: 'white', fontWeight: 800, fontSize: 12,
+                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                boxShadow: '0 4px 10px rgba(2, 132, 199, 0.2)', marginTop: 2,
+                                                transition: 'transform 0.2s ease'
+                                            }}>
+                                                {String(idx + 1).padStart(2, '0')}
+                                            </div>
+                                            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: '#334155', fontWeight: 550, flex: 1 }}>
+                                                {item}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </section>
 
-            {/* Visi Misi */}
-            <section style={{ padding: '100px 0', background: 'white' }}>
-                <div className="container">
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
-                        <div style={{ padding: 48, borderRadius: 48, background: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Globe size={24} />
-                                </div>
-                                <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px' }}>Visi</h3>
-                            </div>
-                            <div style={{ fontSize: 17, lineHeight: 1.8, color: '#475569', fontWeight: 500 }}>{visi?.content}</div>
-                        </div>
-                        <div style={{ padding: 48, borderRadius: 48, background: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Shield size={24} />
-                                </div>
-                                <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px' }}>Misi</h3>
-                            </div>
-                            <div style={{ fontSize: 17, lineHeight: 1.8, color: '#475569', fontWeight: 500 }}>{misi?.content}</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Warta */}
-            <section id="berita" style={{ padding: '100px 0', background: '#f8fafc' }}>
+            {/* Warta Section */}
+            <section id="berita" style={{ padding: '100px 0', background: 'white' }}>
                 <div className="container">
                     <div className="section-label" style={{ marginBottom: 12 }}>KABAR PESANTREN</div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 40, flexWrap: 'wrap', gap: 20 }}>
@@ -353,18 +514,18 @@ export function LandingPage() {
                     {beritaItems.length > 0 ? (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 32 }}>
                             {beritaItems.map((item, i) => (
-                                <div key={i} className="berita-card" style={{ background: '#fff', borderRadius: 32, padding: 32, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                                <div key={i} className="berita-card" style={{ background: '#f8fafc', borderRadius: 32, padding: 32, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
                                     <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--primary)', marginBottom: 16, textTransform: 'uppercase' }}>PENGUMUMAN</div>
                                     <h3 style={{ fontSize: 22, fontWeight: 900, marginBottom: 16, lineHeight: 1.3, color: '#0f172a' }}>{item.title}</h3>
                                     <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.7, fontWeight: 500 }}>{item.content.substring(0, 120)}...</p>
-                                    <div style={{ marginTop: 24, padding: '12px 0', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ marginTop: 24, padding: '12px 0', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary)' }}>Baca Selengkapnya →</span>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div style={{ padding: 80, textAlign: 'center', background: '#fff', borderRadius: 40, border: '1px solid #e2e8f0' }}>
+                        <div style={{ padding: 80, textAlign: 'center', background: '#f8fafc', borderRadius: 40, border: '1px solid #e2e8f0' }}>
                             <div style={{ fontSize: 40, marginBottom: 20 }}>📰</div>
                             <p style={{ color: '#94a3b8', fontSize: 18, fontWeight: 600 }}>Belum ada pengumuman terbaru saat ini.</p>
                         </div>
@@ -406,9 +567,9 @@ export function LandingPage() {
                             <h4 style={{ fontSize: 12, fontWeight: 900, color: '#fff', letterSpacing: '2px', marginBottom: 24, textTransform: 'uppercase' }}>Kanal Pintas</h4>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14 }}>
                                 <a href="#hero" className="footer-link">Beranda</a>
-                                <a href="#tentang" className="footer-link">Profil Lulusan</a>
-                                <a href="#fitur" className="footer-link">Layanan Akademik</a>
-                                <a href="#berita" className="footer-link">Kabar Terbaru</a>
+                                <a href="#tentang" className="footer-link">Profil</a>
+                                <a href="#visi-misi" className="footer-link">Visi &amp; Misi</a>
+                                <a href="#berita" className="footer-link">Warta Terbaru</a>
                             </div>
                         </div>
                         <div>
@@ -441,7 +602,7 @@ export function LandingPage() {
             </footer>
 
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap');
+                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800;900&display=swap');
                 
                 :root {
                     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -453,7 +614,7 @@ export function LandingPage() {
                 .nav-item { 
                     color: #475569; 
                     text-decoration: none; 
-                    fontSize: 14; 
+                    font-size: 14px; 
                     font-weight: 700; 
                     transition: all 0.3s ease;
                 }
@@ -461,12 +622,6 @@ export function LandingPage() {
 
                 .hero-btn:hover { transform: translateY(-4px) scale(1.02); filter: brightness(1.1); }
                 
-                .feature-card:hover {
-                    transform: translateY(-8px);
-                    box-shadow: 0 30px 60px rgba(0,0,0,0.08);
-                    border-color: var(--primary);
-                }
-
                 .berita-card { transition: all 0.3s ease; cursor: pointer; }
                 .berita-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
 
