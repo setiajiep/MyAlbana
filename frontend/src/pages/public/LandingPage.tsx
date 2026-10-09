@@ -13,10 +13,10 @@ import type { LandingContent } from '../../types/models';
 const parseMisiItems = (rawContent?: string): string[] => {
     if (!rawContent || !rawContent.trim()) {
         return [
-            "Menyelenggarakan pendidikan Al-Qur'an dan Kutubus Sittah secara sistematis dan terstruktur.",
-            "Membentuk karakter santri yang berakhlakul karimah, mandiri, dan berjiwa kepemimpinan.",
-            "Mengembangkan potensi keilmuan agama dan wawasan santri secara seimbang.",
-            "Membangun lingkungan pesantren yang kondusif, asri, dan berlandaskan tuntunan sunnah."
+            "Menyelenggarakan pengkajian Al-Qur'an dan Kutubus Sittah secara talaqqi manqul bersanad untuk mencetak generus alim-faqih.",
+            "Menginternalisasikan 29 Karakter Luhur: Trisukses (alim-faqih, berakhlakul karimah, mandiri) serta Enam Thobiat Luhur.",
+            "Menumbuhkan jiwa mujhid-muzhid, disiplin ibadah, tertib sholat berjamaah lima waktu, dan semangat anfauhum linnas.",
+            "Membangun lingkungan pondok yang rukun, kompak, kerjasama yang baik, amanah, dan saling menjaga kehormatan."
         ];
     }
     const lines = rawContent.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -45,30 +45,10 @@ export function LandingPage() {
     const beritaItems = contents.filter(c => c.section_key === 'berita' && c.is_active);
 
     const dewanGuru = [
-        {
-            nama: "Ust. Saiful Bahruni",
-            peran: "Pengasuh Pondok & Pengampu Hadits",
-            deskripsi: "Membimbing kajian sanad hadits, pembinaan ta'lim santri harian, serta pengayoman adab dan akhlakul karimah di pondok.",
-            inisial: "SB"
-        },
-        {
-            nama: "Ust. Setiaji Eka Putra",
-            peran: "Dewan Asatidz & Pembina Karakter",
-            deskripsi: "Membina implementasi 29 Karakter Luhur, pemantauan kurikulum terobosan, serta tata kelola sistem ekosistem santri.",
-            inisial: "SE"
-        },
-        {
-            nama: "Ust. Zurdan",
-            peran: "Dewan Asatidz Pengampu Hadits",
-            deskripsi: "Pengampu halaqah talaqqi hadits Kutubus Sittah, bimbingan tartil bacaan matan, dan pembiasaan pemahaman makna kata.",
-            inisial: "ZD"
-        },
-        {
-            nama: "Ust. Fajrin",
-            peran: "Dewan Asatidz Pengampu Hadits",
-            deskripsi: "Pengampu sesi terobosan hadits, pemantauan target halaman harian santri, serta penguatan hafalan dalil praktis.",
-            inisial: "FJ"
-        }
+        { nama: "Ust. Saiful Bahruni", inisial: "SB" },
+        { nama: "Ust. Setiaji Eka Putra", inisial: "SE" },
+        { nama: "Ust. Zurdan", inisial: "ZD" },
+        { nama: "Ust. Fajrin", inisial: "FJ" }
     ];
 
     const jadwalSesi = [
@@ -201,11 +181,11 @@ export function LandingPage() {
                             </div>
 
                             <h1 className="hero-headline">
-                                Membina Muballigh <span className="headline-gradient">Qur'ani, Unggul &amp; Mandiri</span>
+                                Membina Generus <span className="headline-gradient">Alim-Faqih, Berakhlakul Karimah &amp; Mandiri</span>
                             </h1>
 
                             <p className="hero-lead">
-                                Pondok Pesantren Kutubus Sittah Burhan Albana memadukan pengkajian hadits shahih bersanad, adab 29 Karakter Luhur, dan pemantauan sistem pacing target santri modern.
+                                Pondok Pesantren Burhan Albana menyelenggarakan pengkajian hadits Kutubus Sittah bersanad, pembiasaan 29 Karakter Luhur Jamaah, dan pemantauan capaian kurikulum santri secara terpadu.
                             </p>
 
                             <div className="hero-cta-group">
@@ -309,7 +289,7 @@ export function LandingPage() {
                             </div>
                             <h3 className="pillar-heading">Kutubus Sittah Bersanad</h3>
                             <p className="pillar-text">
-                                Pendalaman 6 kitab hadits induk (Shahih Bukhari, Muslim, Sunan Abi Dawud, At-Tirmidzi, An-Nasa'i, Ibnu Majah) secara talaqqi berurutan.
+                                Pengkajian talaqqi manqul 6 kitab hadits induk secara berurutan, menderes matan, dan mendalami faedah hukum syariat.
                             </p>
                         </div>
 
@@ -317,9 +297,9 @@ export function LandingPage() {
                             <div className="pillar-icon bg-amber">
                                 <Award size={28} />
                             </div>
-                            <h3 className="pillar-heading">29 Karakter Luhur</h3>
+                            <h3 className="pillar-heading">Trisukses &amp; Karakter Luhur</h3>
                             <p className="pillar-text">
-                                Penerapan pembinaan akhlak nyata: rukun, kompak, kerjasama yang baik, jujur, amanah, dan hemat (Mujhid Muzhid).
+                                Internalisasi nyata: Alim-Faqih, Berakhlakul Karimah, Mandiri, serta Enam Thobiat Luhur (Rukun, Kompak, Kerjasama yang baik, Jujur, Amanah, Mujhid-Muzhid).
                             </p>
                         </div>
 
@@ -327,9 +307,9 @@ export function LandingPage() {
                             <div className="pillar-icon bg-sky">
                                 <GraduationCap size={28} />
                             </div>
-                            <h3 className="pillar-heading">Tahfidz &amp; Makna Al-Qur'an</h3>
+                            <h3 className="pillar-heading">Tahsin &amp; Manqul Al-Qur'an</h3>
                             <p className="pillar-text">
-                                Penguasaan bacaan tajwid tartil, kajian tafsir makna perkata, serta hafalan ayat-ayat hukum dan dalil fiqih esensial.
+                                Penguasaan bacaan tartil bertajwid, khatam manqul bacaan makna keterangan, serta pemantapan dalil-dalil pokok ibadah.
                             </p>
                         </div>
 
@@ -337,9 +317,9 @@ export function LandingPage() {
                             <div className="pillar-icon bg-violet">
                                 <Activity size={28} />
                             </div>
-                            <h3 className="pillar-heading">Jasmani &amp; Kemandirian</h3>
+                            <h3 className="pillar-heading">Kemandirian &amp; Jasmani</h3>
                             <p className="pillar-text">
-                                Mengasah kepemimpinan dakwah, adab bersosial, olahraga fisik rutin (futsal &amp; bola), serta pembentukan mental mandiri.
+                                Membentuk pribadi berjiwa sakdermo, terlatih mandiri memenuhi kebutuhan pribadi, ketaatan beribadah, dan olahraga fisik rutin.
                             </p>
                         </div>
                     </div>
@@ -412,8 +392,6 @@ export function LandingPage() {
                                     <span>{guru.inisial}</span>
                                 </div>
                                 <h3 className="asatidz-name">{guru.nama}</h3>
-                                <span className="asatidz-role">{guru.peran}</span>
-                                <p className="asatidz-desc">{guru.deskripsi}</p>
                             </div>
                         ))}
                     </div>
@@ -1342,50 +1320,35 @@ export function LandingPage() {
                 .asatidz-card {
                     background: white;
                     border: 1px solid #e2e8f0;
-                    border-radius: 24px;
-                    padding: 32px 24px;
+                    border-radius: 20px;
+                    padding: 24px 20px;
                     text-align: center;
-                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+                    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
                     transition: all 0.3s;
                 }
                 .asatidz-card:hover {
                     transform: translateY(-4px);
                     border-color: #86efac;
-                    box-shadow: 0 16px 36px rgba(22, 163, 74, 0.08);
+                    box-shadow: 0 12px 28px rgba(22, 163, 74, 0.1);
                 }
                 .asatidz-avatar-badge {
-                    width: 64px;
-                    height: 64px;
-                    border-radius: 20px;
+                    width: 58px;
+                    height: 58px;
+                    border-radius: 18px;
                     background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
                     color: white;
-                    font-size: 22px;
+                    font-size: 20px;
                     font-weight: 900;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    margin: 0 auto 18px;
-                    box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25);
+                    margin: 0 auto 14px;
+                    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.22);
                 }
                 .asatidz-name {
-                    font-size: 18px;
-                    font-weight: 850;
+                    font-size: 16.5px;
+                    font-weight: 800;
                     color: #0f172a;
-                    margin-bottom: 6px;
-                }
-                .asatidz-role {
-                    font-size: 12px;
-                    font-weight: 700;
-                    color: #16a34a;
-                    display: inline-block;
-                    margin-bottom: 14px;
-                    text-transform: uppercase;
-                    letter-spacing: 0.05em;
-                }
-                .asatidz-desc {
-                    font-size: 13.5px;
-                    color: #64748b;
-                    line-height: 1.6;
                     margin: 0;
                 }
 
