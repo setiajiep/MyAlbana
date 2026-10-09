@@ -54,27 +54,23 @@ export function LandingPage() {
     const jadwalSesi = [
         {
             sesi: "Sesi Fajar",
-            waktu: "Ba'da Subuh — 06.30 WIB",
-            fokus: "Tahsin Al-Qur'an & Makna Hadits Pagi",
-            badge: "Fajar"
+            waktu: "04.30 — 06.00 WIB",
+            badge: "Sesi 1"
         },
         {
             sesi: "Sesi Pagi",
             waktu: "08.00 — 11.00 WIB",
-            fokus: "Kajian Terobosan Utama Kutubus Sittah",
-            badge: "Pagi"
+            badge: "Sesi 2"
         },
         {
             sesi: "Sesi Siang",
-            waktu: "13.30 — 15.00 WIB",
-            fokus: "Sorogan, Pendalaman Makna & Catatan Santri",
-            badge: "Siang"
+            waktu: "13.00 — 15.00 WIB",
+            badge: "Sesi 3"
         },
         {
             sesi: "Sesi Malam",
-            waktu: "20.00 — 22.00 WIB",
-            fokus: "Muthala'ah, Pemantapan Dalil & Evaluasi Target",
-            badge: "Malam"
+            waktu: "18.30 — 21.00 WIB",
+            badge: "Sesi 4"
         }
     ];
 
@@ -403,12 +399,9 @@ export function LandingPage() {
                 <div className="section-container">
                     <div className="section-header-center">
                         <span className="section-pill-tag">
-                            <Clock size={14} /> POLA HARIAN TA'LIM
+                            <Clock size={14} /> JADWAL HARIAN
                         </span>
-                        <h2 className="section-title">4 Sesi Halaqah Pengajian Terstruktur</h2>
-                        <p className="section-desc">
-                            Setiap sesi memiliki target capaian halaman (pacing system) untuk memastikan seluruh kitab khatam tepat waktu.
-                        </p>
+                        <h2 className="section-title">4 Sesi Pengajian Harian</h2>
                     </div>
 
                     <div className="schedule-grid">
@@ -420,7 +413,6 @@ export function LandingPage() {
                                     <Clock size={16} />
                                     <span>{s.waktu}</span>
                                 </div>
-                                <p className="schedule-focus">{s.fokus}</p>
                             </div>
                         ))}
                     </div>
@@ -565,23 +557,19 @@ export function LandingPage() {
                 <div className="section-container">
                     <div className="section-header-center">
                         <span className="section-pill-tag">
-                            <Activity size={14} /> KEBUGARAN &amp; KEAKRABAN
+                            <Activity size={14} /> AKTIVITAS SANTRI
                         </span>
-                        <h2 className="section-title">Olahraga &amp; Harmoni Kehidupan Santri</h2>
-                        <p className="section-desc">
-                            Keseimbangan antara kecerdasan ruhiyah, intelektual hadits, dan kesehatan fisik melalui aktivitas kebersamaan.
-                        </p>
+                        <h2 className="section-title">Olahraga &amp; Kebersamaan</h2>
                     </div>
 
                     <div className="activities-grid">
                         <div className="activity-card">
                             <div className="act-img-wrap">
-                                <img src="/images/futsal.jpg" alt="Sparing Futsal" className="act-img" />
+                                <img src="/images/futsal.jpg" alt="Futsal Santri" className="act-img" />
                                 <span className="act-badge">Futsal Santri</span>
                             </div>
                             <div className="act-body">
-                                <h4>Sparing Futsal Rutin</h4>
-                                <p>Aktivitas kebugaran jasmani mingguan untuk membangun kekompakan, stamina, dan sportivitas.</p>
+                                <h4>Futsal Santri</h4>
                             </div>
                         </div>
 
@@ -591,19 +579,17 @@ export function LandingPage() {
                                 <span className="act-badge">Sepak Bola</span>
                             </div>
                             <div className="act-body">
-                                <h4>Latihan Sepak Bola</h4>
-                                <p>Melatih kerja sama tim dan daya juang fisik santri di lapangan hijau yang luas.</p>
+                                <h4>Sepak Bola</h4>
                             </div>
                         </div>
 
                         <div className="activity-card">
                             <div className="act-img-wrap">
-                                <img src="/images/karakter.jpg" alt="Keakraban 29 Karakter" className="act-img" />
+                                <img src="/images/karakter.jpg" alt="Keakraban Santri" className="act-img" />
                                 <span className="act-badge">29 Karakter Luhur</span>
                             </div>
                             <div className="act-body">
-                                <h4>Halaqah Keakraban Santri</h4>
-                                <p>Momen ramah tamah untuk menumbuhkan kerukunan, keterbukaan, dan rasa persaudaraan sesama santri.</p>
+                                <h4>Keakraban Santri</h4>
                             </div>
                         </div>
                     </div>
@@ -1390,13 +1376,7 @@ export function LandingPage() {
                     color: #0284c7;
                     font-size: 13px;
                     font-weight: 700;
-                    margin-bottom: 12px;
-                }
-                .schedule-focus {
-                    font-size: 13.5px;
-                    color: #64748b;
-                    line-height: 1.6;
-                    margin: 0;
+                    margin-bottom: 0;
                 }
 
                 /* Manifesto Grid */
@@ -1713,13 +1693,7 @@ export function LandingPage() {
                     font-size: 17px;
                     font-weight: 800;
                     color: #0f172a;
-                    margin-bottom: 8px;
-                }
-                .act-body p {
-                    font-size: 13.5px;
-                    color: #64748b;
-                    line-height: 1.5;
-                    margin: 0;
+                    margin-bottom: 0;
                 }
 
                 /* Admission Steps */
