@@ -262,7 +262,7 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
 
     // Find current session based on time
     const timeNow = now.toLocaleTimeString('en-GB', { hour12: false });
-    const activeSessions = (await c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all()).results;
+    const activeSessions = (await c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all<any>()).results;
     
     let effectiveNowDate = todayStr;
     let effectiveNowSesiId = 0;
@@ -273,19 +273,19 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
         currentSesiData = activeSessions.find((s: any) => timeNow >= s.jam_mulai && timeNow <= s.jam_selesai);
         
         if (currentSesiData) {
-            effectiveNowSesiId = currentSesiData.id;
+            effectiveNowSesiId = Number(currentSesiData.id);
         } else {
             // 2. Between sessions or outside session hours
             const lastFinished = [...activeSessions].reverse().find((s: any) => s.jam_selesai < timeNow);
             if (lastFinished) {
                 // After some session today
-                effectiveNowSesiId = lastFinished.id;
+                effectiveNowSesiId = Number(lastFinished.id);
             } else {
                 // Before any session today -> Use last session of yesterday
                 const yesterday = new Date(now);
                 yesterday.setDate(yesterday.getDate() - 1);
                 effectiveNowDate = yesterday.toISOString().split('T')[0];
-                effectiveNowSesiId = activeSessions[activeSessions.length - 1].id;
+                effectiveNowSesiId = Number(activeSessions[activeSessions.length - 1].id);
             }
         }
     }

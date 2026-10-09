@@ -1,33 +1,35 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
-// Public pages
-import { LandingPage } from './pages/public/LandingPage';
-import { LoginPage } from './pages/public/LoginPage';
-import { RegisterPage } from './pages/public/RegisterPage';
-import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
+// Public pages (lazy loaded)
+const LandingPage = lazy(() => import('./pages/public/LandingPage').then(m => ({ default: m.LandingPage })));
+const LoginPage = lazy(() => import('./pages/public/LoginPage').then(m => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/public/RegisterPage').then(m => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/public/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 
-// Dashboard pages
-import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { SantriPage } from './pages/dashboard/SantriPage';
-import { ValidasiSantriPage } from './pages/dashboard/ValidasiSantriPage';
-import { GuruPage } from './pages/dashboard/GuruPage';
-import { KitabPage } from './pages/dashboard/KitabPage';
-import { AbsensiPage } from './pages/dashboard/AbsensiPage';
-import { JurnalPengajianPage } from './pages/dashboard/JurnalPengajianPage';
-import { UserManagementPage } from './pages/dashboard/UserManagementPage';
-import { LandingContentPage } from './pages/dashboard/LandingContentPage';
+// Dashboard pages (lazy loaded)
+const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const SantriPage = lazy(() => import('./pages/dashboard/SantriPage').then(m => ({ default: m.SantriPage })));
+const ValidasiSantriPage = lazy(() => import('./pages/dashboard/ValidasiSantriPage').then(m => ({ default: m.ValidasiSantriPage })));
+const GuruPage = lazy(() => import('./pages/dashboard/GuruPage').then(m => ({ default: m.GuruPage })));
+const KitabPage = lazy(() => import('./pages/dashboard/KitabPage').then(m => ({ default: m.KitabPage })));
+const AbsensiPage = lazy(() => import('./pages/dashboard/AbsensiPage').then(m => ({ default: m.AbsensiPage })));
+const JurnalPengajianPage = lazy(() => import('./pages/dashboard/JurnalPengajianPage').then(m => ({ default: m.JurnalPengajianPage })));
+const UserManagementPage = lazy(() => import('./pages/dashboard/UserManagementPage').then(m => ({ default: m.UserManagementPage })));
+const LandingContentPage = lazy(() => import('./pages/dashboard/LandingContentPage').then(m => ({ default: m.LandingContentPage })));
 
-// New Dashboard pages
-import { KelasListPage } from './pages/dashboard/kelas/KelasListPage';
-import { KelasDetailPage } from './pages/dashboard/kelas/KelasDetailPage';
-import { SesiPage } from './pages/dashboard/sesi/SesiPage';
-import { TargetHarianPage } from './pages/dashboard/TargetHarianPage';
-import { AlumniPage } from './pages/dashboard/alumni/AlumniPage';
-import { PengajuanPage } from './pages/dashboard/pengajuan/PengajuanPage';
-import { ProfilePage } from './pages/dashboard/ProfilePage';
+// New Dashboard pages (lazy loaded)
+const KelasListPage = lazy(() => import('./pages/dashboard/kelas/KelasListPage').then(m => ({ default: m.KelasListPage })));
+const KelasDetailPage = lazy(() => import('./pages/dashboard/kelas/KelasDetailPage').then(m => ({ default: m.KelasDetailPage })));
+const SesiPage = lazy(() => import('./pages/dashboard/sesi/SesiPage').then(m => ({ default: m.SesiPage })));
+const TargetHarianPage = lazy(() => import('./pages/dashboard/TargetHarianPage').then(m => ({ default: m.TargetHarianPage })));
+const AlumniPage = lazy(() => import('./pages/dashboard/alumni/AlumniPage').then(m => ({ default: m.AlumniPage })));
+const PengajuanPage = lazy(() => import('./pages/dashboard/pengajuan/PengajuanPage').then(m => ({ default: m.PengajuanPage })));
+const ProfilePage = lazy(() => import('./pages/dashboard/ProfilePage').then(m => ({ default: m.ProfilePage })));
 
 function NotFound() {
     return (
@@ -48,7 +50,8 @@ export function AppRouter() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                <Routes>
+                <Suspense fallback={<LoadingSpinner fullPage message="Memuat halaman MyAlbana..." />}>
+                    <Routes>
                     {/* Public routes */}
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />
@@ -80,6 +83,7 @@ export function AppRouter() {
 
                     <Route path="*" element={<NotFound />} />
                 </Routes>
+                </Suspense>
             </AuthProvider>
         </BrowserRouter>
     );
