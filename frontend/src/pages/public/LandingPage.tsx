@@ -2,24 +2,25 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { landingService } from '../../services/services';
 import {
-    MapPin, 
-    Instagram, Facebook, Youtube, MessageCircle, BookOpen, Award,
-    Target, Compass, Sparkles, CheckCircle2, Rocket, Quote
+    MapPin, Instagram, Facebook, Youtube, MessageCircle,
+    BookOpen, Award, Target, Compass, Sparkles, CheckCircle2,
+    Rocket, Quote, ChevronRight, ShieldCheck, HeartHandshake,
+    Building2, Users, CalendarCheck, HelpCircle, ArrowUpRight,
+    GraduationCap, ChevronDown
 } from 'lucide-react';
 import type { LandingContent } from '../../types/models';
 
 const parseMisiItems = (rawContent?: string): string[] => {
     if (!rawContent || !rawContent.trim()) {
         return [
-            "Menyelenggarakan pendidikan Al-Qur'an dan kutubisittah secara sistematis dan terstruktur.",
+            "Menyelenggarakan pendidikan Al-Qur'an dan Kutubus Sittah secara sistematis dan terstruktur.",
             "Membentuk karakter santri yang berakhlakul karimah, mandiri, dan berjiwa kepemimpinan.",
-            "Mengembangkan potensi keilmuan agama dan wawasan umum santri secara seimbang.",
+            "Mengembangkan potensi keilmuan agama dan wawasan santri secara seimbang.",
             "Membangun lingkungan pesantren yang kondusif, asri, dan berlandaskan tuntunan sunnah."
         ];
     }
-
     const lines = rawContent.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    const cleaned = lines.map(line => line.replace(/^(\d+[\.\)]|-|\*)\s*/, '').trim()).filter(Boolean);
+    const cleaned = lines.map(line => line.replace(/^(\d+[\.\)]|-|\*|✅)\s*/, '').trim()).filter(Boolean);
     return cleaned.length > 0 ? cleaned : [rawContent.trim()];
 };
 
@@ -27,6 +28,7 @@ export function LandingPage() {
     const [contents, setContents] = useState<LandingContent[]>([]);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const [openFaq, setOpenFaq] = useState<number | null>(null);
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -37,616 +39,1718 @@ export function LandingPage() {
 
     const getContent = (key: string) => contents.find(c => c.section_key === key);
 
-    // Dynamic Sections
     const profil = getContent('profil');
     const visi = getContent('visi');
     const misi = getContent('misi');
     const beritaItems = contents.filter(c => c.section_key === 'berita' && c.is_active);
 
+    const faqs = [
+        {
+            q: "Siapa yang dapat mendaftar sebagai santri di Pondok Pesantren Burhan Albana?",
+            a: "Pendaftaran terbuka bagi generasi muda yang memiliki kemauan kuat menimba ilmu Al-Qur'an dan Sunnah, baik yang sudah berstatus muballigh maupun lulusan yang ingin memperdalam hadits Kutubus Sittah."
+        },
+        {
+            q: "Bagaimana sistem kurikulum yang diajarkan?",
+            a: "Kurikulum mengintegrasikan pengkajian hadits Kutubus Sittah secara talaqqi bersanad, tahfidz Al-Qur'an, pembinaan 29 Karakter Luhur, dan pemantauan capaian target santri berbasis cloud MyAlbana."
+        },
+        {
+            q: "Apakah pendaftaran dapat dilakukan secara daring (online)?",
+            a: "Ya, pendaftaran dan pengunggahan berkas santri baru dapat dilakukan langsung melalui portal MyAlbana di laman pendaftaran."
+        },
+        {
+            q: "Fasilitas apa saja yang disediakan bagi santri?",
+            a: "Santri mendapatkan asrama representatif, masjid jami yang luas, ruang KBM berpendingin/kondusif, sarana olahraga, serta wisma tamu untuk kunjungan keluarga."
+        }
+    ];
+
     return (
-        <div style={{ backgroundColor: '#fff', color: '#1e293b', scrollBehavior: 'smooth', overflowX: 'hidden' }}>
+        <div className="landing-wrapper">
             {/* Header / Navbar */}
-            <nav style={{
-                position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
-                background: scrolled ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
-                backdropFilter: scrolled ? 'blur(20px)' : 'none',
-                borderBottom: scrolled ? '1px solid rgba(0,0,0,0.05)' : 'none',
-                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-                padding: scrolled ? '0' : '10px 0'
-            }}>
-                <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 80 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ position: 'relative' }}>
-                            <img src="/LOGO.png" alt="Logo" style={{ width: 48, height: 48, objectFit: 'contain', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }} />
-                        </div>
-                        <div className="logo-group" style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                            <div className="logo-text" style={{ 
-                                color: scrolled ? 'var(--primary)' : '#0f172a', 
-                                fontWeight: 950, 
-                                fontSize: 'clamp(20px, 4vw, 26px)', 
-                                letterSpacing: '-1.5px',
-                                lineHeight: 1
-                            }}>
-                                MyAlbana
-                            </div>
-                            <div className="logo-subtext" style={{ 
-                                color: scrolled ? '#64748b' : '#334155', 
-                                fontSize: 'clamp(7px, 1.8vw, 10px)', 
-                                fontWeight: 800, 
-                                letterSpacing: '0.05em', 
-                                lineHeight: 1.2,
-                                textTransform: 'uppercase',
-                                opacity: 0.8
-                            }}>
-                                Burhan Albana Islamic Boarding School
-                            </div>
+            <nav className={`navbar-root ${scrolled ? 'navbar-scrolled' : ''}`}>
+                <div className="nav-container">
+                    <div className="brand-logo-wrap">
+                        <img src="/LOGO.png" alt="Logo Burhan Albana" className="brand-logo-img" />
+                        <div className="brand-titles">
+                            <span className="brand-main">MyAlbana</span>
+                            <span className="brand-sub">PONPES BURHAN ALBANA</span>
                         </div>
                     </div>
 
-                    {/* Desktop Links */}
-                    <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
-                        <a href="#hero" className="nav-item">Beranda</a>
-                        <a href="#tentang" className="nav-item">Profil</a>
-                        <a href="#visi-misi" className="nav-item">Visi &amp; Misi</a>
-                        <a href="#berita" className="nav-item">Warta</a>
-                        <div style={{ width: 1, height: 24, background: 'rgba(0,0,0,0.1)', margin: '0 8px' }}></div>
-                        <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>Login</Link>
-                        <Link to="/daftar" className="btn btn-primary" style={{ 
-                            borderRadius: 12, 
-                            padding: '10px 24px', 
-                            fontWeight: 800, 
-                            fontSize: 14,
-                            boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)'
-                        }}>Mendaftar</Link>
+                    {/* Desktop Navigation Links */}
+                    <div className="nav-menu-desktop">
+                        <a href="#hero" className="nav-link">Beranda</a>
+                        <a href="#keunggulan" className="nav-link">Keunggulan</a>
+                        <a href="#profil" className="nav-link">Profil</a>
+                        <a href="#visi-misi" className="nav-link">Visi &amp; Misi</a>
+                        <a href="#fasilitas" className="nav-link">Fasilitas</a>
+                        <a href="#alur-pendaftaran" className="nav-link">Alur Masuk</a>
+                        <a href="#faq" className="nav-link">FAQ</a>
+                        <div className="nav-divider"></div>
+                        <Link to="/login" className="nav-btn-login">Login</Link>
+                        <Link to="/daftar" className="nav-btn-register">
+                            Daftar Santri <ArrowUpRight size={16} />
+                        </Link>
                     </div>
 
-                    {/* Mobile Menu Toggle */}
-                    <button className="mobile-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)} style={{ background: 'white', padding: '12px', borderRadius: 12, border: '1px solid #e2e8f0', cursor: 'pointer', zIndex: 1001, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4.5 }}>
-                            <div style={{ width: 24, height: 2.5, background: 'var(--primary)', borderRadius: 2 }}></div>
-                            <div style={{ width: 18, height: 2.5, background: 'var(--primary)', borderRadius: 2 }}></div>
-                            <div style={{ width: 24, height: 2.5, background: 'var(--primary)', borderRadius: 2 }}></div>
-                        </div>
+                    {/* Mobile Hamburger Toggle */}
+                    <button
+                        className="mobile-hamburger-btn"
+                        onClick={() => setIsMenuOpen(!isMenuOpen)}
+                        aria-label="Toggle Menu"
+                    >
+                        <div className="hamburger-bar"></div>
+                        <div className="hamburger-bar short"></div>
+                        <div className="hamburger-bar"></div>
                     </button>
                 </div>
             </nav>
 
-            {/* Mobile Menu Overlay */}
+            {/* Mobile Drawer Overlay */}
             {isMenuOpen && (
-                <div style={{
-                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'white', zIndex: 1100, padding: 40,
-                    display: 'flex', flexDirection: 'column', gap: 32,
-                    animation: 'fadeIn 0.3s ease'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <button onClick={() => setIsMenuOpen(false)} style={{ background: '#f1f5f9', width: 44, height: 44, borderRadius: 22, border: 'none', fontSize: 24, fontWeight: 300 }}>×</button>
+                <div className="mobile-drawer">
+                    <div className="drawer-header">
+                        <div className="brand-logo-wrap">
+                            <img src="/LOGO.png" alt="Logo" className="brand-logo-img-sm" />
+                            <span className="brand-main-sm">MyAlbana</span>
+                        </div>
+                        <button className="drawer-close-btn" onClick={() => setIsMenuOpen(false)}>×</button>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                        <a href="#hero" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Beranda</a>
-                        <a href="#tentang" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Profil</a>
-                        <a href="#visi-misi" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Visi &amp; Misi</a>
-                        <a href="#berita" onClick={() => setIsMenuOpen(false)} style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textDecoration: 'none', letterSpacing: '-1px' }}>Warta</a>
+                    <div className="drawer-links">
+                        <a href="#hero" onClick={() => setIsMenuOpen(false)}>Beranda</a>
+                        <a href="#keunggulan" onClick={() => setIsMenuOpen(false)}>Keunggulan</a>
+                        <a href="#profil" onClick={() => setIsMenuOpen(false)}>Profil Pesantren</a>
+                        <a href="#visi-misi" onClick={() => setIsMenuOpen(false)}>Visi &amp; Misi</a>
+                        <a href="#fasilitas" onClick={() => setIsMenuOpen(false)}>Fasilitas</a>
+                        <a href="#alur-pendaftaran" onClick={() => setIsMenuOpen(false)}>Alur Masuk</a>
+                        <a href="#faq" onClick={() => setIsMenuOpen(false)}>Pertanyaan Umum (FAQ)</a>
                     </div>
-                    <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <Link to="/login" className="btn" style={{ borderRadius: 16, padding: 20, background: '#f1f5f9', fontWeight: 800 }}>Login</Link>
-                        <Link to="/daftar" className="btn btn-primary" style={{ borderRadius: 16, padding: 20, fontWeight: 800 }}>Mendaftar</Link>
+                    <div className="drawer-actions">
+                        <Link to="/login" className="btn-mobile-login" onClick={() => setIsMenuOpen(false)}>Login Portal</Link>
+                        <Link to="/daftar" className="btn-mobile-register" onClick={() => setIsMenuOpen(false)}>Daftar Santri Baru</Link>
                     </div>
                 </div>
             )}
 
             {/* Hero Section */}
-            <section id="hero" style={{
-                minHeight: '100vh',
-                paddingTop: 'clamp(110px, 16vh, 160px)',
-                paddingBottom: '80px',
-                display: 'flex',
-                alignItems: 'center',
-                position: 'relative',
-                overflow: 'hidden'
-            }}>
-                <div style={{
-                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                    background: `linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(248,250,252,0.85) 100%), url("/masjid-luar-2.jpg")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    filter: 'blur(3px)',
-                    transform: 'scale(1.08)',
-                    zIndex: 1
-                }}></div>
-                <div className="container" style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
-                    
-                    {/* Welcome Header Tag */}
-                    <div style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 22px', borderRadius: 100, background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.2)', marginBottom: 16 }}>
-                        <span style={{ fontSize: 'clamp(13px, 2vw, 15px)', fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                            Selamat Datang di
-                        </span>
-                    </div>
-                    
-                    {/* Subtitle Institution Name */}
-                    <div style={{ 
-                        fontSize: 'clamp(22px, 4.5vw, 32px)', 
-                        fontWeight: 800, 
-                        color: '#334155', 
-                        marginBottom: 12, 
-                        lineHeight: 1.3,
-                        letterSpacing: '-0.02em'
-                    }}>
-                        Pondok Pesantren Kutubisittah
-                    </div>
-                    
-                    {/* Main Title */}
-                    <h1 style={{ 
-                        fontSize: 'clamp(44px, 10vw, 92px)', 
-                        fontWeight: 950, 
-                        lineHeight: 0.92, 
-                        letterSpacing: '-0.05em', 
-                        marginBottom: 32, 
-                        color: '#0f172a'
-                    }}>
-                        <span style={{ 
-                            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent'
-                        }}>BURHAN</span> ALBANA
-                    </h1>
-
-                    {/* Motto Showcase Executive Card */}
-                    <div style={{ 
-                        maxWidth: 780, 
-                        margin: '0 auto 40px',
-                        padding: '24px 28px',
-                        borderRadius: 24,
-                        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 253, 244, 0.9) 100%)',
-                        backdropFilter: 'blur(20px)',
-                        border: '1.5px solid rgba(22, 163, 74, 0.25)',
-                        boxShadow: '0 20px 45px -12px rgba(22, 163, 74, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.8) inset',
-                        textAlign: 'center'
-                    }}>
-                        {/* Dual Motto Layout */}
-                        <div style={{ 
-                            display: 'grid', 
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', 
-                            gap: 16,
-                            alignItems: 'stretch'
-                        }}>
-                            {/* Motto Pillar 1 */}
-                            <div style={{
-                                padding: '20px 18px',
-                                borderRadius: 18,
-                                background: '#ffffff',
-                                border: '1px solid rgba(22, 163, 74, 0.18)',
-                                boxShadow: '0 6px 20px rgba(0,0,0,0.03)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 14,
-                                transition: 'all 0.3s ease'
-                            }}>
-                                <div style={{
-                                    width: 44,
-                                    height: 44,
-                                    borderRadius: 12,
-                                    background: 'linear-gradient(135deg, #16a34a, #15803d)',
-                                    color: 'white',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 6px 14px rgba(22, 163, 74, 0.25)',
-                                    flexShrink: 0
-                                }}>
-                                    <BookOpen size={22} />
-                                </div>
-                                <div style={{
-                                    fontSize: 'clamp(15px, 2.2vw, 18px)',
-                                    fontWeight: 850,
-                                    color: '#0f172a',
-                                    lineHeight: 1.3,
-                                    textAlign: 'left'
-                                }}>
-                                    Mengkaji &amp; Mengamalkan Sunnah
-                                </div>
+            <section id="hero" className="hero-section">
+                <div className="hero-mesh-glow"></div>
+                <div className="hero-container">
+                    <div className="hero-grid">
+                        {/* Hero Left Content */}
+                        <div className="hero-content-col">
+                            <div className="hero-badge">
+                                <Sparkles size={16} className="badge-sparkle" />
+                                <span>KUTUBUS SITTAH &amp; ADAB 29 KARAKTER LUHUR</span>
                             </div>
 
-                            {/* Motto Pillar 2 */}
-                            <div style={{
-                                padding: '20px 18px',
-                                borderRadius: 18,
-                                background: '#ffffff',
-                                border: '1px solid rgba(217, 119, 6, 0.2)',
-                                boxShadow: '0 6px 20px rgba(0,0,0,0.03)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 14,
-                                transition: 'all 0.3s ease'
-                            }}>
-                                <div style={{
-                                    width: 44,
-                                    height: 44,
-                                    borderRadius: 12,
-                                    background: 'linear-gradient(135deg, #d97706, #b45309)',
-                                    color: 'white',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 6px 14px rgba(217, 119, 6, 0.25)',
-                                    flexShrink: 0
-                                }}>
-                                    <Award size={22} />
+                            <h1 className="hero-headline">
+                                Membina Muballigh <span className="headline-gradient">Qur'ani, Unggul &amp; Mandiri</span>
+                            </h1>
+
+                            <p className="hero-lead">
+                                Pondok Pesantren Burhan Albana menghadirkan ekosistem pendidikan Islam berlandaskan Al-Qur'an dan Sunnah, memadukan ketajaman keilmuan hadits shahih dengan budi pekerti luhur dan sistem pantau terpadu.
+                            </p>
+
+                            <div className="hero-cta-group">
+                                <Link to="/daftar" className="hero-btn-primary">
+                                    <span>Pendaftaran Santri Baru</span>
+                                    <ChevronRight size={18} />
+                                </Link>
+                                <a href="#profil" className="hero-btn-secondary">
+                                    <span>Jelajahi Profil</span>
+                                </a>
+                            </div>
+
+                            {/* Trust Stats Counter */}
+                            <div className="hero-trust-row">
+                                <div className="trust-item">
+                                    <div className="trust-icon-box bg-green">
+                                        <BookOpen size={20} />
+                                    </div>
+                                    <div>
+                                        <div className="trust-number">6 Kitab</div>
+                                        <div className="trust-label">Kutubus Sittah Induk</div>
+                                    </div>
                                 </div>
-                                <div style={{
-                                    fontSize: 'clamp(15px, 2.2vw, 18px)',
-                                    fontWeight: 850,
-                                    color: '#0f172a',
-                                    lineHeight: 1.3,
-                                    textAlign: 'left'
-                                }}>
-                                    Menerampilkan 29 Karakter Luhur
+                                <div className="trust-item">
+                                    <div className="trust-icon-box bg-amber">
+                                        <Award size={20} />
+                                    </div>
+                                    <div>
+                                        <div className="trust-number">29 Adab</div>
+                                        <div className="trust-label">Karakter Luhur Santri</div>
+                                    </div>
+                                </div>
+                                <div className="trust-item">
+                                    <div className="trust-icon-box bg-blue">
+                                        <ShieldCheck size={20} />
+                                    </div>
+                                    <div>
+                                        <div className="trust-number">Cloud Ready</div>
+                                        <div className="trust-label">Sistem Pantau MyAlbana</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Hero Right Visual Showcase */}
+                        <div className="hero-visual-col">
+                            <div className="visual-card-wrap">
+                                <div className="visual-image-container">
+                                    <img
+                                        src="/images/masjid.jpg"
+                                        alt="Masjid Pondok Pesantren Burhan Albana"
+                                        className="visual-main-img"
+                                    />
+                                    <div className="visual-overlay"></div>
+                                </div>
+
+                                {/* Floating Glass Badge 1: Location */}
+                                <div className="floating-glass-badge badge-top-right">
+                                    <div className="f-badge-icon bg-green">
+                                        <MapPin size={18} />
+                                    </div>
+                                    <div>
+                                        <div className="f-badge-title">Trimurjo, Lampung</div>
+                                        <div className="f-badge-sub">Lingkungan Asri &amp; Nyaman</div>
+                                    </div>
+                                </div>
+
+                                {/* Floating Glass Badge 2: Motto */}
+                                <div className="floating-glass-badge badge-bottom-left">
+                                    <div className="f-badge-icon bg-amber">
+                                        <HeartHandshake size={18} />
+                                    </div>
+                                    <div>
+                                        <div className="f-badge-title">Muballigh Tangguh</div>
+                                        <div className="f-badge-sub">Siap Terjun di Masyarakat</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-
-                    {/* Action Buttons */}
-                    <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <Link to="/login" className="btn btn-primary hero-btn" style={{ 
-                            padding: '18px 48px', 
-                            borderRadius: 16, 
-                            fontSize: 16, 
-                            fontWeight: 900, 
-                            minWidth: 180,
-                            boxShadow: '0 15px 35px rgba(22, 163, 74, 0.3)'
-                        }}>
-                            Login
-                        </Link>
-                        <Link to="/daftar" className="btn hero-btn" style={{ 
-                            padding: '18px 48px', 
-                            borderRadius: 16, 
-                            fontSize: 16, 
-                            fontWeight: 900, 
-                            minWidth: 180, 
-                            background: '#fff', 
-                            color: '#0f172a', 
-                            border: '2px solid #e2e8f0',
-                            boxShadow: '0 10px 20px rgba(0,0,0,0.03)'
-                        }}>
-                            Mendaftar
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Decorative Scroll Down Indicator */}
-                <div style={{ 
-                    position: 'absolute', bottom: 30, left: '50%', transform: 'translateX(-50%)',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                    opacity: scrolled ? 0 : 0.6, transition: 'all 0.3s ease'
-                }}>
-                    <div style={{ width: 1, height: 36, background: 'linear-gradient(to bottom, var(--primary), transparent)' }}></div>
                 </div>
             </section>
 
-            {/* Profil Section */}
-            <section id="tentang" style={{ padding: '120px 0', background: 'white' }}>
-                <div className="container">
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '80px', alignItems: 'center' }}>
-                        <div style={{ 
-                            position: 'relative', 
-                            padding: 40, 
-                            borderRadius: 48, 
-                            background: '#f8fafc', 
-                            display: 'flex', 
-                            justifyContent: 'center',
-                            boxShadow: 'inset 0 0 40px rgba(0,0,0,0.02)'
-                        }}>
-                            <img src="/LOGO.png" alt="Logo" style={{ width: '100%', maxWidth: 280, height: 'auto', filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.1))' }} />
+            {/* 4 Core Pillars Section */}
+            <section id="keunggulan" className="section-pillars">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Award size={14} /> KEUNGGULAN POKOK
+                        </span>
+                        <h2 className="section-title">Pilar Pembinaan Santri Burhan Albana</h2>
+                        <p className="section-desc">
+                            Mempersiapkan kader muballigh masa depan dengan fondasi aqidah kokoh, keluasan sanad ilmu, serta budi pekerti mulia.
+                        </p>
+                    </div>
+
+                    <div className="pillars-grid">
+                        <div className="pillar-card">
+                            <div className="pillar-icon bg-emerald">
+                                <BookOpen size={28} />
+                            </div>
+                            <h3 className="pillar-heading">Kutubus Sittah Bersanad</h3>
+                            <p className="pillar-text">
+                                Pendalaman 6 kitab hadits induk (Shahih Bukhari, Muslim, Abu Dawud, Tirmidzi, An-Nasa'i, Ibnu Majah) secara berurutan dan terstruktur.
+                            </p>
                         </div>
-                        <div style={{ textAlign: 'left' }}>
-                            <div className="section-label" style={{ marginBottom: 16 }}>MANIFESTO KAMI</div>
-                            <h2 style={{ fontSize: 'clamp(28px, 5vw, 44px)', fontWeight: 950, lineHeight: 1.1, marginBottom: 24, color: '#0f172a', letterSpacing: '-1.5px' }}>
-                                Membentuk <span style={{ color: 'var(--primary)' }}>Muballigh Profesional Religius</span> yang Memiliki 29 Karakter Luhur.
-                            </h2>
-                            <p style={{ fontSize: '18px', lineHeight: 1.8, color: '#475569', whiteSpace: 'pre-line', fontWeight: 500 }}>
-                                {profil?.content || "Pondok Pesantren Kutubisittah Burhan Albana Lampung mencetak generasi unggul yang berkarakter luhur dan mendalami sunnah melalui kurikulum yang terintegrasi."}
+
+                        <div className="pillar-card">
+                            <div className="pillar-icon bg-amber">
+                                <Award size={28} />
+                            </div>
+                            <h3 className="pillar-heading">29 Karakter Luhur</h3>
+                            <p className="pillar-text">
+                                Penerapan pembinaan akhlak nyata: rukun, kompak, kerjasama yang baik, jujur, amanah, dan hemat (Mujhid Muzhid).
+                            </p>
+                        </div>
+
+                        <div className="pillar-card">
+                            <div className="pillar-icon bg-sky">
+                                <GraduationCap size={28} />
+                            </div>
+                            <h3 className="pillar-heading">Tahfidz &amp; Makna Al-Qur'an</h3>
+                            <p className="pillar-text">
+                                Penguasaan bacaan tajwid tartil, kajian tafsir makna kata, serta hafalan ayat-ayat pilihan dan dalil fiqih esensial.
+                            </p>
+                        </div>
+
+                        <div className="pillar-card">
+                            <div className="pillar-icon bg-violet">
+                                <Users size={28} />
+                            </div>
+                            <h3 className="pillar-heading">Kemandirian Santri</h3>
+                            <p className="pillar-text">
+                                Melatih kepemimpinan dakwah, adab bersosial, olahraga fisik rutin (futsal &amp; bola), serta pembentukan mental mandiri.
                             </p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Visi Misi Section */}
-            <section id="visi-misi" style={{ padding: '100px 0', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', position: 'relative', overflow: 'hidden' }}>
-                {/* Decorative Background Accents */}
-                <div style={{
-                    position: 'absolute', top: '-10%', right: '-5%', width: '450px', height: '450px',
-                    borderRadius: '50%', background: 'radial-gradient(circle, rgba(22, 163, 74, 0.07) 0%, rgba(255,255,255,0) 70%)',
-                    pointerEvents: 'none'
-                }} />
-                <div style={{
-                    position: 'absolute', bottom: '-10%', left: '-5%', width: '450px', height: '450px',
-                    borderRadius: '50%', background: 'radial-gradient(circle, rgba(2, 132, 199, 0.07) 0%, rgba(255,255,255,0) 70%)',
-                    pointerEvents: 'none'
-                }} />
-
-                <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-                    <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 60px' }}>
-                        <div className="section-label" style={{
-                            marginBottom: 14, display: 'inline-flex', alignItems: 'center', gap: 6,
-                            padding: '6px 18px', borderRadius: 999, background: 'rgba(22, 163, 74, 0.1)',
-                            color: 'var(--primary)', fontWeight: 800, fontSize: 13, letterSpacing: '0.05em'
-                        }}>
-                            <Sparkles size={14} /> PRINSIP & LANDASAN
-                        </div>
-                        <h2 style={{ fontSize: 'clamp(32px, 4.5vw, 42px)', fontWeight: 950, letterSpacing: '-1.5px', color: '#0f172a', lineHeight: 1.2, marginTop: 4 }}>
-                            Visi & Misi Utama Pesantren.
-                        </h2>
-                        <p style={{ fontSize: 16, color: '#64748b', marginTop: 12, lineHeight: 1.7, fontWeight: 500 }}>
-                            Pijakan dan langkah strategis Pondok Pesantren Burhan Albana dalam mencetak generasi Qur'ani berilmu dan berakhlak mulia.
-                        </p>
-                    </div>
-
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 32, alignItems: 'stretch' }}>
-                        
-                        {/* Visi Card */}
-                        <div className="visi-misi-card" style={{
-                            padding: '44px 40px', borderRadius: 36, background: '#ffffff',
-                            border: '1px solid #e2e8f0', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.03)',
-                            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-                            position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                        }}>
-                            {/* Accent Top Border Bar */}
-                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: 'linear-gradient(90deg, #16a34a 0%, #22c55e 100%)' }} />
-                            
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                                        <div style={{
-                                            width: 52, height: 52, borderRadius: 16,
-                                            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
-                                            color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            boxShadow: '0 8px 20px rgba(22, 163, 74, 0.3)'
-                                        }}>
-                                            <Target size={26} />
-                                        </div>
-                                        <div>
-                                            <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: '#16a34a', letterSpacing: '0.08em' }}>CITA-CITA UTAMA</span>
-                                            <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px', color: '#0f172a', margin: 0 }}>Visi</h3>
-                                        </div>
-                                    </div>
-                                    <div style={{ padding: '6px 14px', borderRadius: 99, background: '#f0fdf4', color: '#16a34a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        <Compass size={14} /> Goal
-                                    </div>
-                                </div>
-
-                                <div style={{ position: 'relative', background: '#f8fafc', padding: 28, borderRadius: 24, border: '1px solid #f1f5f9', marginBottom: 28 }}>
-                                    <Quote size={32} style={{ position: 'absolute', top: 16, right: 16, color: '#cbd5e1', opacity: 0.4 }} />
-                                    <p style={{
-                                        fontSize: 17, lineHeight: 1.8, color: '#334155', fontWeight: 600,
-                                        position: 'relative', zIndex: 1, margin: 0, whiteSpace: 'pre-line'
-                                    }}>
-                                        {visi?.content || "Menjadi lembaga pendidikan Islam terkemuka yang melahirkan generasi Qur'ani, berilmu mandiri, berakhlak mulia, dan unggul dalam penguasaan Kitab Kuning serta sunnah."}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Visi Key Pillars */}
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
-                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <CheckCircle2 size={15} /> Generasi Qur'ani
-                                </span>
-                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <CheckCircle2 size={15} /> Karakter Luhur
-                                </span>
-                                <span style={{ padding: '8px 16px', borderRadius: 99, background: 'rgba(22, 163, 74, 0.08)', color: '#15803d', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <CheckCircle2 size={15} /> Keilmuan Mandiri
-                                </span>
+            {/* Profil / Manifesto Section */}
+            <section id="profil" className="section-manifesto">
+                <div className="section-container">
+                    <div className="manifesto-grid">
+                        <div className="manifesto-visual-wrap">
+                            <img
+                                src="/images/gathering.jpg"
+                                alt="Kebersamaan Santri Burhan Albana"
+                                className="manifesto-img"
+                            />
+                            <div className="manifesto-badge-card">
+                                <div className="m-badge-number">100%</div>
+                                <div className="m-badge-text">Fokus Pendidikan &amp; Karakter Dakwah</div>
                             </div>
                         </div>
 
-                        {/* Misi Card */}
-                        <div className="visi-misi-card" style={{
-                            padding: '44px 40px', borderRadius: 36, background: '#ffffff',
-                            border: '1px solid #e2e8f0', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.03)',
-                            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-                            position: 'relative', overflow: 'hidden', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                        }}>
-                            {/* Accent Top Border Bar */}
-                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)' }} />
+                        <div className="manifesto-content">
+                            <span className="section-pill-tag">
+                                <Compass size={14} /> TENTANG KAMI
+                            </span>
+                            <h2 className="manifesto-title">
+                                Menumbuhkan Jiwa Pembelajar yang <span className="highlight-green">Berakhlak &amp; Tangguh</span>
+                            </h2>
+                            <p className="manifesto-body">
+                                {profil?.content || "Pondok Pesantren Burhan Albana berdiri atas dasar semangat putra daerah untuk melahirkan generasi penerus bangsa yang unggul. Kami percaya bahwa pendidikan terbaik adalah yang mensinergikan kecerdasan intelektual dengan fondasi agama yang kuat di bawah bimbingan para asatidz yang berkompeten."}
+                            </p>
 
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                                        <div style={{
-                                            width: 52, height: 52, borderRadius: 16,
-                                            background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                                            color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            boxShadow: '0 8px 20px rgba(2, 132, 199, 0.3)'
-                                        }}>
-                                            <Rocket size={26} />
-                                        </div>
-                                        <div>
-                                            <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: '#0284c7', letterSpacing: '0.08em' }}>LANGKAH STRATEGIS</span>
-                                            <h3 style={{ fontSize: 28, fontWeight: 950, letterSpacing: '-1px', color: '#0f172a', margin: 0 }}>Misi</h3>
-                                        </div>
-                                    </div>
-                                    <div style={{ padding: '6px 14px', borderRadius: 99, background: '#f0f9ff', color: '#0284c7', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        <Award size={14} /> Action
-                                    </div>
+                            <div className="manifesto-features">
+                                <div className="m-feat-item">
+                                    <CheckCircle2 size={20} className="check-icon" />
+                                    <span>Kurikulum Terpadu Al-Qur'an &amp; Hadits</span>
                                 </div>
-
-                                {/* Formatted Mission List */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                                    {parseMisiItems(misi?.content).map((item, idx) => (
-                                        <div key={idx} style={{
-                                            display: 'flex', alignItems: 'flex-start', gap: 14,
-                                            padding: '16px 20px', borderRadius: 20, background: '#f8fafc',
-                                            border: '1px solid #f1f5f9', transition: 'all 0.2s ease'
-                                        }}>
-                                            <div className="misi-item-badge" style={{
-                                                minWidth: 28, height: 28, borderRadius: 10,
-                                                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                                                color: 'white', fontWeight: 800, fontSize: 12,
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                boxShadow: '0 4px 10px rgba(2, 132, 199, 0.2)', marginTop: 2,
-                                                transition: 'transform 0.2s ease'
-                                            }}>
-                                                {String(idx + 1).padStart(2, '0')}
-                                            </div>
-                                            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: '#334155', fontWeight: 550, flex: 1 }}>
-                                                {item}
-                                            </p>
-                                        </div>
-                                    ))}
+                                <div className="m-feat-item">
+                                    <CheckCircle2 size={20} className="check-icon" />
+                                    <span>Pembiasaan Bahasa Arab &amp; Ibadah Praktis</span>
+                                </div>
+                                <div className="m-feat-item">
+                                    <CheckCircle2 size={20} className="check-icon" />
+                                    <span>Pemantauan Akademik Real-Time MyAlbana</span>
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </section>
 
-            {/* Warta Section */}
-            <section id="berita" style={{ padding: '100px 0', background: 'white' }}>
-                <div className="container">
-                    <div className="section-label" style={{ marginBottom: 12 }}>KABAR PESANTREN</div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 40, flexWrap: 'wrap', gap: 20 }}>
-                        <h2 style={{ fontSize: 'clamp(32px, 4vw, 40px)', fontWeight: 950, letterSpacing: '-1px' }}>Update Terbaru.</h2>
+            {/* Visi & Misi Section */}
+            <section id="visi-misi" className="section-vision">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Sparkles size={14} /> LANDASAN STRATEGIS
+                        </span>
+                        <h2 className="section-title">Visi &amp; Misi Pesantren</h2>
+                        <p className="section-desc">
+                            Arah komitmen dan panduan langkah kami dalam mencetak generasi muttaqin yang siap berkontribusi bagi umat dan bangsa.
+                        </p>
                     </div>
-                    
-                    {beritaItems.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 32 }}>
-                            {beritaItems.map((item, i) => (
-                                <div key={i} className="berita-card" style={{ background: '#f8fafc', borderRadius: 32, padding: 32, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                                    <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--primary)', marginBottom: 16, textTransform: 'uppercase' }}>PENGUMUMAN</div>
-                                    <h3 style={{ fontSize: 22, fontWeight: 900, marginBottom: 16, lineHeight: 1.3, color: '#0f172a' }}>{item.title}</h3>
-                                    <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.7, fontWeight: 500 }}>{item.content.substring(0, 120)}...</p>
-                                    <div style={{ marginTop: 24, padding: '12px 0', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary)' }}>Baca Selengkapnya →</span>
+
+                    <div className="vision-grid">
+                        {/* Visi Box */}
+                        <div className="vision-card">
+                            <div className="vision-card-header">
+                                <div className="v-header-left">
+                                    <div className="v-icon-badge bg-emerald">
+                                        <Target size={24} />
                                     </div>
+                                    <div>
+                                        <span className="v-sub">CITA-CITA UTAMA</span>
+                                        <h3 className="v-title">Visi</h3>
+                                    </div>
+                                </div>
+                                <span className="v-tag bg-emerald-light">Tujuan Jangka Panjang</span>
+                            </div>
+
+                            <div className="v-quote-box">
+                                <Quote size={28} className="quote-watermark" />
+                                <p className="v-quote-text">
+                                    {visi?.content || "Terbentuknya Insan yang Berilmu, Bertaqwa, Berakhlakul Karimah, Unggul dan Mandiri."}
+                                </p>
+                            </div>
+
+                            <div className="v-pills-row">
+                                <span className="pill-check"><CheckCircle2 size={14} /> Berilmu</span>
+                                <span className="pill-check"><CheckCircle2 size={14} /> Bertaqwa</span>
+                                <span className="pill-check"><CheckCircle2 size={14} /> Berakhlak Mulia</span>
+                                <span className="pill-check"><CheckCircle2 size={14} /> Mandiri</span>
+                            </div>
+                        </div>
+
+                        {/* Misi Box */}
+                        <div className="vision-card">
+                            <div className="vision-card-header">
+                                <div className="v-header-left">
+                                    <div className="v-icon-badge bg-sky">
+                                        <Rocket size={24} />
+                                    </div>
+                                    <div>
+                                        <span className="v-sub">LANGKAH OPERASIONAL</span>
+                                        <h3 className="v-title">Misi</h3>
+                                    </div>
+                                </div>
+                                <span className="v-tag bg-sky-light">Aksi Nyata</span>
+                            </div>
+
+                            <div className="misi-list-container">
+                                {parseMisiItems(misi?.content).map((item, idx) => (
+                                    <div key={idx} className="misi-item-row">
+                                        <div className="misi-index">{String(idx + 1).padStart(2, '0')}</div>
+                                        <p className="misi-text">{item}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Fasilitas & Suasana Pondok */}
+            <section id="fasilitas" className="section-facilities">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Building2 size={14} /> SARANA &amp; PRASARANA
+                        </span>
+                        <h2 className="section-title">Fasilitas Pesantren Representatif</h2>
+                        <p className="section-desc">
+                            Mendukung kenyamanan santri dalam beribadah, menuntut ilmu, dan beristirahat dengan fasilitas yang bersih dan terawat.
+                        </p>
+                    </div>
+
+                    <div className="facilities-grid">
+                        <div className="facility-card">
+                            <div className="fac-img-wrap">
+                                <img src="/images/masjid.jpg" alt="Masjid Jami" className="fac-img" />
+                                <span className="fac-badge">Masjid Jami</span>
+                            </div>
+                            <div className="fac-body">
+                                <h4>Masjid Pusat Ibadah &amp; Halaqah</h4>
+                                <p>Tempat sholat berjamaah, pengajian umum, serta halaqah tahsin dan tadarrus santri.</p>
+                            </div>
+                        </div>
+
+                        <div className="facility-card">
+                            <div className="fac-img-wrap">
+                                <img src="/images/kbm.jpg" alt="Ruang KBM" className="fac-img" />
+                                <span className="fac-badge">Ruang KBM</span>
+                            </div>
+                            <div className="fac-body">
+                                <h4>Kelas Pembelajaran Kondusif</h4>
+                                <p>Ruang kelas terstruktur rapi untuk pendalaman Kutubus Sittah dan interaksi aktif santri bersama dewan guru.</p>
+                            </div>
+                        </div>
+
+                        <div className="facility-card">
+                            <div className="fac-img-wrap">
+                                <img src="/images/asrama.jpg" alt="Asrama Santri" className="fac-img" />
+                                <span className="fac-badge">Asrama Putra</span>
+                            </div>
+                            <div className="fac-body">
+                                <h4>Asrama Bersih &amp; Terjaga</h4>
+                                <p>Lingkungan tempat tinggal santri yang asri, mengajarkan kedisiplinan dan kebersihan harian.</p>
+                            </div>
+                        </div>
+
+                        <div className="facility-card">
+                            <div className="fac-img-wrap">
+                                <img src="/images/wisma.jpg" alt="Wisma Tamu" className="fac-img" />
+                                <span className="fac-badge">Wisma Tamu</span>
+                            </div>
+                            <div className="fac-body">
+                                <h4>Wisma Tamu &amp; Kunjungan Wali</h4>
+                                <p>Akomodasi yang nyaman bagi orang tua dan wali santri saat berkunjung ke lingkungan pesantren.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Alur Pendaftaran Section */}
+            <section id="alur-pendaftaran" className="section-admission">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <CalendarCheck size={14} /> ADMISI SANTRI BARU
+                        </span>
+                        <h2 className="section-title">4 Langkah Mudah Pendaftaran</h2>
+                        <p className="section-desc">
+                            Proses admisi transparan dan cepat yang dapat diakses dari mana saja secara digital.
+                        </p>
+                    </div>
+
+                    <div className="steps-grid">
+                        <div className="step-card">
+                            <div className="step-circle">1</div>
+                            <h4>Isi Biodata Online</h4>
+                            <p>Buka laman pendaftaran dan masukkan data diri santri, asal daerah, serta nomor kontak wali.</p>
+                        </div>
+                        <div className="step-card">
+                            <div className="step-circle">2</div>
+                            <h4>Validasi Panitia</h4>
+                            <p>Tim admin pesantren meninjau data administrasi dan mengonfirmasi jadwal kedatangan/uji bacaan.</p>
+                        </div>
+                        <div className="step-card">
+                            <div className="step-circle">3</div>
+                            <h4>Orientasi Santri</h4>
+                            <p>Santri tiba di pesantren, pengenalan lingkungan asrama, pembagian kitab, dan penetapan kelas.</p>
+                        </div>
+                        <div className="step-card">
+                            <div className="step-circle">4</div>
+                            <h4>Mulai Mondok</h4>
+                            <p>Santri resmi mengikuti jadwal ta'lim harian terstruktur dan aktif dalam sistem MyAlbana.</p>
+                        </div>
+                    </div>
+
+                    <div className="admission-cta-box">
+                        <div className="adm-cta-text">
+                            <h3>Siap Mendaftarkan Diri atau Putra Anda?</h3>
+                            <p>Daftarkan sekarang untuk kuota penerimaan santri periode ini.</p>
+                        </div>
+                        <Link to="/daftar" className="adm-cta-button">
+                            <span>Daftar Sekarang</span>
+                            <ArrowUpRight size={18} />
+                        </Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* Warta / Pengumuman Section */}
+            {beritaItems.length > 0 && (
+                <section id="berita" className="section-news">
+                    <div className="section-container">
+                        <div className="section-header-center">
+                            <span className="section-pill-tag">KABAR TERBARU</span>
+                            <h2 className="section-title">Warta Pondok Pesantren</h2>
+                        </div>
+
+                        <div className="news-grid">
+                            {beritaItems.map((item, i) => (
+                                <div key={i} className="news-card">
+                                    <div className="news-badge">INFORMASI</div>
+                                    <h3 className="news-title">{item.title}</h3>
+                                    <p className="news-excerpt">{item.content.substring(0, 130)}...</p>
                                 </div>
                             ))}
                         </div>
-                    ) : (
-                        <div style={{ padding: 80, textAlign: 'center', background: '#f8fafc', borderRadius: 40, border: '1px solid #e2e8f0' }}>
-                            <div style={{ fontSize: 40, marginBottom: 20 }}>📰</div>
-                            <p style={{ color: '#94a3b8', fontSize: 18, fontWeight: 600 }}>Belum ada pengumuman terbaru saat ini.</p>
-                        </div>
-                    )}
+                    </div>
+                </section>
+            )}
+
+            {/* FAQ Accordion Section */}
+            <section id="faq" className="section-faq">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <HelpCircle size={14} /> FAQ
+                        </span>
+                        <h2 className="section-title">Pertanyaan Sering Diajukan</h2>
+                        <p className="section-desc">
+                            Informasi penting seputar pendaftaran santri baru dan kegiatan belajar mengajar di pondok.
+                        </p>
+                    </div>
+
+                    <div className="faq-accordion-list">
+                        {faqs.map((f, idx) => (
+                            <div
+                                key={idx}
+                                className={`faq-item ${openFaq === idx ? 'faq-item-open' : ''}`}
+                                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                            >
+                                <div className="faq-question-row">
+                                    <span className="faq-q-text">{f.q}</span>
+                                    <ChevronDown
+                                        size={20}
+                                        className={`faq-arrow ${openFaq === idx ? 'rotate-180' : ''}`}
+                                    />
+                                </div>
+                                {openFaq === idx && (
+                                    <div className="faq-answer-row">
+                                        <p>{f.a}</p>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </section>
 
             {/* Footer */}
-            <footer style={{ background: '#0f172a', color: '#94a3b8', padding: '100px 0 40px' }}>
-                <div className="container">
-                    <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1.5fr', gap: '64px', marginBottom: 80 }}>
-                        <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                                <div style={{ background: 'white', padding: 10, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <img src="/LOGO.png" alt="Logo" style={{ width: 56, height: 56, objectFit: 'contain' }} />
+            <footer className="footer-root">
+                <div className="footer-container">
+                    <div className="footer-grid">
+                        <div className="footer-col-main">
+                            <div className="footer-brand-wrap">
+                                <div className="footer-logo-box">
+                                    <img src="/LOGO.png" alt="Logo" className="footer-logo-img" />
                                 </div>
                                 <div>
-                                    <div style={{ fontSize: 24, fontWeight: 950, color: '#fff', letterSpacing: '-1px' }}>MyAlbana</div>
-                                    <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.1em' }}>ISLAMIC BOARDING SCHOOL</div>
+                                    <div className="footer-brand-title">MyAlbana</div>
+                                    <div className="footer-brand-sub">PONPES BURHAN ALBANA</div>
                                 </div>
                             </div>
-                            <p style={{ fontSize: 14, lineHeight: 1.8, maxWidth: 300 }}>Mencetak generus unggul melalui perpaduan kurikulum klasik dan teknologi modern untuk masa depan yang beradab.</p>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24, fontSize: 13 }}>
-                                <a href="https://instagram.com/Hb.metro_" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
-                                    <Instagram size={16} /> <span>Hb.metro_</span>
+                            <p className="footer-bio">
+                                Mencetak muballigh generasi penerus yang berilmu, bertaqwa, dan berakhlakul karimah melalui pengkajian Kutubus Sittah dan 29 Karakter Luhur.
+                            </p>
+                            <div className="footer-social-links">
+                                <a href="https://instagram.com/Hb.metro_" target="_blank" rel="noreferrer" className="social-pill">
+                                    <Instagram size={15} /> <span>@Hb.metro_</span>
                                 </a>
-                                <a href="https://facebook.com/ponpesburhanalbana" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
-                                    <Facebook size={16} /> <span>ponpes Burhan albana</span>
+                                <a href="https://facebook.com/ponpesburhanalbana" target="_blank" rel="noreferrer" className="social-pill">
+                                    <Facebook size={15} /> <span>ponpes Burhan albana</span>
                                 </a>
-                                <a href="https://youtube.com/@Hbmetro" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
-                                    <Youtube size={16} /> <span>Hb metro</span>
+                                <a href="https://youtube.com/@Hbmetro" target="_blank" rel="noreferrer" className="social-pill">
+                                    <Youtube size={15} /> <span>Hb metro</span>
                                 </a>
-                                <a href="https://tiktok.com/@pphbburhanalbana" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
-                                    <MessageCircle size={16} /> <span>pphbburhanalbana</span>
+                                <a href="https://tiktok.com/@pphbburhanalbana" target="_blank" rel="noreferrer" className="social-pill">
+                                    <MessageCircle size={15} /> <span>@pphbburhanalbana</span>
                                 </a>
                             </div>
                         </div>
-                        <div>
-                            <h4 style={{ fontSize: 12, fontWeight: 900, color: '#fff', letterSpacing: '2px', marginBottom: 24, textTransform: 'uppercase' }}>Kanal Pintas</h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14 }}>
-                                <a href="#hero" className="footer-link">Beranda</a>
-                                <a href="#tentang" className="footer-link">Profil</a>
-                                <a href="#visi-misi" className="footer-link">Visi &amp; Misi</a>
-                                <a href="#berita" className="footer-link">Warta Terbaru</a>
+
+                        <div className="footer-col">
+                            <h4 className="footer-heading">Menu Pintas</h4>
+                            <div className="footer-nav-list">
+                                <a href="#hero">Beranda</a>
+                                <a href="#keunggulan">Keunggulan</a>
+                                <a href="#profil">Profil Pesantren</a>
+                                <a href="#visi-misi">Visi &amp; Misi</a>
+                                <a href="#fasilitas">Fasilitas</a>
+                                <a href="#alur-pendaftaran">Alur Masuk</a>
                             </div>
                         </div>
-                        <div>
-                            <h4 style={{ fontSize: 12, fontWeight: 900, color: '#fff', letterSpacing: '2px', marginBottom: 24, textTransform: 'uppercase' }}>Kontak Resmi</h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontSize: 13 }}>
-                                <div>
-                                    <div style={{ color: '#fff', fontWeight: 800, marginBottom: 4 }}>Saiful Bahruni</div>
-                                    <div style={{ opacity: 0.7 }}>0823-7693-6354</div>
+
+                        <div className="footer-col">
+                            <h4 className="footer-heading">Kontak Resmi</h4>
+                            <div className="footer-contact-list">
+                                <div className="contact-person">
+                                    <span className="cp-name">Ust. Saiful Bahruni</span>
+                                    <span className="cp-phone">0823-7693-6354</span>
                                 </div>
-                                <div>
-                                    <div style={{ color: '#fff', fontWeight: 800, marginBottom: 4 }}>Setiaji</div>
-                                    <div style={{ opacity: 0.7 }}>0813-6727-5732</div>
+                                <div className="contact-person">
+                                    <span className="cp-name">Setiaji Eka Putra</span>
+                                    <span className="cp-phone">0813-6727-5732</span>
                                 </div>
                             </div>
                         </div>
-                        <div>
-                            <h4 style={{ fontSize: 12, fontWeight: 900, color: '#fff', letterSpacing: '2px', marginBottom: 24, textTransform: 'uppercase' }}>Alamat</h4>
-                            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                                <MapPin size={20} color="var(--primary)" />
-                                <span style={{ fontSize: 13, lineHeight: 1.7 }}>
-                                    Pondok Pesantren Burhan Al Bana Lampung (LDII), Pujoasri, Kec. Trimurjo, Kabupaten Lampung Tengah, Lampung
+
+                        <div className="footer-col">
+                            <h4 className="footer-heading">Lokasi Pondok</h4>
+                            <div className="footer-address-box">
+                                <MapPin size={20} className="address-pin-icon" />
+                                <span className="address-text">
+                                    Pondok Pesantren Burhan Al Bana (LDII), Pujoasri, Kec. Trimurjo, Kabupaten Lampung Tengah, Lampung
                                 </span>
                             </div>
                         </div>
                     </div>
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 40, textAlign: 'center', fontSize: 12, opacity: 0.5, fontWeight: 600 }}>
-                        © 2026 Burhan Albana Islamic Boarding School. All Rights Reserved. Terintegrasi dengan Sistem Keamanan MyAlbana Cloud.
+
+                    <div className="footer-bottom-bar">
+                        <p>© 2026 Pondok Pesantren Burhan Albana. Dikembangkan oleh PT Setiaji Solusi Barokah.</p>
                     </div>
                 </div>
             </footer>
 
+            {/* Embedded Responsive Scoped Styles */}
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800;900&display=swap');
-                
-                :root {
-                    font-family: 'Plus Jakarta Sans', sans-serif;
+                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
+
+                .landing-wrapper {
+                    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+                    background-color: #fafbfc;
+                    color: #0f172a;
+                    overflow-x: hidden;
+                    line-height: 1.6;
                 }
 
-                .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 40px; }
-                .section-label { font-size: 12px; font-weight: 900; letter-spacing: 0.15em; color: var(--primary); text-transform: uppercase; }
-                
-                .nav-item { 
-                    color: #475569; 
-                    text-decoration: none; 
-                    font-size: 14px; 
-                    font-weight: 700; 
-                    transition: all 0.3s ease;
+                /* Nav Header */
+                .navbar-root {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    z-index: 1000;
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                    padding: 16px 0;
                 }
-                .nav-item:hover { color: var(--primary); }
+                .navbar-scrolled {
+                    background: rgba(255, 255, 255, 0.92);
+                    backdrop-filter: blur(16px);
+                    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+                    padding: 10px 0;
+                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+                }
+                .nav-container {
+                    max-width: 1240px;
+                    margin: 0 auto;
+                    padding: 0 32px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .brand-logo-wrap {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                }
+                .brand-logo-img {
+                    width: 44px;
+                    height: 44px;
+                    object-fit: contain;
+                    filter: drop-shadow(0 4px 8px rgba(22, 163, 74, 0.2));
+                }
+                .brand-logo-img-sm {
+                    width: 36px;
+                    height: 36px;
+                }
+                .brand-titles {
+                    display: flex;
+                    flex-direction: column;
+                }
+                .brand-main {
+                    font-size: 20px;
+                    font-weight: 900;
+                    color: #0f172a;
+                    line-height: 1.1;
+                    letter-spacing: -0.5px;
+                }
+                .brand-main-sm {
+                    font-size: 18px;
+                    font-weight: 900;
+                }
+                .brand-sub {
+                    font-size: 9px;
+                    font-weight: 800;
+                    color: #16a34a;
+                    letter-spacing: 0.1em;
+                }
+                .nav-menu-desktop {
+                    display: flex;
+                    align-items: center;
+                    gap: 22px;
+                }
+                .nav-link {
+                    color: #475569;
+                    text-decoration: none;
+                    font-size: 14px;
+                    font-weight: 600;
+                    transition: color 0.2s;
+                }
+                .nav-link:hover {
+                    color: #16a34a;
+                }
+                .nav-divider {
+                    width: 1px;
+                    height: 20px;
+                    background: #e2e8f0;
+                    margin: 0 4px;
+                }
+                .nav-btn-login {
+                    color: #0f172a;
+                    text-decoration: none;
+                    font-size: 14px;
+                    font-weight: 700;
+                    padding: 8px 16px;
+                    border-radius: 10px;
+                    transition: all 0.2s;
+                }
+                .nav-btn-login:hover {
+                    background: #f1f5f9;
+                    color: #16a34a;
+                }
+                .nav-btn-register {
+                    background: #16a34a;
+                    color: white;
+                    text-decoration: none;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    padding: 9px 20px;
+                    border-radius: 100px;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+                    transition: all 0.2s;
+                }
+                .nav-btn-register:hover {
+                    background: #15803d;
+                    transform: translateY(-1px);
+                    box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4);
+                }
 
-                .hero-btn:hover { transform: translateY(-4px) scale(1.02); filter: brightness(1.1); }
-                
-                .berita-card { transition: all 0.3s ease; cursor: pointer; }
-                .berita-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
+                .mobile-hamburger-btn {
+                    display: none;
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    padding: 10px;
+                    border-radius: 10px;
+                    cursor: pointer;
+                    flex-direction: column;
+                    gap: 4px;
+                }
+                .hamburger-bar {
+                    width: 22px;
+                    height: 2px;
+                    background: #16a34a;
+                    border-radius: 2px;
+                }
+                .hamburger-bar.short {
+                    width: 16px;
+                }
 
-                .footer-link { color: inherit; text-decoration: none; transition: all 0.3s ease; }
-                .footer-link:hover { color: #fff; padding-left: 5px; }
+                /* Mobile Drawer */
+                .mobile-drawer {
+                    position: fixed;
+                    inset: 0;
+                    background: white;
+                    z-index: 1100;
+                    padding: 28px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 24px;
+                }
+                .drawer-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+                .drawer-close-btn {
+                    background: #f1f5f9;
+                    border: none;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px;
+                    font-size: 24px;
+                    cursor: pointer;
+                }
+                .drawer-links {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                }
+                .drawer-links a {
+                    font-size: 20px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    text-decoration: none;
+                }
+                .drawer-actions {
+                    margin-top: auto;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .btn-mobile-login {
+                    text-align: center;
+                    padding: 14px;
+                    background: #f1f5f9;
+                    border-radius: 12px;
+                    font-weight: 700;
+                    text-decoration: none;
+                    color: #0f172a;
+                }
+                .btn-mobile-register {
+                    text-align: center;
+                    padding: 14px;
+                    background: #16a34a;
+                    border-radius: 12px;
+                    font-weight: 700;
+                    text-decoration: none;
+                    color: white;
+                }
 
-                .mobile-toggle { display: none; }
+                /* Hero Section */
+                .hero-section {
+                    position: relative;
+                    padding-top: 130px;
+                    padding-bottom: 90px;
+                    background: linear-gradient(180deg, #ffffff 0%, #f4fbf6 50%, #fafbfc 100%);
+                    overflow: hidden;
+                }
+                .hero-mesh-glow {
+                    position: absolute;
+                    top: -150px;
+                    right: -150px;
+                    width: 600px;
+                    height: 600px;
+                    background: radial-gradient(circle, rgba(22, 163, 74, 0.12) 0%, rgba(255,255,255,0) 70%);
+                    pointer-events: none;
+                }
+                .hero-container {
+                    max-width: 1240px;
+                    margin: 0 auto;
+                    padding: 0 32px;
+                }
+                .hero-grid {
+                    display: grid;
+                    grid-templateColumns: 1.15fr 0.85fr;
+                    gap: 56px;
+                    align-items: center;
+                }
+                .hero-badge {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    background: rgba(22, 163, 74, 0.08);
+                    border: 1px solid rgba(22, 163, 74, 0.2);
+                    padding: 6px 16px;
+                    border-radius: 100px;
+                    color: #16a34a;
+                    font-size: 12px;
+                    font-weight: 800;
+                    letter-spacing: 0.05em;
+                    margin-bottom: 20px;
+                }
+                .badge-sparkle {
+                    color: #16a34a;
+                }
+                .hero-headline {
+                    font-size: clamp(34px, 4.5vw, 56px);
+                    font-weight: 900;
+                    line-height: 1.12;
+                    letter-spacing: -0.04em;
+                    color: #0f172a;
+                    margin-bottom: 20px;
+                }
+                .headline-gradient {
+                    background: linear-gradient(135deg, #16a34a 0%, #0d9488 100%);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                }
+                .hero-lead {
+                    font-size: 16.5px;
+                    color: #475569;
+                    line-height: 1.7;
+                    margin-bottom: 32px;
+                    max-width: 580px;
+                }
+                .hero-cta-group {
+                    display: flex;
+                    gap: 16px;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    margin-bottom: 44px;
+                }
+                .hero-btn-primary {
+                    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+                    color: white;
+                    text-decoration: none;
+                    font-weight: 700;
+                    font-size: 15px;
+                    padding: 14px 28px;
+                    border-radius: 14px;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    box-shadow: 0 10px 25px rgba(22, 163, 74, 0.3);
+                    transition: all 0.2s;
+                }
+                .hero-btn-primary:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 14px 30px rgba(22, 163, 74, 0.4);
+                }
+                .hero-btn-secondary {
+                    background: white;
+                    color: #0f172a;
+                    border: 1.5px solid #e2e8f0;
+                    text-decoration: none;
+                    font-weight: 700;
+                    font-size: 15px;
+                    padding: 14px 26px;
+                    border-radius: 14px;
+                    transition: all 0.2s;
+                }
+                .hero-btn-secondary:hover {
+                    background: #f8fafc;
+                    border-color: #cbd5e1;
+                }
 
-                @media (max-width: 1000px) {
-                    .container { padding: 0 24px; }
-                    .nav-links { display: none !important; }
-                    .mobile-toggle { display: flex !important; }
-                    .responsive-grid { grid-template-columns: 1fr !important; gap: 40px !important; text-align: center; }
-                    .responsive-grid div { display: flex; flex-direction: column; align-items: center; text-align: center; }
-                    footer .responsive-grid { grid-template-columns: 1fr 1fr !important; gap: 40px; }
+                .hero-trust-row {
+                    display: flex;
+                    gap: 24px;
+                    padding-top: 28px;
+                    border-top: 1px solid #e2e8f0;
+                    flex-wrap: wrap;
+                }
+                .trust-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                }
+                .trust-icon-box {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .trust-icon-box.bg-green { background: #dcfce7; color: #16a34a; }
+                .trust-icon-box.bg-amber { background: #fef3c7; color: #d97706; }
+                .trust-icon-box.bg-blue { background: #e0f2fe; color: #0284c7; }
+                .trust-number {
+                    font-size: 15px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    line-height: 1.2;
+                }
+                .trust-label {
+                    font-size: 11.5px;
+                    color: #64748b;
+                    font-weight: 500;
+                }
+
+                /* Hero Visual Card */
+                .visual-card-wrap {
+                    position: relative;
+                }
+                .visual-image-container {
+                    position: relative;
+                    border-radius: 32px;
+                    overflow: hidden;
+                    box-shadow: 0 24px 50px rgba(15, 23, 42, 0.12);
+                    border: 6px solid white;
+                }
+                .visual-main-img {
+                    width: 100%;
+                    height: 440px;
+                    object-fit: cover;
+                    display: block;
+                    transition: transform 0.5s ease;
+                }
+                .visual-image-container:hover .visual-main-img {
+                    transform: scale(1.03);
+                }
+                .visual-overlay {
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(180deg, transparent 60%, rgba(15, 23, 42, 0.4) 100%);
+                }
+                .floating-glass-badge {
+                    position: absolute;
+                    background: rgba(255, 255, 255, 0.95);
+                    backdrop-filter: blur(12px);
+                    border: 1px solid rgba(255, 255, 255, 0.8);
+                    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
+                    padding: 12px 18px;
+                    border-radius: 18px;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    z-index: 10;
+                }
+                .badge-top-right {
+                    top: -16px;
+                    right: -16px;
+                }
+                .badge-bottom-left {
+                    bottom: -20px;
+                    left: -20px;
+                }
+                .f-badge-icon {
+                    width: 38px;
+                    height: 38px;
+                    border-radius: 12px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .f-badge-icon.bg-green { background: #dcfce7; color: #16a34a; }
+                .f-badge-icon.bg-amber { background: #fef3c7; color: #d97706; }
+                .f-badge-title {
+                    font-size: 13.5px;
+                    font-weight: 800;
+                    color: #0f172a;
+                }
+                .f-badge-sub {
+                    font-size: 11px;
+                    color: #64748b;
+                }
+
+                /* Section Layouts */
+                .section-pillars, .section-manifesto, .section-vision,
+                .section-facilities, .section-admission, .section-news, .section-faq {
+                    padding: 90px 0;
+                }
+                .section-pillars { background: #ffffff; }
+                .section-manifesto { background: #fafbfc; }
+                .section-vision { background: #f4fbf6; }
+                .section-facilities { background: #ffffff; }
+                .section-admission { background: #fafbfc; }
+                .section-news { background: #ffffff; }
+                .section-faq { background: #f8fafc; }
+
+                .section-container {
+                    max-width: 1240px;
+                    margin: 0 auto;
+                    padding: 0 32px;
+                }
+                .section-header-center {
+                    text-align: center;
+                    max-width: 680px;
+                    margin: 0 auto 52px;
+                }
+                .section-pill-tag {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 5px 16px;
+                    background: rgba(22, 163, 74, 0.08);
+                    color: #16a34a;
+                    font-size: 12px;
+                    font-weight: 800;
+                    letter-spacing: 0.08em;
+                    border-radius: 100px;
+                    margin-bottom: 12px;
+                    text-transform: uppercase;
+                }
+                .section-title {
+                    font-size: clamp(26px, 3.5vw, 38px);
+                    font-weight: 900;
+                    letter-spacing: -0.03em;
+                    color: #0f172a;
+                    line-height: 1.2;
+                }
+                .section-desc {
+                    font-size: 15.5px;
+                    color: #64748b;
+                    margin-top: 10px;
+                    line-height: 1.6;
+                }
+
+                /* Pillars Grid */
+                .pillars-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                    gap: 28px;
+                }
+                .pillar-card {
+                    background: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 24px;
+                    padding: 32px 28px;
+                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+                    transition: all 0.3s;
+                }
+                .pillar-card:hover {
+                    transform: translateY(-4px);
+                    border-color: #86efac;
+                    box-shadow: 0 16px 36px rgba(22, 163, 74, 0.08);
+                }
+                .pillar-icon {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 16px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-bottom: 22px;
+                }
+                .pillar-icon.bg-emerald { background: #dcfce7; color: #16a34a; }
+                .pillar-icon.bg-amber { background: #fef3c7; color: #d97706; }
+                .pillar-icon.bg-sky { background: #e0f2fe; color: #0284c7; }
+                .pillar-icon.bg-violet { background: #f3e8ff; color: #7c3aed; }
+                .pillar-heading {
+                    font-size: 19px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-bottom: 12px;
+                }
+                .pillar-text {
+                    font-size: 14.5px;
+                    color: #64748b;
+                    line-height: 1.6;
+                }
+
+                /* Manifesto Grid */
+                .manifesto-grid {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 64px;
+                    align-items: center;
+                }
+                .manifesto-visual-wrap {
+                    position: relative;
+                }
+                .manifesto-img {
+                    width: 100%;
+                    height: 420px;
+                    object-fit: cover;
+                    border-radius: 28px;
+                    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+                }
+                .manifesto-badge-card {
+                    position: absolute;
+                    bottom: -24px;
+                    right: 24px;
+                    background: #16a34a;
+                    color: white;
+                    padding: 20px 24px;
+                    border-radius: 20px;
+                    box-shadow: 0 12px 30px rgba(22, 163, 74, 0.35);
+                }
+                .m-badge-number {
+                    font-size: 28px;
+                    font-weight: 900;
+                    line-height: 1;
+                }
+                .m-badge-text {
+                    font-size: 12px;
+                    font-weight: 600;
+                    opacity: 0.9;
+                    margin-top: 4px;
+                }
+                .manifesto-title {
+                    font-size: clamp(28px, 4vw, 40px);
+                    font-weight: 900;
+                    letter-spacing: -0.03em;
+                    color: #0f172a;
+                    line-height: 1.2;
+                    margin-bottom: 20px;
+                }
+                .highlight-green {
+                    color: #16a34a;
+                }
+                .manifesto-body {
+                    font-size: 16px;
+                    color: #475569;
+                    line-height: 1.7;
+                    margin-bottom: 28px;
+                    white-space: pre-line;
+                }
+                .manifesto-features {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .m-feat-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: #1e293b;
+                }
+                .check-icon {
+                    color: #16a34a;
+                }
+
+                /* Vision Grid */
+                .vision-grid {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 36px;
+                }
+                .vision-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 28px;
+                    padding: 36px;
+                    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.03);
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: space-between;
+                }
+                .vision-card-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    margin-bottom: 24px;
+                }
+                .v-header-left {
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                }
+                .v-icon-badge {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 14px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .v-icon-badge.bg-emerald { background: #16a34a; color: white; }
+                .v-icon-badge.bg-sky { background: #0284c7; color: white; }
+                .v-sub {
+                    font-size: 11px;
+                    font-weight: 800;
+                    letter-spacing: 0.08em;
+                    color: #64748b;
+                }
+                .v-title {
+                    font-size: 24px;
+                    font-weight: 900;
+                    color: #0f172a;
+                    margin: 0;
+                }
+                .v-tag {
+                    font-size: 12px;
+                    font-weight: 700;
+                    padding: 6px 14px;
+                    border-radius: 100px;
+                }
+                .v-tag.bg-emerald-light { background: #f0fdf4; color: #16a34a; }
+                .v-tag.bg-sky-light { background: #f0f9ff; color: #0284c7; }
+                .v-quote-box {
+                    position: relative;
+                    background: #f8fafc;
+                    border: 1px solid #f1f5f9;
+                    padding: 24px;
+                    border-radius: 20px;
+                    margin-bottom: 24px;
+                }
+                .quote-watermark {
+                    position: absolute;
+                    top: 14px;
+                    right: 14px;
+                    color: #cbd5e1;
+                    opacity: 0.5;
+                }
+                .v-quote-text {
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: #334155;
+                    line-height: 1.7;
+                    margin: 0;
+                }
+                .v-pills-row {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+                .pill-check {
+                    background: #f0fdf4;
+                    color: #15803d;
+                    font-size: 12.5px;
+                    font-weight: 700;
+                    padding: 6px 14px;
+                    border-radius: 100px;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                .misi-list-container {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .misi-item-row {
+                    display: flex;
+                    gap: 14px;
+                    align-items: flex-start;
+                    background: #f8fafc;
+                    padding: 14px 18px;
+                    border-radius: 16px;
+                    border: 1px solid #f1f5f9;
+                }
+                .misi-index {
+                    background: #0284c7;
+                    color: white;
+                    font-size: 11px;
+                    font-weight: 800;
+                    min-width: 26px;
+                    height: 26px;
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 2px;
+                }
+                .misi-text {
+                    font-size: 14.5px;
+                    color: #334155;
+                    font-weight: 600;
+                    margin: 0;
+                    line-height: 1.5;
+                }
+
+                /* Facilities Grid */
+                .facilities-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                    gap: 28px;
+                }
+                .facility-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 24px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+                    transition: all 0.3s;
+                }
+                .facility-card:hover {
+                    transform: translateY(-4px);
+                    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
+                }
+                .fac-img-wrap {
+                    position: relative;
+                    height: 200px;
+                    overflow: hidden;
+                }
+                .fac-img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    transition: transform 0.4s ease;
+                }
+                .facility-card:hover .fac-img {
+                    transform: scale(1.05);
+                }
+                .fac-badge {
+                    position: absolute;
+                    top: 14px;
+                    left: 14px;
+                    background: rgba(15, 23, 42, 0.8);
+                    color: white;
+                    font-size: 11px;
+                    font-weight: 700;
+                    padding: 4px 12px;
+                    border-radius: 100px;
+                    backdrop-filter: blur(8px);
+                }
+                .fac-body {
+                    padding: 22px;
+                }
+                .fac-body h4 {
+                    font-size: 17px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-bottom: 8px;
+                }
+                .fac-body p {
+                    font-size: 13.5px;
+                    color: #64748b;
+                    line-height: 1.5;
+                    margin: 0;
+                }
+
+                /* Admission Steps */
+                .steps-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                    gap: 24px;
+                    margin-bottom: 50px;
+                }
+                .step-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 20px;
+                    padding: 28px 22px;
+                    text-align: center;
+                    position: relative;
+                }
+                .step-circle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 22px;
+                    background: #16a34a;
+                    color: white;
+                    font-size: 18px;
+                    font-weight: 900;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin: 0 auto 16px;
+                    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+                }
+                .step-card h4 {
+                    font-size: 16px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-bottom: 8px;
+                }
+                .step-card p {
+                    font-size: 13.5px;
+                    color: #64748b;
+                    line-height: 1.5;
+                    margin: 0;
+                }
+
+                .admission-cta-box {
+                    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+                    color: white;
+                    border-radius: 24px;
+                    padding: 36px 44px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 24px;
+                    box-shadow: 0 16px 40px rgba(22, 163, 74, 0.25);
+                }
+                .adm-cta-text h3 {
+                    font-size: 24px;
+                    font-weight: 900;
+                    margin-bottom: 6px;
+                }
+                .adm-cta-text p {
+                    font-size: 14.5px;
+                    opacity: 0.9;
+                    margin: 0;
+                }
+                .adm-cta-button {
+                    background: white;
+                    color: #16a34a;
+                    font-weight: 800;
+                    font-size: 14.5px;
+                    padding: 14px 30px;
+                    border-radius: 100px;
+                    text-decoration: none;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+                    transition: transform 0.2s;
+                }
+                .adm-cta-button:hover {
+                    transform: translateY(-2px);
+                }
+
+                /* News Grid */
+                .news-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                    gap: 28px;
+                }
+                .news-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 22px;
+                    padding: 28px;
+                }
+                .news-badge {
+                    font-size: 11px;
+                    font-weight: 800;
+                    color: #16a34a;
+                    letter-spacing: 0.05em;
+                    margin-bottom: 12px;
+                }
+                .news-title {
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-bottom: 10px;
+                }
+                .news-excerpt {
+                    font-size: 14px;
+                    color: #64748b;
+                    line-height: 1.6;
+                    margin: 0;
+                }
+
+                /* FAQ Accordion */
+                .faq-accordion-list {
+                    max-width: 800px;
+                    margin: 0 auto;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .faq-item {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 18px;
+                    padding: 20px 24px;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                }
+                .faq-item:hover {
+                    border-color: #cbd5e1;
+                }
+                .faq-item-open {
+                    border-color: #86efac;
+                    box-shadow: 0 6px 20px rgba(22, 163, 74, 0.06);
+                }
+                .faq-question-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 16px;
+                }
+                .faq-q-text {
+                    font-size: 16px;
+                    font-weight: 750;
+                    color: #0f172a;
+                }
+                .faq-arrow {
+                    color: #64748b;
+                    transition: transform 0.2s;
+                }
+                .faq-arrow.rotate-180 {
+                    transform: rotate(180deg);
+                    color: #16a34a;
+                }
+                .faq-answer-row {
+                    margin-top: 14px;
+                    padding-top: 14px;
+                    border-top: 1px solid #f1f5f9;
+                }
+                .faq-answer-row p {
+                    font-size: 14.5px;
+                    color: #475569;
+                    line-height: 1.6;
+                    margin: 0;
+                }
+
+                /* Footer */
+                .footer-root {
+                    background: #090d16;
+                    color: #94a3b8;
+                    padding: 80px 0 36px;
+                }
+                .footer-container {
+                    max-width: 1240px;
+                    margin: 0 auto;
+                    padding: 0 32px;
+                }
+                .footer-grid {
+                    display: grid;
+                    grid-template-columns: 1.4fr 0.8fr 0.9fr 1.1fr;
+                    gap: 48px;
+                    margin-bottom: 60px;
+                }
+                .footer-brand-wrap {
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    margin-bottom: 18px;
+                }
+                .footer-logo-box {
+                    background: white;
+                    padding: 8px;
+                    border-radius: 12px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .footer-logo-img {
+                    width: 44px;
+                    height: 44px;
+                    object-fit: contain;
+                }
+                .footer-brand-title {
+                    font-size: 20px;
+                    font-weight: 900;
+                    color: white;
+                }
+                .footer-brand-sub {
+                    font-size: 9px;
+                    font-weight: 800;
+                    color: #16a34a;
+                    letter-spacing: 0.1em;
+                }
+                .footer-bio {
+                    font-size: 13.5px;
+                    line-height: 1.7;
+                    max-width: 320px;
+                    margin-bottom: 22px;
+                }
+                .footer-social-links {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+                .social-pill {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    color: #94a3b8;
+                    text-decoration: none;
+                    font-size: 13px;
+                    transition: color 0.2s;
+                }
+                .social-pill:hover {
+                    color: #22c55e;
+                }
+                .footer-heading {
+                    font-size: 12px;
+                    font-weight: 900;
+                    letter-spacing: 0.12em;
+                    color: white;
+                    text-transform: uppercase;
+                    margin-bottom: 20px;
+                }
+                .footer-nav-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .footer-nav-list a {
+                    color: #94a3b8;
+                    text-decoration: none;
+                    font-size: 13.5px;
+                    transition: color 0.2s;
+                }
+                .footer-nav-list a:hover {
+                    color: white;
+                }
+                .footer-contact-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                }
+                .contact-person {
+                    display: flex;
+                    flex-direction: column;
+                }
+                .cp-name {
+                    color: white;
+                    font-size: 13.5px;
+                    font-weight: 700;
+                }
+                .cp-phone {
+                    font-size: 12.5px;
+                    color: #94a3b8;
+                }
+                .footer-address-box {
+                    display: flex;
+                    gap: 12px;
+                    align-items: flex-start;
+                }
+                .address-pin-icon {
+                    color: #16a34a;
+                    flex-shrink: 0;
+                    margin-top: 2px;
+                }
+                .address-text {
+                    font-size: 13px;
+                    line-height: 1.7;
+                }
+                .footer-bottom-bar {
+                    border-top: 1px solid rgba(255, 255, 255, 0.08);
+                    padding-top: 28px;
+                    text-align: center;
+                    font-size: 12px;
+                    color: #64748b;
+                }
+
+                /* Responsive Adjustments */
+                @media (max-width: 1024px) {
+                    .nav-menu-desktop { display: none; }
+                    .mobile-hamburger-btn { display: flex; }
+                    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+                    .visual-main-img { height: 320px; }
+                    .badge-top-right { top: 12px; right: 12px; }
+                    .badge-bottom-left { bottom: 12px; left: 12px; }
+                    .manifesto-grid { grid-template-columns: 1fr; gap: 40px; }
+                    .manifesto-img { height: 300px; }
+                    .manifesto-badge-card { right: 12px; bottom: 12px; }
+                    .vision-grid { grid-template-columns: 1fr; }
+                    .footer-grid { grid-template-columns: 1fr 1fr; gap: 36px; }
                 }
 
                 @media (max-width: 640px) {
-                    .container { padding: 0 20px; }
-                    footer .responsive-grid { grid-template-columns: 1fr !important; }
-                }
-
-                @keyframes fadeIn {
-                    from { opacity: 0; transform: translateY(10px); }
-                    to { opacity: 1; transform: translateY(0); }
+                    .nav-container { padding: 0 20px; }
+                    .hero-container, .section-container, .footer-container { padding: 0 20px; }
+                    .hero-headline { font-size: 32px; }
+                    .hero-trust-row { flex-direction: column; gap: 16px; }
+                    .admission-cta-box { flex-direction: column; align-items: flex-start; padding: 28px 24px; }
+                    .adm-cta-button { width: 100%; justify-content: center; }
+                    .footer-grid { grid-template-columns: 1fr; }
                 }
             `}</style>
         </div>
