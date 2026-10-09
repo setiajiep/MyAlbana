@@ -6,7 +6,7 @@ import {
     BookOpen, Award, Target, Compass, Sparkles, CheckCircle2,
     Rocket, Quote, ChevronRight, ShieldCheck, HeartHandshake,
     Building2, Users, CalendarCheck, HelpCircle, ArrowUpRight,
-    GraduationCap, ChevronDown
+    GraduationCap, ChevronDown, Clock, Activity
 } from 'lucide-react';
 import type { LandingContent } from '../../types/models';
 
@@ -44,6 +44,60 @@ export function LandingPage() {
     const misi = getContent('misi');
     const beritaItems = contents.filter(c => c.section_key === 'berita' && c.is_active);
 
+    const dewanGuru = [
+        {
+            nama: "Ust. Saiful Bahruni",
+            peran: "Pengasuh Pondok & Pengampu Hadits",
+            deskripsi: "Membimbing kajian sanad hadits, pembinaan ta'lim santri harian, serta pengayoman adab dan akhlakul karimah di pondok.",
+            inisial: "SB"
+        },
+        {
+            nama: "Ust. Setiaji Eka Putra",
+            peran: "Dewan Asatidz & Pembina Karakter",
+            deskripsi: "Membina implementasi 29 Karakter Luhur, pemantauan kurikulum terobosan, serta tata kelola sistem ekosistem santri.",
+            inisial: "SE"
+        },
+        {
+            nama: "Ust. Zurdan",
+            peran: "Dewan Asatidz Pengampu Hadits",
+            deskripsi: "Pengampu halaqah talaqqi hadits Kutubus Sittah, bimbingan tartil bacaan matan, dan pembiasaan pemahaman makna kata.",
+            inisial: "ZD"
+        },
+        {
+            nama: "Ust. Fajrin",
+            peran: "Dewan Asatidz Pengampu Hadits",
+            deskripsi: "Pengampu sesi terobosan hadits, pemantauan target halaman harian santri, serta penguatan hafalan dalil praktis.",
+            inisial: "FJ"
+        }
+    ];
+
+    const jadwalSesi = [
+        {
+            sesi: "Sesi Fajar",
+            waktu: "Ba'da Subuh — 06.30 WIB",
+            fokus: "Tahsin Al-Qur'an & Makna Hadits Pagi",
+            badge: "Fajar"
+        },
+        {
+            sesi: "Sesi Pagi",
+            waktu: "08.00 — 11.00 WIB",
+            fokus: "Kajian Terobosan Utama Kutubus Sittah",
+            badge: "Pagi"
+        },
+        {
+            sesi: "Sesi Siang",
+            waktu: "13.30 — 15.00 WIB",
+            fokus: "Sorogan, Pendalaman Makna & Catatan Santri",
+            badge: "Siang"
+        },
+        {
+            sesi: "Sesi Malam",
+            waktu: "20.00 — 22.00 WIB",
+            fokus: "Muthala'ah, Pemantapan Dalil & Evaluasi Target",
+            badge: "Malam"
+        }
+    ];
+
     const faqs = [
         {
             q: "Siapa yang dapat mendaftar sebagai santri di Pondok Pesantren Burhan Albana?",
@@ -54,12 +108,12 @@ export function LandingPage() {
             a: "Kurikulum mengintegrasikan pengkajian hadits Kutubus Sittah secara talaqqi bersanad, tahfidz Al-Qur'an, pembinaan 29 Karakter Luhur, dan pemantauan capaian target santri berbasis cloud MyAlbana."
         },
         {
-            q: "Apakah pendaftaran dapat dilakukan secara daring (online)?",
-            a: "Ya, pendaftaran dan pengunggahan berkas santri baru dapat dilakukan langsung melalui portal MyAlbana di laman pendaftaran."
+            q: "Apakah legalitas Pondok Pesantren Burhan Albana resmi terdaftar?",
+            a: "Ya, resmi berbadan hukum di bawah Yayasan Burhan Albana Badri dengan SK Kemenkumham RI No. AHU-0006326.AH.01.04.Tahun 2022 (Pendirian: 22 Januari 2019) dan terafiliasi dengan LDII."
         },
         {
             q: "Fasilitas apa saja yang disediakan bagi santri?",
-            a: "Santri mendapatkan asrama representatif, masjid jami yang luas, ruang KBM berpendingin/kondusif, sarana olahraga, serta wisma tamu untuk kunjungan keluarga."
+            a: "Santri mendapatkan asrama representatif, masjid jami yang luas, ruang KBM kondusif, sarana olahraga futsal dan sepak bola, serta wisma tamu untuk kunjungan keluarga."
         }
     ];
 
@@ -81,10 +135,11 @@ export function LandingPage() {
                         <a href="#hero" className="nav-link">Beranda</a>
                         <a href="#keunggulan" className="nav-link">Keunggulan</a>
                         <a href="#profil" className="nav-link">Profil</a>
-                        <a href="#visi-misi" className="nav-link">Visi &amp; Misi</a>
+                        <a href="#asatidz" className="nav-link">Dewan Asatidz</a>
+                        <a href="#jadwal" className="nav-link">Jadwal Ta'lim</a>
                         <a href="#fasilitas" className="nav-link">Fasilitas</a>
+                        <a href="#kegiatan" className="nav-link">Aktivitas</a>
                         <a href="#alur-pendaftaran" className="nav-link">Alur Masuk</a>
-                        <a href="#faq" className="nav-link">FAQ</a>
                         <div className="nav-divider"></div>
                         <Link to="/login" className="nav-btn-login">Login</Link>
                         <Link to="/daftar" className="nav-btn-register">
@@ -119,10 +174,12 @@ export function LandingPage() {
                         <a href="#hero" onClick={() => setIsMenuOpen(false)}>Beranda</a>
                         <a href="#keunggulan" onClick={() => setIsMenuOpen(false)}>Keunggulan</a>
                         <a href="#profil" onClick={() => setIsMenuOpen(false)}>Profil Pesantren</a>
-                        <a href="#visi-misi" onClick={() => setIsMenuOpen(false)}>Visi &amp; Misi</a>
+                        <a href="#asatidz" onClick={() => setIsMenuOpen(false)}>Dewan Asatidz</a>
+                        <a href="#jadwal" onClick={() => setIsMenuOpen(false)}>Jadwal Ta'lim</a>
                         <a href="#fasilitas" onClick={() => setIsMenuOpen(false)}>Fasilitas</a>
+                        <a href="#kegiatan" onClick={() => setIsMenuOpen(false)}>Aktivitas &amp; Olahraga</a>
                         <a href="#alur-pendaftaran" onClick={() => setIsMenuOpen(false)}>Alur Masuk</a>
-                        <a href="#faq" onClick={() => setIsMenuOpen(false)}>Pertanyaan Umum (FAQ)</a>
+                        <a href="#faq" onClick={() => setIsMenuOpen(false)}>FAQ</a>
                     </div>
                     <div className="drawer-actions">
                         <Link to="/login" className="btn-mobile-login" onClick={() => setIsMenuOpen(false)}>Login Portal</Link>
@@ -140,7 +197,7 @@ export function LandingPage() {
                         <div className="hero-content-col">
                             <div className="hero-badge">
                                 <Sparkles size={16} className="badge-sparkle" />
-                                <span>KUTUBUS SITTAH &amp; ADAB 29 KARAKTER LUHUR</span>
+                                <span>YAYASAN BURHAN ALBANA BADRI • SK KEMENKUMHAM RI 2022</span>
                             </div>
 
                             <h1 className="hero-headline">
@@ -148,7 +205,7 @@ export function LandingPage() {
                             </h1>
 
                             <p className="hero-lead">
-                                Pondok Pesantren Burhan Albana menghadirkan ekosistem pendidikan Islam berlandaskan Al-Qur'an dan Sunnah, memadukan ketajaman keilmuan hadits shahih dengan budi pekerti luhur dan sistem pantau terpadu.
+                                Pondok Pesantren Kutubus Sittah Burhan Albana memadukan pengkajian hadits shahih bersanad, adab 29 Karakter Luhur, dan pemantauan sistem pacing target santri modern.
                             </p>
 
                             <div className="hero-cta-group">
@@ -156,8 +213,8 @@ export function LandingPage() {
                                     <span>Pendaftaran Santri Baru</span>
                                     <ChevronRight size={18} />
                                 </Link>
-                                <a href="#profil" className="hero-btn-secondary">
-                                    <span>Jelajahi Profil</span>
+                                <a href="#asatidz" className="hero-btn-secondary">
+                                    <span>Kenali Dewan Asatidz</span>
                                 </a>
                             </div>
 
@@ -168,8 +225,8 @@ export function LandingPage() {
                                         <BookOpen size={20} />
                                     </div>
                                     <div>
-                                        <div className="trust-number">6 Kitab</div>
-                                        <div className="trust-label">Kutubus Sittah Induk</div>
+                                        <div className="trust-number">6 Kitab Induk</div>
+                                        <div className="trust-label">Kutubus Sittah Bersanad</div>
                                     </div>
                                 </div>
                                 <div className="trust-item">
@@ -177,8 +234,8 @@ export function LandingPage() {
                                         <Award size={20} />
                                     </div>
                                     <div>
-                                        <div className="trust-number">29 Adab</div>
-                                        <div className="trust-label">Karakter Luhur Santri</div>
+                                        <div className="trust-number">29 Adab Luhur</div>
+                                        <div className="trust-label">Internalisasi Karakter Santri</div>
                                     </div>
                                 </div>
                                 <div className="trust-item">
@@ -186,8 +243,8 @@ export function LandingPage() {
                                         <ShieldCheck size={20} />
                                     </div>
                                     <div>
-                                        <div className="trust-number">Cloud Ready</div>
-                                        <div className="trust-label">Sistem Pantau MyAlbana</div>
+                                        <div className="trust-number">Est. 2019</div>
+                                        <div className="trust-label">Resmi SK Kemenkumham 2022</div>
                                     </div>
                                 </div>
                             </div>
@@ -211,19 +268,19 @@ export function LandingPage() {
                                         <MapPin size={18} />
                                     </div>
                                     <div>
-                                        <div className="f-badge-title">Trimurjo, Lampung</div>
+                                        <div className="f-badge-title">Trimurjo, Lampung Tengah</div>
                                         <div className="f-badge-sub">Lingkungan Asri &amp; Nyaman</div>
                                     </div>
                                 </div>
 
-                                {/* Floating Glass Badge 2: Motto */}
+                                {/* Floating Glass Badge 2: Real Motto */}
                                 <div className="floating-glass-badge badge-bottom-left">
                                     <div className="f-badge-icon bg-amber">
                                         <HeartHandshake size={18} />
                                     </div>
                                     <div>
-                                        <div className="f-badge-title">Muballigh Tangguh</div>
-                                        <div className="f-badge-sub">Siap Terjun di Masyarakat</div>
+                                        <div className="f-badge-title">Kader Muballigh Tugasan</div>
+                                        <div className="f-badge-sub">Berilmu, Bertaqwa &amp; Beradab</div>
                                     </div>
                                 </div>
                             </div>
@@ -241,7 +298,7 @@ export function LandingPage() {
                         </span>
                         <h2 className="section-title">Pilar Pembinaan Santri Burhan Albana</h2>
                         <p className="section-desc">
-                            Mempersiapkan kader muballigh masa depan dengan fondasi aqidah kokoh, keluasan sanad ilmu, serta budi pekerti mulia.
+                            Mencetak kader muballigh tangguh berfondasi aqidah kokoh, sanad hadits shahih, dan adab pekerti mulia.
                         </p>
                     </div>
 
@@ -252,7 +309,7 @@ export function LandingPage() {
                             </div>
                             <h3 className="pillar-heading">Kutubus Sittah Bersanad</h3>
                             <p className="pillar-text">
-                                Pendalaman 6 kitab hadits induk (Shahih Bukhari, Muslim, Abu Dawud, Tirmidzi, An-Nasa'i, Ibnu Majah) secara berurutan dan terstruktur.
+                                Pendalaman 6 kitab hadits induk (Shahih Bukhari, Muslim, Sunan Abi Dawud, At-Tirmidzi, An-Nasa'i, Ibnu Majah) secara talaqqi berurutan.
                             </p>
                         </div>
 
@@ -272,17 +329,17 @@ export function LandingPage() {
                             </div>
                             <h3 className="pillar-heading">Tahfidz &amp; Makna Al-Qur'an</h3>
                             <p className="pillar-text">
-                                Penguasaan bacaan tajwid tartil, kajian tafsir makna kata, serta hafalan ayat-ayat pilihan dan dalil fiqih esensial.
+                                Penguasaan bacaan tajwid tartil, kajian tafsir makna perkata, serta hafalan ayat-ayat hukum dan dalil fiqih esensial.
                             </p>
                         </div>
 
                         <div className="pillar-card">
                             <div className="pillar-icon bg-violet">
-                                <Users size={28} />
+                                <Activity size={28} />
                             </div>
-                            <h3 className="pillar-heading">Kemandirian Santri</h3>
+                            <h3 className="pillar-heading">Jasmani &amp; Kemandirian</h3>
                             <p className="pillar-text">
-                                Melatih kepemimpinan dakwah, adab bersosial, olahraga fisik rutin (futsal &amp; bola), serta pembentukan mental mandiri.
+                                Mengasah kepemimpinan dakwah, adab bersosial, olahraga fisik rutin (futsal &amp; bola), serta pembentukan mental mandiri.
                             </p>
                         </div>
                     </div>
@@ -313,24 +370,81 @@ export function LandingPage() {
                                 Menumbuhkan Jiwa Pembelajar yang <span className="highlight-green">Berakhlak &amp; Tangguh</span>
                             </h2>
                             <p className="manifesto-body">
-                                {profil?.content || "Pondok Pesantren Burhan Albana berdiri atas dasar semangat putra daerah untuk melahirkan generasi penerus bangsa yang unggul. Kami percaya bahwa pendidikan terbaik adalah yang mensinergikan kecerdasan intelektual dengan fondasi agama yang kuat di bawah bimbingan para asatidz yang berkompeten."}
+                                {profil?.content || "Pondok Pesantren Burhan Albana berdiri di bawah naungan Yayasan Burhan Albana Badri (Didirikan 22 Januari 2019, SK Kemenkumham RI No. AHU-0006326.AH.01.04.Tahun 2022) berlokasi di Trimurjo, Lampung Tengah. Kami berkomitmen mencetak kader muballigh yang unggul dan mendalami sunnah Rasulullah SAW."}
                             </p>
 
                             <div className="manifesto-features">
                                 <div className="m-feat-item">
                                     <CheckCircle2 size={20} className="check-icon" />
-                                    <span>Kurikulum Terpadu Al-Qur'an &amp; Hadits</span>
+                                    <span>Kurikulum Terpadu Hadits Kutubus Sittah &amp; Al-Qur'an</span>
                                 </div>
                                 <div className="m-feat-item">
                                     <CheckCircle2 size={20} className="check-icon" />
-                                    <span>Pembiasaan Bahasa Arab &amp; Ibadah Praktis</span>
+                                    <span>Internalisasi 29 Karakter Luhur Santri Keseharian</span>
                                 </div>
                                 <div className="m-feat-item">
                                     <CheckCircle2 size={20} className="check-icon" />
-                                    <span>Pemantauan Akademik Real-Time MyAlbana</span>
+                                    <span>Pemantauan Akademik Cloud Terintegrasi MyAlbana</span>
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Dewan Asatidz Section (Real Data SSOT) */}
+            <section id="asatidz" className="section-asatidz">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Users size={14} /> DEWAN ASATIDZ &amp; PENGASUH
+                        </span>
+                        <h2 className="section-title">Dibimbing Langsung Dewan Asatidz Berkompeten</h2>
+                        <p className="section-desc">
+                            Para pengasuh dan dewan asatidz mengampu pembelajaran talaqqi dengan penuh dedikasi dan pengawasan adab santri.
+                        </p>
+                    </div>
+
+                    <div className="asatidz-grid">
+                        {dewanGuru.map((guru, idx) => (
+                            <div key={idx} className="asatidz-card">
+                                <div className="asatidz-avatar-badge">
+                                    <span>{guru.inisial}</span>
+                                </div>
+                                <h3 className="asatidz-name">{guru.nama}</h3>
+                                <span className="asatidz-role">{guru.peran}</span>
+                                <p className="asatidz-desc">{guru.deskripsi}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* Jadwal Ta'lim 4 Sesi Harian Section */}
+            <section id="jadwal" className="section-schedule">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Clock size={14} /> POLA HARIAN TA'LIM
+                        </span>
+                        <h2 className="section-title">4 Sesi Halaqah Pengajian Terstruktur</h2>
+                        <p className="section-desc">
+                            Setiap sesi memiliki target capaian halaman (pacing system) untuk memastikan seluruh kitab khatam tepat waktu.
+                        </p>
+                    </div>
+
+                    <div className="schedule-grid">
+                        {jadwalSesi.map((s, idx) => (
+                            <div key={idx} className="schedule-card">
+                                <div className="schedule-badge">{s.badge}</div>
+                                <h3 className="schedule-title">{s.sesi}</h3>
+                                <div className="schedule-time">
+                                    <Clock size={16} />
+                                    <span>{s.waktu}</span>
+                                </div>
+                                <p className="schedule-focus">{s.fokus}</p>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </section>
@@ -407,7 +521,7 @@ export function LandingPage() {
                 </div>
             </section>
 
-            {/* Fasilitas & Suasana Pondok */}
+            {/* Fasilitas Pesantren Representatif */}
             <section id="fasilitas" className="section-facilities">
                 <div className="section-container">
                     <div className="section-header-center">
@@ -428,7 +542,7 @@ export function LandingPage() {
                             </div>
                             <div className="fac-body">
                                 <h4>Masjid Pusat Ibadah &amp; Halaqah</h4>
-                                <p>Tempat sholat berjamaah, pengajian umum, serta halaqah tahsin dan tadarrus santri.</p>
+                                <p>Tempat sholat berjamaah lima waktu, pengajian hadits umum, serta halaqah tahsin dan tadarrus santri.</p>
                             </div>
                         </div>
 
@@ -468,6 +582,56 @@ export function LandingPage() {
                 </div>
             </section>
 
+            {/* Aktivitas Olahraga & Keakraban Santri Section */}
+            <section id="kegiatan" className="section-activities">
+                <div className="section-container">
+                    <div className="section-header-center">
+                        <span className="section-pill-tag">
+                            <Activity size={14} /> KEBUGARAN &amp; KEAKRABAN
+                        </span>
+                        <h2 className="section-title">Olahraga &amp; Harmoni Kehidupan Santri</h2>
+                        <p className="section-desc">
+                            Keseimbangan antara kecerdasan ruhiyah, intelektual hadits, dan kesehatan fisik melalui aktivitas kebersamaan.
+                        </p>
+                    </div>
+
+                    <div className="activities-grid">
+                        <div className="activity-card">
+                            <div className="act-img-wrap">
+                                <img src="/images/futsal.jpg" alt="Sparing Futsal" className="act-img" />
+                                <span className="act-badge">Futsal Santri</span>
+                            </div>
+                            <div className="act-body">
+                                <h4>Sparing Futsal Rutin</h4>
+                                <p>Aktivitas kebugaran jasmani mingguan untuk membangun kekompakan, stamina, dan sportivitas.</p>
+                            </div>
+                        </div>
+
+                        <div className="activity-card">
+                            <div className="act-img-wrap">
+                                <img src="/images/bola.jpg" alt="Sepak Bola Lapangan" className="act-img" />
+                                <span className="act-badge">Sepak Bola</span>
+                            </div>
+                            <div className="act-body">
+                                <h4>Latihan Sepak Bola</h4>
+                                <p>Melatih kerja sama tim dan daya juang fisik santri di lapangan hijau yang luas.</p>
+                            </div>
+                        </div>
+
+                        <div className="activity-card">
+                            <div className="act-img-wrap">
+                                <img src="/images/karakter.jpg" alt="Keakraban 29 Karakter" className="act-img" />
+                                <span className="act-badge">29 Karakter Luhur</span>
+                            </div>
+                            <div className="act-body">
+                                <h4>Halaqah Keakraban Santri</h4>
+                                <p>Momen ramah tamah untuk menumbuhkan kerukunan, keterbukaan, dan rasa persaudaraan sesama santri.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             {/* Alur Pendaftaran Section */}
             <section id="alur-pendaftaran" className="section-admission">
                 <div className="section-container">
@@ -477,7 +641,7 @@ export function LandingPage() {
                         </span>
                         <h2 className="section-title">4 Langkah Mudah Pendaftaran</h2>
                         <p className="section-desc">
-                            Proses admisi transparan dan cepat yang dapat diakses dari mana saja secara digital.
+                            Proses admisi transparan dan cepat yang dapat diakses langsung secara digital.
                         </p>
                     </div>
 
@@ -507,7 +671,7 @@ export function LandingPage() {
                     <div className="admission-cta-box">
                         <div className="adm-cta-text">
                             <h3>Siap Mendaftarkan Diri atau Putra Anda?</h3>
-                            <p>Daftarkan sekarang untuk kuota penerimaan santri periode ini.</p>
+                            <p>Daftarkan sekarang untuk kuota penerimaan santri periode tahun ajaran ini.</p>
                         </div>
                         <Link to="/daftar" className="adm-cta-button">
                             <span>Daftar Sekarang</span>
@@ -592,7 +756,7 @@ export function LandingPage() {
                                 </div>
                             </div>
                             <p className="footer-bio">
-                                Mencetak muballigh generasi penerus yang berilmu, bertaqwa, dan berakhlakul karimah melalui pengkajian Kutubus Sittah dan 29 Karakter Luhur.
+                                Pondok Pesantren Kutubus Sittah Burhan Albana. Di bawah naungan Yayasan Burhan Albana Badri (SK Kemenkumham RI No. AHU-0006326.AH.01.04.Tahun 2022).
                             </p>
                             <div className="footer-social-links">
                                 <a href="https://instagram.com/Hb.metro_" target="_blank" rel="noreferrer" className="social-pill">
@@ -616,7 +780,8 @@ export function LandingPage() {
                                 <a href="#hero">Beranda</a>
                                 <a href="#keunggulan">Keunggulan</a>
                                 <a href="#profil">Profil Pesantren</a>
-                                <a href="#visi-misi">Visi &amp; Misi</a>
+                                <a href="#asatidz">Dewan Asatidz</a>
+                                <a href="#jadwal">Jadwal Ta'lim</a>
                                 <a href="#fasilitas">Fasilitas</a>
                                 <a href="#alur-pendaftaran">Alur Masuk</a>
                             </div>
@@ -648,7 +813,7 @@ export function LandingPage() {
                     </div>
 
                     <div className="footer-bottom-bar">
-                        <p>© 2026 Pondok Pesantren Burhan Albana. Dikembangkan oleh PT Setiaji Solusi Barokah.</p>
+                        <p>© 2026 Pondok Pesantren Burhan Albana. Terintegrasi dengan Ekosistem Digital PT Setiaji Solusi Barokah.</p>
                     </div>
                 </div>
             </footer>
@@ -729,12 +894,12 @@ export function LandingPage() {
                 .nav-menu-desktop {
                     display: flex;
                     align-items: center;
-                    gap: 22px;
+                    gap: 18px;
                 }
                 .nav-link {
                     color: #475569;
                     text-decoration: none;
-                    font-size: 14px;
+                    font-size: 13.5px;
                     font-weight: 600;
                     transition: color 0.2s;
                 }
@@ -745,14 +910,14 @@ export function LandingPage() {
                     width: 1px;
                     height: 20px;
                     background: #e2e8f0;
-                    margin: 0 4px;
+                    margin: 0 2px;
                 }
                 .nav-btn-login {
                     color: #0f172a;
                     text-decoration: none;
-                    font-size: 14px;
+                    font-size: 13.5px;
                     font-weight: 700;
-                    padding: 8px 16px;
+                    padding: 8px 14px;
                     border-radius: 10px;
                     transition: all 0.2s;
                 }
@@ -831,7 +996,7 @@ export function LandingPage() {
                     gap: 16px;
                 }
                 .drawer-links a {
-                    font-size: 20px;
+                    font-size: 19px;
                     font-weight: 800;
                     color: #0f172a;
                     text-decoration: none;
@@ -885,7 +1050,7 @@ export function LandingPage() {
                 }
                 .hero-grid {
                     display: grid;
-                    grid-templateColumns: 1.15fr 0.85fr;
+                    grid-template-columns: 1.15fr 0.85fr;
                     gap: 56px;
                     align-items: center;
                 }
@@ -898,7 +1063,7 @@ export function LandingPage() {
                     padding: 6px 16px;
                     border-radius: 100px;
                     color: #16a34a;
-                    font-size: 12px;
+                    font-size: 11.5px;
                     font-weight: 800;
                     letter-spacing: 0.05em;
                     margin-bottom: 20px;
@@ -1071,14 +1236,18 @@ export function LandingPage() {
 
                 /* Section Layouts */
                 .section-pillars, .section-manifesto, .section-vision,
-                .section-facilities, .section-admission, .section-news, .section-faq {
+                .section-facilities, .section-admission, .section-news, .section-faq,
+                .section-asatidz, .section-schedule, .section-activities {
                     padding: 90px 0;
                 }
                 .section-pillars { background: #ffffff; }
                 .section-manifesto { background: #fafbfc; }
-                .section-vision { background: #f4fbf6; }
-                .section-facilities { background: #ffffff; }
-                .section-admission { background: #fafbfc; }
+                .section-asatidz { background: #ffffff; }
+                .section-schedule { background: #f4fbf6; }
+                .section-vision { background: #ffffff; }
+                .section-facilities { background: #fafbfc; }
+                .section-activities { background: #ffffff; }
+                .section-admission { background: #f8fafc; }
                 .section-news { background: #ffffff; }
                 .section-faq { background: #f8fafc; }
 
@@ -1162,6 +1331,109 @@ export function LandingPage() {
                     font-size: 14.5px;
                     color: #64748b;
                     line-height: 1.6;
+                }
+
+                /* Dewan Asatidz Grid */
+                .asatidz-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                    gap: 28px;
+                }
+                .asatidz-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 24px;
+                    padding: 32px 24px;
+                    text-align: center;
+                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+                    transition: all 0.3s;
+                }
+                .asatidz-card:hover {
+                    transform: translateY(-4px);
+                    border-color: #86efac;
+                    box-shadow: 0 16px 36px rgba(22, 163, 74, 0.08);
+                }
+                .asatidz-avatar-badge {
+                    width: 64px;
+                    height: 64px;
+                    border-radius: 20px;
+                    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+                    color: white;
+                    font-size: 22px;
+                    font-weight: 900;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin: 0 auto 18px;
+                    box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25);
+                }
+                .asatidz-name {
+                    font-size: 18px;
+                    font-weight: 850;
+                    color: #0f172a;
+                    margin-bottom: 6px;
+                }
+                .asatidz-role {
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #16a34a;
+                    display: inline-block;
+                    margin-bottom: 14px;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+                .asatidz-desc {
+                    font-size: 13.5px;
+                    color: #64748b;
+                    line-height: 1.6;
+                    margin: 0;
+                }
+
+                /* Schedule 4 Sesi Grid */
+                .schedule-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                    gap: 24px;
+                }
+                .schedule-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 22px;
+                    padding: 28px 24px;
+                    position: relative;
+                    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+                }
+                .schedule-badge {
+                    position: absolute;
+                    top: 20px;
+                    right: 20px;
+                    background: #f0fdf4;
+                    color: #16a34a;
+                    font-size: 11.5px;
+                    font-weight: 800;
+                    padding: 4px 12px;
+                    border-radius: 100px;
+                }
+                .schedule-title {
+                    font-size: 18px;
+                    font-weight: 900;
+                    color: #0f172a;
+                    margin-bottom: 10px;
+                }
+                .schedule-time {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    color: #0284c7;
+                    font-size: 13px;
+                    font-weight: 700;
+                    margin-bottom: 12px;
+                }
+                .schedule-focus {
+                    font-size: 13.5px;
+                    color: #64748b;
+                    line-height: 1.6;
+                    margin: 0;
                 }
 
                 /* Manifesto Grid */
@@ -1422,6 +1694,65 @@ export function LandingPage() {
                     margin-bottom: 8px;
                 }
                 .fac-body p {
+                    font-size: 13.5px;
+                    color: #64748b;
+                    line-height: 1.5;
+                    margin: 0;
+                }
+
+                /* Activities Grid */
+                .activities-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                    gap: 28px;
+                }
+                .activity-card {
+                    background: white;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 24px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+                    transition: all 0.3s;
+                }
+                .activity-card:hover {
+                    transform: translateY(-4px);
+                    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
+                }
+                .act-img-wrap {
+                    position: relative;
+                    height: 200px;
+                    overflow: hidden;
+                }
+                .act-img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    transition: transform 0.4s ease;
+                }
+                .activity-card:hover .act-img {
+                    transform: scale(1.05);
+                }
+                .act-badge {
+                    position: absolute;
+                    top: 14px;
+                    left: 14px;
+                    background: rgba(22, 163, 74, 0.9);
+                    color: white;
+                    font-size: 11.5px;
+                    font-weight: 700;
+                    padding: 4px 12px;
+                    border-radius: 100px;
+                }
+                .act-body {
+                    padding: 22px;
+                }
+                .act-body h4 {
+                    font-size: 17px;
+                    font-weight: 800;
+                    color: #0f172a;
+                    margin-bottom: 8px;
+                }
+                .act-body p {
                     font-size: 13.5px;
                     color: #64748b;
                     line-height: 1.5;
