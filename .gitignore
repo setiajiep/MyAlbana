@@ -1,0 +1,18 @@
+# Dependencies & Builds
+node_modules/
+.gradle/
+build/
+dist/
+.turbo/
+.wrangler/
+.idea/
+.vscode/
+*.apk
+*.aab
+*.log
+.DS_Store
+
+# Environments
+.env.local
+.env.production
+.env
