@@ -23,7 +23,7 @@ export async function sendEmail({
         const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer re_placeholder_resend_key`,
+                'Authorization': `Bearer ${process?.env?.RESEND_API_KEY || 're_placeholder_resend_key'}`,
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
