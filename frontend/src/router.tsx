@@ -41,7 +41,7 @@ function NotFound() {
             <div style={{ fontSize: 80, marginBottom: 16 }}>404</div>
             <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>Halaman Tidak Ditemukan</h1>
             <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>Halaman yang Anda cari tidak ada.</p>
-            <a href="/" className="btn btn-primary btn-md">Kembali ke Beranda</a>
+            <a href="/" className="btn btn-primary btn-md focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95">Kembali ke Beranda</a>
         </div>
     );
 }
