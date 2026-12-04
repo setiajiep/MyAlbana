@@ -1,24 +1,24 @@
 :root {
-  /* Primary Colors — Deep Forest Emerald & Gold */
-  --primary: #0f4c3a;
-  --primary-light: #14624b;
-  --primary-glow: rgba(15, 76, 58, 0.08);
-  --accent-gold: #b47b2b;
+  /* Primary Colors — Bright Fresh Emerald & Teal */
+  --primary: #059669;
+  --primary-light: #10b981;
+  --primary-glow: rgba(5, 150, 105, 0.09);
+  --accent-gold: #d97706;
 
-  /* Background & Surface — Warm Ivory */
-  --background: #f8f7f3;
-  --surface: #fcfbf8;
-  --surface-hover: #f2f0e8;
-  --ivory: #fcfbf8;
+  /* Background & Surface — Clean Airy Mint-White */
+  --background: #f7faf8;
+  --surface: #fdfefd;
+  --surface-hover: #eff6f2;
+  --ivory: #fdfefd;
 
   /* Text Colors */
-  --text-primary: #141d19;
-  --text-secondary: #4a5851;
-  --text-muted: #68756e;
+  --text-primary: #111c17;
+  --text-secondary: #475850;
+  --text-muted: #64756d;
 
   /* Border Colors */
-  --border: #e4e1d6;
-  --border-light: #ece9df;
+  --border: #dfe8e3;
+  --border-light: #ecf2ee;
 
   /* Radius */
   --radius: 14px;
@@ -112,7 +112,7 @@ button {
 
 .topbar {
   height: 72px;
-  background: rgba(248, 247, 243, 0.9);
+  background: rgba(253, 254, 253, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -302,7 +302,7 @@ button {
 }
 
 .btn-accent {
-  background: linear-gradient(135deg, #0f4c3a, #14624b);
+  background: linear-gradient(135deg, #059669, #10b981);
   color: var(--ivory);
 }
 

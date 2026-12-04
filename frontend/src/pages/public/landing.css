@@ -1,37 +1,37 @@
 /* MyAlbana Landing Page — Islamic Editorial & Contemporary Pesantren Design */
 :root {
-  --albana-canvas: #f8f7f3;
-  --albana-surface: #fcfbf8;
-  --albana-surface-alt: #f2f0e8;
-  --albana-ink: #141d19;
-  --albana-ink-muted: #4a5851;
-  --albana-ink-soft: #68756e;
-  --albana-emerald: #0f4c3a;
-  --albana-emerald-hover: #14624b;
-  --albana-emerald-soft: rgba(15, 76, 58, 0.08);
-  --albana-emerald-border: rgba(15, 76, 58, 0.16);
-  --albana-forest-deep: #0d261f;
-  --albana-forest-footer: #091b16;
-  --albana-forest-card: rgba(252, 251, 248, 0.06);
-  --albana-forest-hover: rgba(252, 251, 248, 0.1);
-  --albana-forest-border: rgba(252, 251, 248, 0.14);
-  --albana-gold: #b47b2b;
-  --albana-gold-bright: #e0a84d;
-  --albana-gold-soft: rgba(180, 123, 43, 0.12);
-  --albana-gold-dark-bg: rgba(224, 168, 77, 0.14);
-  --albana-gold-dark-border: rgba(224, 168, 77, 0.28);
-  --albana-hero-glow-gold: rgba(180, 123, 43, 0.08);
-  --albana-hero-glow-emerald: rgba(15, 76, 58, 0.07);
-  --albana-scrim: rgba(13, 38, 31, 0.72);
-  --albana-badge-overlay: rgba(13, 38, 31, 0.84);
-  --albana-border: #e4e1d6;
-  --albana-border-strong: #cfcbb9;
-  --albana-ivory: #fcfbf8;
-  --albana-ivory-muted: rgba(252, 251, 248, 0.78);
-  --albana-nav-glass: rgba(248, 247, 243, 0.9);
-  --albana-shadow-sm: 0 2px 10px rgba(20, 29, 25, 0.04);
-  --albana-shadow-md: 0 12px 32px rgba(15, 76, 58, 0.08);
-  --albana-shadow-lg: 0 24px 56px rgba(13, 38, 31, 0.14);
+  --albana-canvas: #f7faf8;
+  --albana-surface: #fdfefd;
+  --albana-surface-alt: #eef6f1;
+  --albana-ink: #111c17;
+  --albana-ink-muted: #475850;
+  --albana-ink-soft: #64756d;
+  --albana-emerald: #059669;
+  --albana-emerald-hover: #047857;
+  --albana-emerald-soft: rgba(5, 150, 105, 0.09);
+  --albana-emerald-border: rgba(5, 150, 105, 0.2);
+  --albana-forest-deep: #059669;
+  --albana-forest-footer: #113328;
+  --albana-forest-card: #fdfefd;
+  --albana-forest-hover: rgba(253, 254, 253, 0.14);
+  --albana-forest-border: #d7e6de;
+  --albana-gold: #d97706;
+  --albana-gold-bright: #fef3c7;
+  --albana-gold-soft: rgba(217, 119, 6, 0.12);
+  --albana-gold-dark-bg: rgba(5, 150, 105, 0.1);
+  --albana-gold-dark-border: rgba(5, 150, 105, 0.22);
+  --albana-hero-glow-gold: rgba(16, 185, 129, 0.1);
+  --albana-hero-glow-emerald: rgba(5, 150, 105, 0.08);
+  --albana-scrim: rgba(6, 78, 59, 0.62);
+  --albana-badge-overlay: rgba(5, 150, 105, 0.9);
+  --albana-border: #dfe8e3;
+  --albana-border-strong: #c8d6ce;
+  --albana-ivory: #fdfefd;
+  --albana-ivory-muted: rgba(253, 254, 253, 0.86);
+  --albana-nav-glass: rgba(253, 254, 253, 0.92);
+  --albana-shadow-sm: 0 2px 10px rgba(17, 28, 23, 0.04);
+  --albana-shadow-md: 0 12px 32px rgba(5, 150, 105, 0.09);
+  --albana-shadow-lg: 0 24px 56px rgba(5, 150, 105, 0.12);
   --albana-font-body: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   --albana-font-display: 'Fraunces', Georgia, serif;
 }
@@ -524,8 +524,10 @@
 
 .section-band-dark {
   padding: 88px 0;
-  background-color: var(--albana-forest-deep);
-  color: var(--albana-ivory);
+  background-color: var(--albana-surface-alt);
+  border-top: 1px solid var(--albana-border);
+  border-bottom: 1px solid var(--albana-border);
+  color: var(--albana-ink);
 }
 
 .section-header-center {
@@ -549,7 +551,7 @@
 }
 
 .section-band-dark .section-pill-tag {
-  color: var(--albana-gold-bright);
+  color: var(--albana-emerald);
   background-color: var(--albana-gold-dark-bg);
   border-color: var(--albana-gold-dark-border);
 }
@@ -565,7 +567,7 @@
 }
 
 .section-band-dark .section-title {
-  color: var(--albana-ivory);
+  color: var(--albana-ink);
 }
 
 .section-desc {
@@ -576,7 +578,7 @@
 }
 
 .section-band-dark .section-desc {
-  color: var(--albana-ivory-muted);
+  color: var(--albana-ink-muted);
 }
 
 /* Pillars Grid */
@@ -769,15 +771,17 @@
 }
 
 .schedule-card {
-  background-color: var(--albana-forest-card);
-  border: 1px solid var(--albana-forest-border);
+  background-color: var(--albana-surface);
+  border: 1px solid var(--albana-border);
   border-radius: 18px;
   padding: 24px 20px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: var(--albana-shadow-sm);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .schedule-card:hover {
-  border-color: var(--albana-gold-bright);
+  border-color: var(--albana-emerald-border);
+  box-shadow: var(--albana-shadow-md);
   transform: translateY(-3px);
 }
 
@@ -785,8 +789,8 @@
   display: inline-block;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--albana-gold-bright);
-  background-color: var(--albana-gold-dark-bg);
+  color: var(--albana-emerald);
+  background-color: var(--albana-emerald-soft);
   padding: 4px 12px;
   border-radius: 999px;
   margin-bottom: 16px;
@@ -797,7 +801,7 @@
   font-size: 22px;
   font-weight: 600;
   margin: 0 0 12px;
-  color: var(--albana-ivory);
+  color: var(--albana-ink);
 }
 
 .schedule-time {
@@ -806,7 +810,7 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--albana-ivory-muted);
+  color: var(--albana-ink-muted);
 }
 
 /* Visi & Misi */
@@ -1088,8 +1092,8 @@
 }
 
 .adm-cta-button {
-  background-color: var(--albana-gold-bright);
-  color: var(--albana-forest-deep);
+  background-color: var(--albana-ivory);
+  color: var(--albana-emerald);
   text-decoration: none;
   font-weight: 800;
   font-size: 15px;

@@ -70,18 +70,18 @@ export function KelasListPage() {
 
     const getGradientForCard = (index: number) => {
         const gradients = [
-            'linear-gradient(135deg, #0d261f 0%, #0f4c3a 100%)',
-            'linear-gradient(135deg, #0f4c3a 0%, #1b6b52 100%)',
-            'linear-gradient(135deg, #163d30 0%, #8c5c19 100%)',
-            'linear-gradient(135deg, #142f26 0%, #245c49 100%)',
+            'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+            'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)',
+            'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
+            'linear-gradient(135deg, #16a34a 0%, #4ade80 100%)',
         ];
         return gradients[index % gradients.length];
     };
 
     const getStatusColor = (jumlahSantri: number) => {
         if (jumlahSantri >= 30) return '#ef4444';
-        if (jumlahSantri >= 20) return '#b47b2b';
-        return '#0f4c3a';
+        if (jumlahSantri >= 20) return '#d97706';
+        return '#059669';
     };
 
     return (

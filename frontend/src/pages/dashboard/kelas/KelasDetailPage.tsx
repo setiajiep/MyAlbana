@@ -1609,12 +1609,12 @@ const kelasDetailStyles: any = {
     headerCard: {
         padding: '28px 32px',
         marginBottom: '24px',
-        background: 'linear-gradient(135deg, #0d261f 0%, #0f4c3a 100%)',
+        background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
         borderRadius: '24px',
         position: 'relative',
         overflow: 'hidden',
-        boxShadow: '0 20px 50px rgba(13, 38, 31, 0.22)',
-        border: '1px solid rgba(252, 251, 248, 0.14)'
+        boxShadow: '0 20px 50px rgba(5, 150, 105, 0.22)',
+        border: '1px solid rgba(253, 254, 253, 0.22)'
     },
     headerGlowEffect: {
         position: 'absolute' as const,
