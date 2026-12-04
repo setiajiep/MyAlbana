@@ -69,26 +69,26 @@ export function RegisterPage() {
         return (
             <div style={{
                 minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: '#f8fafc', padding: 24,
+                background: 'var(--background)', padding: 24, fontFamily: 'var(--font-body)'
             }}>
                 <div style={{
-                    background: 'white', borderRadius: 32, padding: 48, textAlign: 'center',
-                    maxWidth: 480, boxShadow: '0 20px 40px rgba(0,0,0,0.05)',
-                    border: '1px solid #e2e8f0'
+                    background: 'var(--surface)', borderRadius: 24, padding: 48, textAlign: 'center',
+                    maxWidth: 480, boxShadow: 'var(--shadow-lg)',
+                    border: '1px solid var(--border)'
                 }}>
                     <div style={{
-                        width: 80, height: 80, background: '#f0fdf4', color: '#16a34a',
+                        width: 80, height: 80, background: 'var(--primary-glow)', color: 'var(--primary)',
                         borderRadius: 40, display: 'flex', alignItems: 'center', justifyContent: 'center',
                         margin: '0 auto 24px', fontSize: 32
                     }}>
                         <CheckCircle2 size={40} />
                     </div>
-                    <h2 style={{ fontSize: 26, fontWeight: 900, color: '#1e293b', marginBottom: 16 }}>Pendaftaran Berhasil!</h2>
-                    <p style={{ color: '#64748b', lineHeight: 1.8, marginBottom: 32 }}>
-                        Data Anda telah kami terima dan sedang dalam antrean **validasi admin**.
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>Pendaftaran Berhasil</h2>
+                    <p style={{ color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: 32 }}>
+                        Data Anda telah kami terima dan sedang dalam antrean <strong>validasi admin</strong>.
                         Pemberitahuan resmi akan dikirimkan melalui WhatsApp atau email yang Anda daftarkan.
                     </p>
-                    <Link to="/login" className="btn btn-primary" style={{ width: '100%', padding: '14px', borderRadius: 14, fontWeight: 800 }}>
+                    <Link to="/login" className="btn btn-primary" style={{ width: '100%', padding: '14px', borderRadius: 12, fontWeight: 700 }}>
                         Masuk ke Portal
                     </Link>
                 </div>
@@ -99,48 +99,49 @@ export function RegisterPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 50%, #f1f5f9 100%)',
+            background: 'radial-gradient(circle at 80% 15%, rgba(180, 123, 43, 0.08), transparent 40%), var(--background)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: '40px 24px',
+            fontFamily: 'var(--font-body)'
         }}>
-            <div style={{ width: '100%', maxWidth: 580, background: 'white', borderRadius: 32, boxShadow: '0 25px 50px rgba(0,0,0,0.06)', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+            <div style={{ width: '100%', maxWidth: 580, background: 'var(--surface)', borderRadius: 24, boxShadow: 'var(--shadow-lg)', overflow: 'hidden', border: '1px solid var(--border)' }}>
                 {/* Header Section */}
                 <div style={{
-                    padding: '40px 40px 32px', borderBottom: '1px solid #f1f5f9',
-                    background: 'linear-gradient(to right, #ffffff, #f8fafc)'
+                    padding: '36px 40px 28px', borderBottom: '1px solid var(--border)',
+                    background: 'var(--surface-hover)'
                 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
-                        <Link to="/" style={{ color: '#64748b', textDecoration: 'none', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                        <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <ChevronLeft size={16} /> Beranda
                         </Link>
-                        <Link to="/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontSize: 13, fontWeight: 800 }}>
+                        <Link to="/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontSize: 13, fontWeight: 700 }}>
                             Sudah punya akun? Login
                         </Link>
                     </div>
 
                     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                        <div style={{ padding: 10, background: '#f0fdf4', borderRadius: 16 }}>
+                        <div style={{ padding: 10, background: 'var(--primary-glow)', borderRadius: 14 }}>
                             <img src="/LOGO.png" alt="Logo" style={{ width: 44, height: 44, objectFit: 'contain' }} />
                         </div>
                         <div>
-                            <h1 style={{ fontSize: 24, fontWeight: 900, color: '#1e293b', letterSpacing: '-0.5px' }}>Pendaftaran Santri</h1>
-                            <p style={{ color: '#64748b', fontSize: 13, fontWeight: 500 }}>Sistem Management IBS Burhan Albana</p>
+                            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Pendaftaran Santri</h1>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500 }}>Sistem Informasi Ponpes Burhan Albana</p>
                         </div>
                     </div>
 
                     {/* Stepper Progress */}
-                    <div style={{ display: 'flex', gap: 12, marginTop: 32 }}>
+                    <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
                         {[1, 2].map(s => (
                             <div key={s} style={{
                                 flex: 1, height: 6, borderRadius: 3,
-                                background: s === step ? 'var(--primary)' : s < step ? '#16a34a' : '#e2e8f0',
-                                transition: 'all 0.4s ease'
+                                background: s <= step ? 'var(--primary)' : 'var(--border)',
+                                transition: 'background-color 0.3s ease'
                             }} />
                         ))}
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
-                        <span style={{ fontSize: 11, fontWeight: 900, color: step === 1 ? 'var(--primary)' : '#64748b', letterSpacing: '1px' }}>DATA PRIBADI</span>
-                        <span style={{ fontSize: 11, fontWeight: 900, color: step === 2 ? 'var(--primary)' : '#64748b', letterSpacing: '1px' }}>AKSES AKUN</span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: step === 1 ? 'var(--primary)' : 'var(--text-secondary)' }}>1. Data Pribadi</span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: step === 2 ? 'var(--primary)' : 'var(--text-secondary)' }}>2. Akses Akun</span>
                     </div>
                 </div>
 

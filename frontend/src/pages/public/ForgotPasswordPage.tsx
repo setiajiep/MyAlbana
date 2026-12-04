@@ -28,36 +28,36 @@ export function ForgotPasswordPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
+            background: 'radial-gradient(circle at 80% 15%, rgba(180, 123, 43, 0.08), transparent 40%), var(--background)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: 24,
-            fontFamily: "'Inter', sans-serif"
+            fontFamily: 'var(--font-body)'
         }}>
             <div style={{
                 width: '100%', maxWidth: 440,
-                background: 'white',
+                background: 'var(--surface)',
                 borderRadius: 24,
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.08)',
-                border: '1px solid var(--border-light)',
+                boxShadow: 'var(--shadow-lg)',
+                border: '1px solid var(--border)',
                 overflow: 'hidden',
                 position: 'relative'
             }}>
-                <div style={{ height: 6, background: 'var(--primary)' }} />
+                <div style={{ height: 6, background: 'linear-gradient(90deg, var(--primary), var(--accent-gold))' }} />
 
-                <div style={{ padding: '48px 40px' }}>
-                    <div style={{ textAlign: 'center', marginBottom: 40 }}>
+                <div style={{ padding: '44px 36px' }}>
+                    <div style={{ textAlign: 'center', marginBottom: 36 }}>
                         <div style={{
                             width: 72, height: 72, borderRadius: 16,
-                            background: 'white',
+                            background: 'var(--surface)',
                             padding: 12,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             margin: '0 auto 20px',
-                            boxShadow: '0 8px 20px rgba(0,0,0,0.05)',
-                            border: '1px solid var(--border-light)'
+                            boxShadow: 'var(--shadow-sm)',
+                            border: '1px solid var(--border)'
                         }}>
                             <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         </div>
-                        <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8, letterSpacing: '-0.5px' }}>
+                        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8, letterSpacing: '-0.02em' }}>
                             Lupa Password
                         </h1>
                         <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500 }}>
