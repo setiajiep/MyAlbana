@@ -4,7 +4,7 @@ compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-FRONTEND_URL = "https://myalbana.pages.dev"
+FRONTEND_URL = "https://ponpesburhanalbana.web.id"
 JWT_EXPIRY = "24h"
 JWT_SECRET = "myalbana-local-dev-secret-2025"
 

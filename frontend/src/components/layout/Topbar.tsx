@@ -33,8 +33,8 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
         if (passForm.new !== passForm.confirm) {
             return addToast('error', 'Konfirmasi kata sandi baru tidak cocok');
         }
-        if (passForm.new.length < 6) {
-            return addToast('error', 'Kata sandi baru minimal 6 karakter');
+        if (passForm.new.length < 8) {
+            return addToast('error', 'Kata sandi baru minimal 8 karakter');
         }
 
         setSaving(true);
@@ -43,8 +43,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
             addToast('success', 'Kata sandi berhasil diperbarui');
             setChangePassOpen(false);
             setPassForm({ current: '', new: '', confirm: '' });
-        } catch (err: any) {
-            addToast('error', err.response?.data?.error || 'Gagal memperbarui kata sandi');
+        } catch (err: unknown) {
+            const apiErr = err as { response?: { data?: { message?: string; error?: string } } };
+            addToast('error', apiErr.response?.data?.message || apiErr.response?.data?.error || 'Gagal memperbarui kata sandi');
         } finally {
             setSaving(false);
         }

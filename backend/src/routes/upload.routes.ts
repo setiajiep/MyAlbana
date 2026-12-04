@@ -31,9 +31,15 @@ upload.post('/', authMiddleware, async (c) => {
         return errorResponse(c, 'Bad Request', 'File tidak ditemukan dalam form', 400);
     }
 
-    // Generate unique key
-    const extension = file.name.split('.').pop();
-    const key = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${extension}`;
+    const MAX_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_BYTES) {
+        return errorResponse(c, 'Payload Too Large', 'Ukuran file maksimal 10 MB', 413);
+    }
+
+    // Generate unique key with safe extension extraction
+    const dotIndex = file.name.lastIndexOf('.');
+    const extension = dotIndex > 0 ? file.name.slice(dotIndex + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : 'bin';
+    const key = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${extension || 'bin'}`;
 
     // Upload to R2
     await c.env.R2.put(key, await file.arrayBuffer(), {

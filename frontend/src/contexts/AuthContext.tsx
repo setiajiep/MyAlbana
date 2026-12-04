@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { User } from '../types/auth';
 import { authService } from '../services/authService';
 
@@ -14,25 +14,20 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
-    const [token, setToken] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
+    const [token, setToken] = useState<string | null>(() => localStorage.getItem('myalbana_token'));
+    const [user, setUser] = useState<User | null>(() => {
         const storedToken = localStorage.getItem('myalbana_token');
         const storedUser = localStorage.getItem('myalbana_user');
-
-        if (storedToken && storedUser) {
-            try {
-                setToken(storedToken);
-                setUser(JSON.parse(storedUser));
-            } catch {
-                localStorage.removeItem('myalbana_token');
-                localStorage.removeItem('myalbana_user');
-            }
+        if (!storedToken || !storedUser) return null;
+        try {
+            return JSON.parse(storedUser) as User;
+        } catch {
+            localStorage.removeItem('myalbana_token');
+            localStorage.removeItem('myalbana_user');
+            return null;
         }
-        setIsLoading(false);
-    }, []);
+    });
+    const isLoading = false;
 
     const login = async (email: string, password: string) => {
         const data = await authService.login(email, password);
