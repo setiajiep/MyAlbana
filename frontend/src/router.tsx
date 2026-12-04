@@ -23,7 +23,6 @@ const UserManagementPage = lazy(() => import('./pages/dashboard/UserManagementPa
 const LandingContentPage = lazy(() => import('./pages/dashboard/LandingContentPage').then(m => ({ default: m.LandingContentPage })));
 
 // New Dashboard pages (lazy loaded)
-const KelasListPage = lazy(() => import('./pages/dashboard/kelas/KelasListPage').then(m => ({ default: m.KelasListPage })));
 const KelasDetailPage = lazy(() => import('./pages/dashboard/kelas/KelasDetailPage').then(m => ({ default: m.KelasDetailPage })));
 const SesiPage = lazy(() => import('./pages/dashboard/sesi/SesiPage').then(m => ({ default: m.SesiPage })));
 const TargetHarianPage = lazy(() => import('./pages/dashboard/TargetHarianPage').then(m => ({ default: m.TargetHarianPage })));
@@ -72,7 +71,7 @@ export function AppRouter() {
                         <Route path="landing" element={<LandingContentPage />} />
 
                         {/* New Modules */}
-                        <Route path="kelas" element={<KelasListPage />} />
+                        <Route path="kelas" element={<KelasDetailPage />} />
                         <Route path="kelas/:id" element={<KelasDetailPage />} />
                         <Route path="sesi" element={<SesiPage />} />
                         <Route path="kelas/:id/target-harian" element={<TargetHarianPage />} />

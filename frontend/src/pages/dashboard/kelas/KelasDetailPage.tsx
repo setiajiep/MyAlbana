@@ -23,7 +23,8 @@ import { kalenderService, liburRutinService } from '../../../services/kalenderSe
 type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
 
 export function KelasDetailPage() {
-    const { id } = useParams();
+    const { id: paramId } = useParams();
+    const kelasId = paramId ? parseInt(paramId, 10) : 1;
     const navigate = useNavigate();
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
@@ -77,17 +78,16 @@ export function KelasDetailPage() {
     const isGuru = user?.role === 'guru';
 
     const fetchData = async () => {
-        if (!id) return;
         setLoading(true);
         try {
             const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes, sRes, klRes, lrRes] = await Promise.all([
-                kelasService.getById(parseInt(id)).catch(() => ({ data: null })),
-                kelasService.getSantri(parseInt(id)).catch(() => ({ data: [] })),
-                kelasService.getGuru(parseInt(id)).catch(() => ({ data: [] })),
-                kelasService.getKitab(parseInt(id)).catch(() => ({ data: [] })),
-                absensiService.getAll({ kelas_id: id, limit: 10 }).catch(() => ({ data: [] })),
-                kegiatanService.getAll({ kelas_id: id, limit: 10 }).catch(() => ({ data: [] })),
-                kelasService.getProgress(parseInt(id)).catch(() => ({ data: { guru: [], kitab: [] } })),
+                kelasService.getById(kelasId).catch(() => ({ data: null })),
+                kelasService.getSantri(kelasId).catch(() => ({ data: [] })),
+                kelasService.getGuru(kelasId).catch(() => ({ data: [] })),
+                kelasService.getKitab(kelasId).catch(() => ({ data: [] })),
+                absensiService.getAll({ kelas_id: String(kelasId), limit: 10 }).catch(() => ({ data: [] })),
+                kegiatanService.getAll({ kelas_id: String(kelasId), limit: 10 }).catch(() => ({ data: [] })),
+                kelasService.getProgress(kelasId).catch(() => ({ data: { guru: [], kitab: [] } })),
                 sesiService.getAll().catch(() => ({ data: [] })),
                 kalenderService.getAll().catch(() => ({ data: [] })),
                 liburRutinService.getAll().catch(() => ({ data: [] }))
@@ -115,7 +115,7 @@ export function KelasDetailPage() {
         }
     };
 
-    useEffect(() => { fetchData(); }, [id]);
+    useEffect(() => { fetchData(); }, [kelasId]);
 
     // Hardware back button support for Premium Mobile Experience
     useEffect(() => {
@@ -138,7 +138,7 @@ export function KelasDetailPage() {
         if (selectedSantri.length === 0) return;
         setSubmitting(true);
         try {
-            await kelasService.addSantri(parseInt(id!), selectedSantri);
+            await kelasService.addSantri(kelasId, selectedSantri);
             addToast('success', 'Santri berhasil ditambahkan');
             setIsSantriModalOpen(false);
             await fetchData();
@@ -150,7 +150,7 @@ export function KelasDetailPage() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await kelasService.addGuru(parseInt(id!), {
+            await kelasService.addGuru(kelasId, {
                 ...guruForm,
                 kitab_id: parseInt(guruForm.kitab_id as any) || 0,
                 jilid: parseInt(guruForm.jilid as any) || 0,
@@ -170,7 +170,7 @@ export function KelasDetailPage() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await kelasService.addKitab(parseInt(id!), {
+            await kelasService.addKitab(kelasId, {
                 ...kitabForm,
                 kitab_id: parseInt(kitabForm.kitab_id as any) || 0,
                 total_halaman: parseInt(kitabForm.total_halaman as any) || 0,
@@ -255,7 +255,7 @@ export function KelasDetailPage() {
     const handleDeleteSantri = async (santriId: number, nama: string) => {
         if (!confirm(`Keluarkan ${nama} dari kelas ini?`)) return;
         try {
-            await kelasService.deleteSantri(parseInt(id!), santriId);
+            await kelasService.deleteSantri(kelasId, santriId);
             addToast('success', 'Santri dikeluarkan dari kelas');
             fetchData();
         } catch { addToast('error', 'Gagal mengeluarkan santri'); }
@@ -264,7 +264,7 @@ export function KelasDetailPage() {
     const handleDeleteGuru = async (mappingId: number) => {
         if (!confirm('Hapus target pengajaran guru ini?')) return;
         try {
-            await kelasService.deleteGuru(parseInt(id!), mappingId);
+            await kelasService.deleteGuru(kelasId, mappingId);
             addToast('success', 'Target guru dihapus');
             fetchData();
         } catch { addToast('error', 'Gagal menghapus'); }
@@ -273,7 +273,7 @@ export function KelasDetailPage() {
     const handleDeleteKitab = async (mappingId: number) => {
         if (!confirm('Hapus materi dari kelas ini?')) return;
         try {
-            await kelasService.deleteKitab(parseInt(id!), mappingId);
+            await kelasService.deleteKitab(kelasId, mappingId);
             addToast('success', 'Materi dihapus');
             fetchData();
         } catch { addToast('error', 'Gagal menghapus'); }
@@ -291,7 +291,7 @@ export function KelasDetailPage() {
         setIsGuruModalOpen(true);
         const [gRes, ktRes, libRes] = await Promise.all([
             guruService.getAll(),
-            kelasService.getKitab(parseInt(id!)),
+            kelasService.getKitab(kelasId),
             kitabService.getAll({ limit: 100 })
         ]);
 
@@ -364,16 +364,18 @@ export function KelasDetailPage() {
         <div className="page-content animate-fade-in" style={kelasDetailStyles.pageContent}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            {/* Premium Back Button with smooth animation */}
-            <div style={kelasDetailStyles.backButtonContainer}>
-                <button
-                    className="btn btn-ghost"
-                    onClick={() => activeTab === 'overview' ? navigate('/dashboard/kelas') : setActiveTab('overview')}
-                    style={kelasDetailStyles.backButton}
-                >
-                    <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>{activeTab === 'overview' ? 'Daftar Kelas' : 'Kembali ke Menu'}</span>
-                </button>
-            </div>
+            {/* Back to Menu Button (only shown inside sub-tabs) */}
+            {activeTab !== 'overview' && (
+                <div style={kelasDetailStyles.backButtonContainer}>
+                    <button
+                        className="btn btn-ghost"
+                        onClick={() => setActiveTab('overview')}
+                        style={kelasDetailStyles.backButton}
+                    >
+                        <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
+                    </button>
+                </div>
+            )}
 
             {/* Overview Hub (Grid of Cards with Glowing Icons) */}
             {activeTab === 'overview' ? (
@@ -385,8 +387,8 @@ export function KelasDetailPage() {
                         <div style={kelasDetailStyles.headerContent}>
                             <div style={kelasDetailStyles.headerBadge}>
                                 <div style={kelasDetailStyles.badgeDot} />
-                                <Sparkles size={12} color="#4ade80" />
-                                DETAIL KELAS
+                                <Sparkles size={12} color="#6ee7b7" />
+                                KELAS PONPES BURHAN ALBANA
                             </div>
                             <h1 style={kelasDetailStyles.headerTitle}>{kelasData?.nama_kelas}</h1>
                             <div style={kelasDetailStyles.headerStats}>
@@ -483,7 +485,7 @@ export function KelasDetailPage() {
                                 iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
                                 title="Target Harian"
                                 footerText="Lihat Proyeksi"
-                                onClick={() => navigate(`/dashboard/kelas/${id}/target-harian`)}
+                                onClick={() => navigate(`/dashboard/kelas/${kelasId}/target-harian`)}
                             />
                         </>
                     )}
@@ -1081,7 +1083,7 @@ export function KelasDetailPage() {
                                 <h3 style={kelasDetailStyles.sectionSubtitle}>Riwayat Kehadiran</h3>
                                 <button
                                     className="btn btn-primary"
-                                    onClick={() => navigate(`/dashboard/absensi?kelas_id=${id}`)}
+                                    onClick={() => navigate(`/dashboard/absensi?kelas_id=${kelasId}`)}
                                     style={kelasDetailStyles.addButton}
                                 >
                                     <ClipboardList size={18} /> Catat Absen
@@ -1141,7 +1143,7 @@ export function KelasDetailPage() {
                                 <h3 style={kelasDetailStyles.sectionSubtitle}>Jurnal Pengajian</h3>
                                 <button
                                     className="btn btn-primary"
-                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${id}&action=create`)}
+                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${kelasId}&action=create`)}
                                     style={kelasDetailStyles.addButton}
                                 >
                                     <BookMarkedIcon size={18} /> Buat Jurnal
