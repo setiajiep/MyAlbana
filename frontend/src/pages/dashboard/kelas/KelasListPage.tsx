@@ -70,24 +70,22 @@ export function KelasListPage() {
 
     const getGradientForCard = (index: number) => {
         const gradients = [
-            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-            'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+            'linear-gradient(135deg, #0d261f 0%, #0f4c3a 100%)',
+            'linear-gradient(135deg, #0f4c3a 0%, #1b6b52 100%)',
+            'linear-gradient(135deg, #163d30 0%, #8c5c19 100%)',
+            'linear-gradient(135deg, #142f26 0%, #245c49 100%)',
         ];
         return gradients[index % gradients.length];
     };
 
     const getStatusColor = (jumlahSantri: number) => {
         if (jumlahSantri >= 30) return '#ef4444';
-        if (jumlahSantri >= 20) return '#f59e0b';
-        return '#10b981';
+        if (jumlahSantri >= 20) return '#b47b2b';
+        return '#0f4c3a';
     };
 
     return (
-        <div className="page-content animate-fade-in" style={{ padding: '24px', background: 'linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)', minHeight: '100vh' }}>
+        <div className="page-content animate-fade-in" style={{ padding: '24px', background: 'var(--background)', minHeight: '100vh' }}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
             <div className="premium-header">

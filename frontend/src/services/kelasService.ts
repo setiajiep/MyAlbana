@@ -29,6 +29,10 @@ export const kelasService = {
         const res = await apiClient.post(`/api/kelas/${id}/santri`, { santri_ids });
         return res.data;
     },
+    async deleteSantri(id: number, santri_id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/santri/${santri_id}`);
+        return res.data;
+    },
     async getGuru(id: number) {
         const res = await apiClient.get(`/api/kelas/${id}/guru`);
         return res.data;

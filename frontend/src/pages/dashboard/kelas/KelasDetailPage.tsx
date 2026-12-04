@@ -252,6 +252,15 @@ export function KelasDetailPage() {
     };
 
     // Deletes
+    const handleDeleteSantri = async (santriId: number, nama: string) => {
+        if (!confirm(`Keluarkan ${nama} dari kelas ini?`)) return;
+        try {
+            await kelasService.deleteSantri(parseInt(id!), santriId);
+            addToast('success', 'Santri dikeluarkan dari kelas');
+            fetchData();
+        } catch { addToast('error', 'Gagal mengeluarkan santri'); }
+    };
+
     const handleDeleteGuru = async (mappingId: number) => {
         if (!confirm('Hapus target pengajaran guru ini?')) return;
         try {
@@ -545,6 +554,21 @@ export function KelasDetailPage() {
                                             <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
                                                 {s.status.toUpperCase()}
                                             </Badge>
+                                            {isAdmin && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteSantri(s.id, s.nama)}
+                                                    title="Keluarkan dari kelas"
+                                                    aria-label={`Keluarkan ${s.nama} dari kelas`}
+                                                    style={{
+                                                        width: 36, height: 36, borderRadius: 10,
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                        background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                    }}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            )}
                                         </div>
                                     ))
                                 )}
@@ -1585,12 +1609,12 @@ const kelasDetailStyles: any = {
     headerCard: {
         padding: '28px 32px',
         marginBottom: '24px',
-        background: 'linear-gradient(135deg, rgba(22, 163, 74, 0.95) 0%, rgba(6, 95, 70, 0.95) 100%)',
-        borderRadius: '28px',
+        background: 'linear-gradient(135deg, #0d261f 0%, #0f4c3a 100%)',
+        borderRadius: '24px',
         position: 'relative',
         overflow: 'hidden',
-        boxShadow: '0 20px 60px rgba(5, 150, 105, 0.25), 0 0 40px rgba(22, 163, 74, 0.15)',
-        border: '1px solid rgba(255, 255, 255, 0.2)'
+        boxShadow: '0 20px 50px rgba(13, 38, 31, 0.22)',
+        border: '1px solid rgba(252, 251, 248, 0.14)'
     },
     headerGlowEffect: {
         position: 'absolute' as const,

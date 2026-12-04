@@ -123,6 +123,18 @@ kelas.post('/:id/santri', authMiddleware, requireRole('admin'), async (c) => {
     return successResponse(c, null, 'Santri berhasil dimasukkan ke kelas');
 });
 
+// DELETE /api/kelas/:id/santri/:santri_id - Admin only
+kelas.delete('/:id/santri/:santri_id', authMiddleware, requireRole('admin'), async (c) => {
+    const kelas_id = parseInt(c.req.param('id'));
+    const santri_id = parseInt(c.req.param('santri_id'));
+
+    await c.env.DB.prepare(
+        'DELETE FROM kelas_santri WHERE kelas_id = ? AND santri_id = ?'
+    ).bind(kelas_id, santri_id).run();
+
+    return successResponse(c, null, 'Santri berhasil dikeluarkan dari kelas');
+});
+
 // GET /api/kelas/:id/guru - Admin, Guru
 kelas.get('/:id/guru', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
