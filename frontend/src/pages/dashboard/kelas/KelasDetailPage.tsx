@@ -1219,7 +1219,7 @@ export function KelasDetailPage() {
                                                         ...kelasDetailStyles.absensiStudentItem,
                                                         animationDelay: `${sIdx * 0.03}s`
                                                     }}>
-                                                        <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.nama_santri}</div>
+                                                        <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.santri_nama || a.nama_santri || '-'}</div>
                                                         <Badge variant={variant}>
                                                             {st.toUpperCase()}
                                                         </Badge>
