@@ -429,12 +429,12 @@ export function KelasDetailPage() {
                     background: 'var(--surface)',
                     border: '1px solid var(--border)'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <Calendar size={18} style={{ color: 'var(--primary)' }} />
-                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>Periode Pengajian:</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 240px', minWidth: 0 }}>
+                        <Calendar size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Periode:</span>
                         <select
                             className="form-input"
-                            style={{ width: 'auto', minWidth: 240, minHeight: 40, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}
+                            style={{ width: 'auto', maxWidth: '100%', minWidth: 0, flex: '1 1 180px', minHeight: 40, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}
                             value={selectedPeriodeId}
                             onChange={(e) => {
                                 const val = e.target.value;
@@ -442,11 +442,15 @@ export function KelasDetailPage() {
                                 fetchData(val);
                             }}
                         >
-                            {progressData.periodes.map((p: any) => (
-                                <option key={p.id} value={String(p.id)}>
-                                    {p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '')} · {p.nama_kitab}{p.keterangan ? ` (${p.keterangan})` : ''} [{p.status === 'arsip' ? 'Arsip' : 'Aktif'}]
-                                </option>
-                            ))}
+                            {progressData.periodes.map((p: any) => {
+                                const yr = p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '');
+                                const shortTitle = p.keterangan || (p.nama_kitab || '').replace(/\s*\(.*?\)/g, '').trim();
+                                return (
+                                    <option key={p.id} value={String(p.id)}>
+                                        {yr ? `${yr} · ` : ''}{shortTitle}{p.status === 'arsip' ? ' (Arsip)' : ''}
+                                    </option>
+                                );
+                            })}
                             <option value="all">Semua Periode</option>
                         </select>
                     </div>
