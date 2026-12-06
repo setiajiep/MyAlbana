@@ -122,19 +122,33 @@ export function KelasDetailPage() {
 
     useEffect(() => { fetchData(); }, [kelasId]);
 
-    // Hardware back button support for Premium Mobile Experience
+    // Hardware back button support: close modal first, then return to hub menu (1 step at a time)
     useEffect(() => {
         if (activeTab === 'overview') return;
 
-        const handlePopState = (_e: PopStateEvent) => {
+        window.history.pushState({ tab: activeTab }, '');
+        let active = true;
+
+        const handlePopState = () => {
+            if ((window as any).__albanaClosingModal) {
+                (window as any).__albanaClosingModal = false;
+                return;
+            }
+            if ((window as any).__albanaModalJustPopped) {
+                (window as any).__albanaModalJustPopped = false;
+                return;
+            }
+            active = false;
             setActiveTab('overview');
         };
 
-        window.history.pushState({ tab: activeTab }, '');
         window.addEventListener('popstate', handlePopState);
 
         return () => {
             window.removeEventListener('popstate', handlePopState);
+            if (active && window.history.state?.tab === activeTab) {
+                window.history.back();
+            }
         };
     }, [activeTab]);
 

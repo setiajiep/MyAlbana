@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -11,6 +11,35 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, size = 'md', children, footer }: ModalProps) {
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+    const pushedRef = useRef(false);
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        window.history.pushState({ __albanaModal: true }, '');
+        pushedRef.current = true;
+
+        const handlePop = () => {
+            if (pushedRef.current) {
+                pushedRef.current = false;
+                (window as any).__albanaModalJustPopped = true;
+                onCloseRef.current();
+            }
+        };
+
+        window.addEventListener('popstate', handlePop, { capture: true });
+        return () => {
+            window.removeEventListener('popstate', handlePop, { capture: true });
+            if (pushedRef.current) {
+                pushedRef.current = false;
+                (window as any).__albanaClosingModal = true;
+                window.history.back();
+            }
+        };
+    }, [isOpen]);
+
     if (!isOpen) return null;
 
     return (
@@ -19,11 +48,13 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
                 <div className="modal-header">
                     <h3>{title}</h3>
                     <button
+                        type="button"
                         onClick={onClose}
+                        aria-label="Tutup"
                         className="btn-ghost"
-                        style={{ padding: '6px' }}
+                        style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10 }}
                     >
-                        <X size={18} />
+                        <X size={20} />
                     </button>
                 </div>
                 <div className="modal-body">{children}</div>
