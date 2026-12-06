@@ -13,11 +13,11 @@ import { ToastContainer } from '../../../components/ui/Toast';
 import { Badge } from '../../../components/ui/Badge';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import {
-    ArrowLeft, Users, Plus, MapPin, CheckCircle2,
+    ArrowLeft, Users, Plus, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked as BookMarkedIcon,
     Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
     Zap, Calendar, Target,
-    FileText, Settings
+    FileText, Settings, Edit
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
@@ -492,6 +492,8 @@ export function KelasDetailPage() {
             kitab_id: initialKitabId,
             total_halaman: initialPages,
             keterangan: '',
+            tahun: String(new Date().getFullYear()),
+            status: 'aktif',
             start_date: new Date().toISOString().split('T')[0],
             start_sesi_id: sessions.length > 0 ? sessions[0].id : 0,
             target_date: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],

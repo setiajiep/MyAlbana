@@ -71,13 +71,6 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
     if (!santri) return null;
 
     const p = parseProfil(santri.profil_lengkap);
-    const initials = (santri.nama || 'S')
-        .split(' ')
-        .filter(Boolean)
-        .map((n: string) => n[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase() || 'S';
 
     const tglLahir = santri.tanggal_lahir ? String(santri.tanggal_lahir).split('T')[0] : '-';
     const ttl = [p.tempat_lahir, tglLahir !== '-' ? tglLahir : ''].filter(Boolean).join(', ') || '-';
