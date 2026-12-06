@@ -774,8 +774,8 @@ export function KelasDetailPage() {
                                             }}
                                         >
                                             {/* Photo Header Banner */}
-                                            <div style={{ position: 'relative', width: '100%', height: 196, background: 'var(--surface-hover)', overflow: 'hidden' }}>
-                                                <SantriAvatar santri={s} size={110} width="100%" height="100%" borderRadius={0} objectPosition="top center" />
+                                            <div style={{ position: 'relative', width: '100%', height: 230, background: 'var(--surface-hover)', overflow: 'hidden' }}>
+                                                <SantriAvatar santri={s} size={110} width="100%" height="100%" borderRadius={0} objectFit="contain" objectPosition="center" />
 
                                                 <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                                     <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'}>

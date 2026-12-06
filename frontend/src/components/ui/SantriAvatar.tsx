@@ -10,6 +10,7 @@ interface SantriAvatarProps {
     height?: number | string;
     borderRadius?: number;
     objectPosition?: string;
+    objectFit?: 'cover' | 'contain';
 }
 
 export function resolveMediaUrl(raw?: string | null): string | null {
@@ -60,7 +61,8 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
     width,
     height,
     borderRadius = 14,
-    objectPosition = 'top center'
+    objectPosition = 'top center',
+    objectFit = 'cover'
 }) => {
     const [imgError, setImgError] = useState(false);
     const photoUrl = resolveSantriPhotoUrl(santri);
@@ -91,7 +93,7 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
                     style={{
                         width: '100%',
                         height: '100%',
-                        objectFit: 'cover',
+                        objectFit,
                         objectPosition,
                         display: 'block'
                     }}
