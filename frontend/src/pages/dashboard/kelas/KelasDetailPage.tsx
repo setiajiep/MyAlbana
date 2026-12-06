@@ -5,6 +5,7 @@ import { santriService, guruService, kitabService, absensiService } from '../../
 import { kegiatanService } from '../../../services/kegiatanService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Modal } from '../../../components/ui/Modal';
+import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
 import { Badge } from '../../../components/ui/Badge';
@@ -1818,82 +1819,10 @@ export function KelasDetailPage() {
                     </div>
                 </form>
             </Modal>
-            <Modal
-                isOpen={!!detailSantri}
+            <SantriDetailModal
+                santri={detailSantri}
                 onClose={() => setDetailSantri(null)}
-                title="Detail Santri"
-                size="sm"
-                footer={
-                    <button className="btn btn-primary btn-md" onClick={() => setDetailSantri(null)}>Tutup</button>
-                }
-            >
-                {detailSantri && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                            <div style={kelasDetailStyles.santriAvatar}>
-                                {detailSantri.nama?.charAt(0)}
-                            </div>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                                <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                                    {detailSantri.nama}
-                                </div>
-                                <div style={{ marginTop: 4 }}>
-                                    <Badge variant={detailSantri.status === 'aktif' ? 'success' : 'error'}>
-                                        {String(detailSantri.status || 'aktif').toUpperCase()}
-                                    </Badge>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={{
-                            padding: '14px',
-                            borderRadius: 14,
-                            background: 'var(--surface-hover)',
-                            border: '1px solid var(--border-light)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 10,
-                            fontSize: 13.5
-                        }}>
-                            <div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Asal Daerah &amp; Desa</div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                                    {[detailSantri.desa, detailSantri.daerah].filter(Boolean).join(', ') || '-'}
-                                </div>
-                            </div>
-                            {detailSantri.alamat && (
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Alamat Lengkap</div>
-                                    <div style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{detailSantri.alamat}</div>
-                                </div>
-                            )}
-                            {detailSantri.kelompok && (
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Kelompok</div>
-                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.kelompok}</div>
-                                </div>
-                            )}
-                            <div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Wali Santri</div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.wali || '-'}</div>
-                            </div>
-                            {detailSantri.nomor_whatsapp && (
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>WhatsApp Wali</div>
-                                    <a
-                                        href={`https://wa.me/${detailSantri.nomor_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        style={{ fontWeight: 700, color: 'var(--primary)' }}
-                                    >
-                                        {detailSantri.nomor_whatsapp}
-                                    </a>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </Modal>
+            />
         </div>
     );
 }

@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
+import { SantriDetailModal } from '../../components/ui/SantriDetailModal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -320,107 +321,11 @@ export function SantriPage() {
             )}
 
             {/* Detail Santri Modal */}
-            <Modal
-                isOpen={!!detailModal}
+            <SantriDetailModal
+                santri={detailModal}
                 onClose={() => setDetailModal(null)}
-                title="Detail Santri"
-                size="sm"
-                footer={
-                    <>
-                        {isAdmin && detailModal && (
-                            <button
-                                className="btn btn-secondary btn-md"
-                                onClick={() => {
-                                    const target = detailModal;
-                                    setDetailModal(null);
-                                    openEdit(target);
-                                }}
-                            >
-                                <Edit size={15} /> Edit Profil
-                            </button>
-                        )}
-                        <button className="btn btn-primary btn-md" onClick={() => setDetailModal(null)}>Tutup</button>
-                    </>
-                }
-            >
-                {detailModal && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <div style={{
-                                width: 48, height: 48, borderRadius: 14,
-                                background: 'var(--primary-glow)', color: 'var(--primary)',
-                                fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                flexShrink: 0, border: '1px solid var(--border)'
-                            }}>
-                                {(detailModal.nama || 'S').split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'S'}
-                            </div>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                                <div style={{ fontWeight: 700, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                                    {detailModal.nama}
-                                </div>
-                                <div style={{ marginTop: 4 }}>
-                                    <Badge variant={statusBadge(detailModal.status)}>{statusLabel(detailModal.status)}</Badge>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={{
-                            padding: '14px',
-                            borderRadius: 14,
-                            background: 'var(--surface-hover)',
-                            border: '1px solid var(--border-light)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 10,
-                            fontSize: 13.5
-                        }}>
-                            <div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Asal Daerah &amp; Desa</div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                                    {[detailModal.desa, detailModal.daerah].filter(Boolean).join(', ') || '-'}
-                                </div>
-                            </div>
-                            <div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Alamat Lengkap</div>
-                                <div style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{detailModal.alamat || '-'}</div>
-                            </div>
-                            <div className="grid-2-cols" style={{ gap: 10 }}>
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Kelompok</div>
-                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailModal.kelompok || '-'}</div>
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Tanggal Lahir</div>
-                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                                        {detailModal.tanggal_lahir ? String(detailModal.tanggal_lahir).split('T')[0] : '-'}
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Wali Santri</div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailModal.wali || '-'}</div>
-                            </div>
-                            {detailModal.nomor_whatsapp && (
-                                <div>
-                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>WhatsApp Wali</div>
-                                    {formatWaUrl(detailModal.nomor_whatsapp) ? (
-                                        <a
-                                            href={formatWaUrl(detailModal.nomor_whatsapp) || undefined}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            style={{ fontWeight: 700, color: 'var(--primary)' }}
-                                        >
-                                            {detailModal.nomor_whatsapp}
-                                        </a>
-                                    ) : (
-                                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailModal.nomor_whatsapp}</span>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </Modal>
+                onEdit={isAdmin ? openEdit : undefined}
+            />
 
             {/* Edit Modal */}
             <Modal
