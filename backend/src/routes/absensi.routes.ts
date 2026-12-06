@@ -128,18 +128,28 @@ absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c
         return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
     }
 
+    const now = new Date();
+    const waktuAbsen = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    }).replace(/\./g, ':');
+
     await c.env.DB.prepare(
-        'INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status) VALUES (?, ?, ?, ?, ?)'
-    ).bind(santri.id, Number(kelas_id), Number(sesi_id), tanggal, status).run();
+        'INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status, waktu_absen) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(santri.id, Number(kelas_id), Number(sesi_id), tanggal, status, waktuAbsen).run();
 
     return successResponse(c, {
         santri,
         status,
         tanggal,
+        waktu_absen: waktuAbsen,
         sesi_id: Number(sesi_id),
         kelas_id: Number(kelas_id),
-        tapped_at: new Date().toISOString()
-    }, `${santri.nama} tercatat ${status}`);
+        tapped_at: now.toISOString()
+    }, `Selamat Datang, ${santri.nama}`);
 });
 
 // POST /api/absensi/pair-rfid - Quick pair RFID UID to a santri
