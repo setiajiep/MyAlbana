@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { santriService } from '../../services/services';
+import { useAuth } from '../../contexts/AuthContext';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
@@ -7,10 +8,20 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Search, Edit, Trash2, Users, MapPin, XCircle } from 'lucide-react';
+import { Search, Edit, Trash2, Users, MapPin, XCircle, Phone, UserCheck } from 'lucide-react';
 import type { Santri } from '../../types/models';
 
+const formatWaUrl = (raw?: string) => {
+    if (!raw) return null;
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return null;
+    const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+    return `https://wa.me/${normalized}`;
+};
+
 export function SantriPage() {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'admin';
     const [santriList, setSantriList] = useState<Santri[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -128,134 +139,176 @@ export function SantriPage() {
             </div>
 
             {/* Filters */}
-            <div className="card" style={{ padding: '16px 20px', marginBottom: 24, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div style={{ position: 'relative', flex: 1, minWidth: 280, maxWidth: 400 }}>
+            <div className="card" style={{ padding: '14px 16px', marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ position: 'relative', width: '100%', maxWidth: 440 }}>
                     <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input
+                        type="search"
                         className="form-input"
-                        placeholder="Cari berdasarkan nama, email, atau asal..."
+                        placeholder="Cari nama, email, desa, atau daerah..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: '#f8fafc', width: '100%' }}
+                        style={{ paddingLeft: 40, border: '1px solid var(--border-light)', background: 'var(--surface-hover)', width: '100%' }}
                     />
                 </div>
-                <div style={{ width: '1px', height: 24, background: 'var(--border-light)', margin: '0 8px' }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Status:</span>
-                    <select
-                        className="form-input"
-                        style={{ width: 140, border: '1px solid var(--border-light)', background: '#f8fafc', padding: '8px 12px' }}
-                        value={statusFilter}
-                        onChange={e => setStatusFilter(e.target.value)}
-                    >
-                        <option value="">Semua</option>
-                        <option value="aktif">Aktif</option>
-                        <option value="pending">Pending</option>
-                        <option value="ditolak">Ditolak</option>
-                    </select>
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2, WebkitOverflowScrolling: 'touch' }}>
+                    {[
+                        { value: '', label: 'Semua' },
+                        { value: 'aktif', label: 'Aktif' },
+                        { value: 'pending', label: 'Pending' },
+                        { value: 'ditolak', label: 'Ditolak' },
+                    ].map(opt => {
+                        const active = statusFilter === opt.value;
+                        return (
+                            <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() => setStatusFilter(opt.value)}
+                                style={{
+                                    padding: '7px 14px',
+                                    minHeight: 38,
+                                    borderRadius: 999,
+                                    fontSize: 13,
+                                    fontWeight: active ? 700 : 600,
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0,
+                                    background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                    color: active ? 'var(--ivory)' : 'var(--text-secondary)',
+                                    border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                    transition: 'var(--transition)'
+                                }}
+                            >
+                                {opt.label}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
-            {/* Table */}
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="table-wrapper">
-                    <table className="data-table mobile-cards">
-                        <thead>
-                            <tr style={{ background: '#f8fafc' }}>
-                                <th style={{ width: 60, textAlign: 'center' }}>No</th>
-                                <th>Profil Santri</th>
-                                <th>Kelompok</th>
-                                <th>Informasi Wali</th>
-                                <th>Status</th>
-                                <th style={{ textAlign: 'right', paddingRight: 24 }}>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        <td data-label="No"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Profil Santri"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Kelompok"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Informasi Wali"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Status"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Aksi"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                    </tr>
-                                ))
-                            ) : santriList.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} style={{ padding: '60px 0' }}>
-                                        <EmptyState message={search || statusFilter ? "Tidak ada santri yang cocok dengan filter." : "Belum ada data santri terdaftar."} />
-                                    </td>
-                                </tr>
-                            ) : (
-                                santriList.map((s, i) => (
-                                    <tr key={s.id} style={{ transition: 'background 0.15s ease' }}>
-                                        <td data-label="No" style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', fontWeight: 500 }}>
-                                            {(page - 1) * LIMIT + i + 1}
-                                        </td>
-                                        <td data-label="Profil Santri">
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                                <div style={{
-                                                    width: 38, height: 38, borderRadius: 10,
-                                                    background: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
-                                                    color: '#3730a3', fontWeight: 700, fontSize: 13,
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                                                    border: '1px solid #c7d2fe'
-                                                }}>
-                                                    {s.nama.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                                                </div>
-                                                <div style={{ textAlign: 'left' }}>
-                                                    <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{s.nama}</div>
-                                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                                                        <MapPin size={10} /> {s.desa}, {s.daerah}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td data-label="Kelompok">
-                                            {s.kelompok ? (
-                                                <span style={{
-                                                    padding: '4px 10px', background: '#f1f5f9', color: '#475569',
-                                                    borderRadius: 6, fontSize: 12, fontWeight: 600, border: '1px solid #e2e8f0'
-                                                }}>{s.kelompok}</span>
-                                            ) : <span style={{ color: 'var(--text-muted)' }}>-</span>}
-                                        </td>
-                                        <td data-label="Informasi Wali">
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{s.wali}</span>
-                                                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.nomor_whatsapp}</span>
-                                            </div>
-                                        </td>
-                                        <td data-label="Status">
-                                            <Badge variant={statusBadge(s.status)}>{statusLabel(s.status)}</Badge>
-                                        </td>
-                                        <td data-label="Aksi">
-                                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" style={{ width: 32, height: 32, padding: 0 }}>
-                                                    <Edit size={14} />
-                                                </button>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(s)} title="Nonaktifkan Santri" style={{ width: 32, height: 32, padding: 0, color: 'var(--text-muted)' }}>
-                                                    <Trash2 size={14} />
-                                                </button>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => setPermanentDelete(s)} title="HAPUS PERMANEN" style={{ width: 32, height: 32, padding: 0, color: 'var(--error)' }}>
-                                                    <XCircle size={14} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
+            {/* Santri Cards Grid */}
+            {loading ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
+                    {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="card" style={{ height: 152, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    ))}
                 </div>
+            ) : santriList.length === 0 ? (
+                <div className="card" style={{ padding: '48px 16px' }}>
+                    <EmptyState message={search || statusFilter ? 'Tidak ada santri yang cocok dengan filter.' : 'Belum ada data santri terdaftar.'} />
+                </div>
+            ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
+                    {santriList.map((s) => {
+                        const waUrl = formatWaUrl(s.nomor_whatsapp);
+                        const initials = s.nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                        return (
+                            <div key={s.id} className="card" style={{
+                                padding: 18,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 14,
+                                height: '100%'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                        <div style={{
+                                            width: 42, height: 42, borderRadius: 12,
+                                            background: 'var(--primary-glow)',
+                                            color: 'var(--primary)', fontWeight: 700, fontSize: 14,
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                            border: '1px solid var(--border)'
+                                        }}>
+                                            {initials}
+                                        </div>
+                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                {s.nama}
+                                            </div>
+                                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                                                <MapPin size={12} style={{ flexShrink: 0, color: 'var(--primary)' }} />
+                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    {s.desa}, {s.daerah}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style={{ flexShrink: 0 }}>
+                                        <Badge variant={statusBadge(s.status)}>{statusLabel(s.status)}</Badge>
+                                    </div>
+                                </div>
 
-                {totalPages > 1 && (
-                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: '#fefefe' }}>
-                        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
-                    </div>
-                )}
-            </div>
+                                <div style={{
+                                    padding: '10px 12px',
+                                    borderRadius: 12,
+                                    background: 'var(--surface-hover)',
+                                    border: '1px solid var(--border-light)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                    fontSize: 12.5
+                                }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                        <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                            <UserCheck size={13} /> Wali: <strong style={{ color: 'var(--text-primary)' }}>{s.wali || '-'}</strong>
+                                        </span>
+                                        {s.kelompok && (
+                                            <span style={{
+                                                padding: '2px 8px', background: 'var(--surface)', color: 'var(--text-secondary)',
+                                                borderRadius: 6, fontSize: 11.5, fontWeight: 700, border: '1px solid var(--border)'
+                                            }}>
+                                                {s.kelompok}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {s.nomor_whatsapp && (
+                                        waUrl ? (
+                                            <a
+                                                href={waUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--primary)', fontWeight: 600, width: 'fit-content' }}
+                                            >
+                                                <Phone size={12} /> {s.nomor_whatsapp}
+                                            </a>
+                                        ) : (
+                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--text-secondary)' }}>
+                                                <Phone size={12} /> {s.nomor_whatsapp}
+                                            </span>
+                                        )
+                                    )}
+                                </div>
+
+                                {isAdmin && (
+                                    <div style={{
+                                        display: 'flex',
+                                        gap: 8,
+                                        justifyContent: 'flex-end',
+                                        marginTop: 'auto',
+                                        paddingTop: 10,
+                                        borderTop: '1px solid var(--border-light)'
+                                    }}>
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" aria-label={`Edit ${s.nama}`} style={{ width: 44, height: 44, padding: 0, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                                            <Edit size={16} />
+                                        </button>
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(s)} title="Nonaktifkan Santri" aria-label={`Nonaktifkan ${s.nama}`} style={{ width: 44, height: 44, padding: 0, color: 'var(--text-muted)', background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                                            <Trash2 size={16} />
+                                        </button>
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPermanentDelete(s)} title="Hapus Permanen" aria-label={`Hapus permanen ${s.nama}`} style={{ width: 44, height: 44, padding: 0, color: '#dc2626', background: '#fef2f2', border: '1px solid #fecaca' }}>
+                                            <XCircle size={16} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {totalPages > 1 && (
+                <div className="card" style={{ padding: '14px 18px', marginTop: 16 }}>
+                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                </div>
+            )}
 
             {/* Edit Modal */}
             <Modal
