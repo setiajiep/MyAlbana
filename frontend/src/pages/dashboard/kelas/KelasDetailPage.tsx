@@ -6,6 +6,7 @@ import { kegiatanService } from '../../../services/kegiatanService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Modal } from '../../../components/ui/Modal';
 import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
+import { SantriAvatar } from '../../../components/ui/SantriAvatar';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
 import { Badge } from '../../../components/ui/Badge';
@@ -727,33 +728,60 @@ export function KelasDetailPage() {
                                         .filter((s: any) =>
                                             !santriSearch.trim() ||
                                             s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
-                                            s.daerah?.toLowerCase().includes(santriSearch.toLowerCase())
+                                            s.daerah?.toLowerCase().includes(santriSearch.toLowerCase()) ||
+                                            s.desa?.toLowerCase().includes(santriSearch.toLowerCase())
                                         )
-                                        .map((s: any, idx: number) => (
+                                        .map((s: any, idx: number) => {
+                                            let p: Record<string, any> = {};
+                                            try {
+                                                p = typeof s.profil_lengkap === 'string'
+                                                    ? (JSON.parse(s.profil_lengkap) || {})
+                                                    : (s.profil_lengkap || {});
+                                            } catch {
+                                                p = {};
+                                            }
+                                            const asal = [s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-';
+                                            const tglLahir = s.tanggal_lahir && s.tanggal_lahir !== '-' ? String(s.tanggal_lahir).split('T')[0] : '';
+                                            const ttl = [p.tempat_lahir, tglLahir].filter(Boolean).join(', ') || '-';
+                                            const kontak = s.no_hp_santri || (s.nomor_whatsapp && s.nomor_whatsapp !== '-' ? s.nomor_whatsapp : '') || s.no_hp_wali || '-';
+                                            const wali = s.wali && s.wali !== '-' ? s.wali : (p.nama_ayah || p.nama_ibu || '-');
+
+                                            return (
                                         <div
                                             key={s.id}
                                             className="card"
                                             onClick={() => setDetailSantri(s)}
                                             style={{
-                                                ...kelasDetailStyles.santriCard,
+                                                padding: '16px',
+                                                borderRadius: '18px',
+                                                background: 'var(--surface)',
+                                                border: '1px solid var(--border)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 12,
                                                 cursor: 'pointer',
                                                 animationDelay: `${idx * 0.04}s`
                                             }}
                                         >
-                                            <div style={kelasDetailStyles.santriAvatar}>
-                                                {(s.nama || 'S').charAt(0).toUpperCase()}
-                                            </div>
-                                            <div style={kelasDetailStyles.santriInfo}>
-                                                <div style={kelasDetailStyles.santriName}>{s.nama || '-'}</div>
-                                                <div style={kelasDetailStyles.santriRegion}>
-                                                    <MapPin size={12} style={{ flexShrink: 0, color: 'var(--primary)' }} />
-                                                    <span>{[s.desa, s.daerah].filter(Boolean).join(', ') || '-'}</span>
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                                    <SantriAvatar santri={s} size={52} borderRadius={14} />
+                                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                                        <div style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                                                            {s.nama || '-'}
+                                                        </div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                                                            <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'}>
+                                                                {String(s.status || 'aktif').toUpperCase()}
+                                                            </Badge>
+                                                            {p.nama_panggilan && (
+                                                                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                                                                    ({p.nama_panggilan})
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
-                                                <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'} style={kelasDetailStyles.statusBadge}>
-                                                    {String(s.status || 'aktif').toUpperCase()}
-                                                </Badge>
                                                 {isAdmin && (
                                                     <button
                                                         type="button"
@@ -761,20 +789,48 @@ export function KelasDetailPage() {
                                                             e.stopPropagation();
                                                             handleDeleteSantri(s.id, s.nama);
                                                         }}
-                                                        title="Keluarkan dari kelas"
-                                                        aria-label={`Keluarkan ${s.nama} dari kelas`}
+                                                        title="Keluarkan dari periode ini"
+                                                        aria-label={`Keluarkan ${s.nama} dari periode`}
                                                         style={{
-                                                            width: 44, height: 44, borderRadius: 10,
+                                                            width: 40, height: 40, borderRadius: 10,
                                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                            background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                            background: 'var(--surface-hover)', color: 'var(--danger)',
+                                                            border: '1px solid var(--border-light)', flexShrink: 0
                                                         }}
                                                     >
                                                         <Trash2 size={16} />
                                                     </button>
                                                 )}
                                             </div>
+
+                                            <div style={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
+                                                gap: 8,
+                                                padding: '10px 12px',
+                                                borderRadius: 12,
+                                                background: 'var(--surface-hover)',
+                                                border: '1px solid var(--border-light)',
+                                                fontSize: 12.5
+                                            }}>
+                                                <div>
+                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Asal Daerah</div>
+                                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{asal}</div>
+                                                </div>
+                                                <div>
+                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>TTL</div>
+                                                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>{ttl}</div>
+                                                </div>
+                                                <div>
+                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Wali / Kontak</div>
+                                                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>
+                                                        {wali !== '-' ? wali : kontak}
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
-                                    ))
+                                        );
+                                        })
                                 )}
                             </div>
                         </div>

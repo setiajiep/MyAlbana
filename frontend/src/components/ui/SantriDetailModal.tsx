@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from './Modal';
 import { Badge, statusBadge, statusLabel } from './Badge';
 import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users } from 'lucide-react';
+import { SantriAvatar } from './SantriAvatar';
 
 interface SantriDetailModalProps {
     santri: any | null;
@@ -123,14 +124,7 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {/* Header */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{
-                        width: 52, height: 52, borderRadius: 14,
-                        background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)',
-                        color: 'var(--ivory)', fontWeight: 800, fontSize: 18,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-                    }}>
-                        {initials}
-                    </div>
+                    <SantriAvatar santri={santri} size={56} borderRadius={14} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
                             {santri.nama}
