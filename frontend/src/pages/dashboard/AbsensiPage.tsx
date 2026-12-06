@@ -7,7 +7,7 @@ import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { statusLabel } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -32,6 +32,8 @@ export function AbsensiPage() {
     const [kelasId, setKelasId] = useState<number>(parseInt(searchParams.get('kelas_id') || '0'));
     const [records, setRecords] = useState<Record<number, { status: AbsenStatus; catatan: string }>>({});
     const [saving, setSaving] = useState(false);
+    const [santriSearch, setSantriSearch] = useState('');
+    const [openNotes, setOpenNotes] = useState<Record<number, boolean>>({});
 
     // Rekap state
     const [rekap, setRekap] = useState<RekapAbsensi[]>([]);
@@ -119,71 +121,74 @@ export function AbsensiPage() {
     return (
         <div className="page-content">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            <div style={{ marginBottom: 24 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 13, fontWeight: 700, boxShadow: 'var(--shadow-xs)' }}>
-                    <ArrowLeft size={14} /> Kembali
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', minHeight: 40, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 13, fontWeight: 700 }}>
+                    <ArrowLeft size={15} /> Kembali
                 </button>
-            </div>
 
-            <div className="premium-header">
-                <div className="premium-header-content">
-                    <div className="premium-header-icon-box">
-                        <ClipboardList size={28} />
-                    </div>
-                    <div className="premium-header-text">
-                        <h1 className="premium-header-title">
-                            Absensi Kegiatan {searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` - ${kelasList.find(k => k.id === kelasId).nama_kelas}` : ''}
-                        </h1>
-                        <p className="premium-header-subtitle">Kelola kehadiran santri berdasarkan kelas dan sesi waktu dengan rapi.</p>
-                    </div>
+                {/* Segmented Pill Switcher */}
+                <div style={{
+                    display: 'inline-flex',
+                    padding: 4,
+                    borderRadius: 14,
+                    background: 'var(--surface-hover)',
+                    border: '1px solid var(--border)'
+                }}>
+                    {canInput && (
+                        <button
+                            type="button"
+                            onClick={() => setTab('input')}
+                            style={{
+                                padding: '8px 16px',
+                                minHeight: 38,
+                                borderRadius: 10,
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 7,
+                                background: tab === 'input' ? 'var(--primary)' : 'transparent',
+                                color: tab === 'input' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                transition: 'var(--transition)'
+                            }}
+                        >
+                            <ClipboardList size={16} /> Input
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => setTab('rekap')}
+                        style={{
+                            padding: '8px 16px',
+                            minHeight: 38,
+                            borderRadius: 10,
+                            fontSize: 13.5,
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 7,
+                            background: tab === 'rekap' ? 'var(--primary)' : 'transparent',
+                            color: tab === 'rekap' ? 'var(--ivory)' : 'var(--text-secondary)',
+                            transition: 'var(--transition)'
+                        }}
+                    >
+                        <BarChart3 size={16} /> Rekapitulasi
+                    </button>
                 </div>
             </div>
 
-            <div style={{ display: 'flex', borderBottom: '2px solid var(--border-light)', marginBottom: 24, gap: 24, padding: '0 4px', overflowX: 'auto' }}>
-                {canInput && (
-                    <button
-                        type="button"
-                        onClick={() => setTab('input')}
-                        style={{
-                            padding: '12px 0 14px 0',
-                            fontSize: 15,
-                            fontWeight: 700,
-                            color: tab === 'input' ? 'var(--primary)' : 'var(--text-secondary)',
-                            borderBottom: tab === 'input' ? '3px solid var(--primary)' : '3px solid transparent',
-                            marginBottom: -2,
-                            transition: 'var(--transition)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            background: 'none',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
-                        }}
-                    >
-                        <ClipboardList size={17} /> Input Kehadiran
-                    </button>
-                )}
-                <button
-                    type="button"
-                    onClick={() => setTab('rekap')}
-                    style={{
-                        padding: '12px 0 14px 0',
-                        fontSize: 15,
-                        fontWeight: 700,
-                        color: tab === 'rekap' ? 'var(--primary)' : 'var(--text-secondary)',
-                        borderBottom: tab === 'rekap' ? '3px solid var(--primary)' : '3px solid transparent',
-                        marginBottom: -2,
-                        transition: 'var(--transition)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        background: 'none',
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap'
-                    }}
-                >
-                    <BarChart3 size={17} /> Rekapitulasi
-                </button>
+            <div className="premium-header" style={{ marginBottom: 20 }}>
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <ClipboardList size={26} />
+                    </div>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">
+                            Absensi Santri{searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` · ${kelasList.find(k => k.id === kelasId).nama_kelas}` : ''}
+                        </h1>
+                        <p className="premium-header-subtitle">Catat kehadiran per sesi dan pantau rekapitulasi bulanan.</p>
+                    </div>
+                </div>
             </div>
 
             <div className="card" style={{ padding: '16px 20px', marginBottom: 24 }}>
@@ -252,128 +257,154 @@ export function AbsensiPage() {
                             const sk = vals.filter(v => v.status === 'sakit').length;
                             const al = vals.filter(v => v.status === 'alfa').length;
                             return (
-                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--border-light)', fontSize: 12.5, fontWeight: 700 }}>
-                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>Hadir: {h}</span>
-                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>Izin: {iz}</span>
-                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>Sakit: {sk}</span>
-                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>Alfa: {al}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid var(--border-light)' }}>
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 700 }}>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>Hadir: {h}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>Izin: {iz}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>Sakit: {sk}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>Alfa: {al}</span>
+                                    </div>
+                                    <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 300 }}>
+                                        <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                        <input
+                                            type="search"
+                                            className="form-input"
+                                            placeholder="Cari santri..."
+                                            value={santriSearch}
+                                            onChange={e => setSantriSearch(e.target.value)}
+                                            style={{ paddingLeft: 36, paddingTop: 8, paddingBottom: 8, fontSize: 13.5, background: 'var(--surface-hover)' }}
+                                        />
+                                    </div>
                                 </div>
                             );
                         })()}
                     </div>
 
-                    <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 32 }}>
-                        <div className="table-wrapper">
-                            <table className="data-table mobile-cards">
-                                <thead>
-                                    <tr>
-                                        <th style={{ width: 60, textAlign: 'center' }}>No</th>
-                                        <th>Nama Santri</th>
-                                        <th>Kehadiran</th>
-                                        <th>Catatan</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {loading ? (
-                                        <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></td></tr>
-                                    ) : santriList.length === 0 ? (
-                                        <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40 }}>Tidak ada santri di kelas ini.</td></tr>
-                                    ) : santriList.map((s, i) => {
-                                        const activeStyleMap: Record<AbsenStatus, { bg: string; color: string; border: string }> = {
-                                            hadir: { bg: '#059669', color: '#fdfefd', border: '#059669' },
-                                            izin: { bg: '#d97706', color: '#fdfefd', border: '#d97706' },
-                                            sakit: { bg: '#2563eb', color: '#fdfefd', border: '#2563eb' },
-                                            alfa: { bg: '#dc2626', color: '#fdfefd', border: '#dc2626' },
-                                        };
-                                        return (
-                                        <tr key={s.id}>
-                                            <td data-label="No" style={{ textAlign: 'center' }}>{i + 1}</td>
-                                            <td data-label="Nama Santri" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{s.nama}</td>
-                                            <td data-label="Kehadiran">
-                                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                                    {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(status => {
-                                                        const isSelected = records[s.id]?.status === status;
-                                                        const stColor = activeStyleMap[status];
-                                                        return (
-                                                            <button
-                                                                key={status}
-                                                                type="button"
-                                                                onClick={() => setRecords(prev => ({ ...prev, [s.id]: { ...prev[s.id], status } }))}
-                                                                className="btn btn-sm"
-                                                                style={{
-                                                                    fontSize: 12,
-                                                                    fontWeight: 700,
-                                                                    padding: '6px 10px',
-                                                                    minHeight: 40,
-                                                                    minWidth: 58,
-                                                                    background: isSelected ? stColor.bg : 'var(--surface-hover)',
-                                                                    color: isSelected ? stColor.color : 'var(--text-secondary)',
-                                                                    border: `1px solid ${isSelected ? stColor.border : 'var(--border)'}`,
-                                                                }}
-                                                            >
-                                                                {statusLabel(status)}
-                                                            </button>
-                                                        );
-                                                    })}
+                    {loading ? (
+                        <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
+                    ) : santriList.length === 0 ? (
+                        <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada santri di kelas ini.</div>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 14, marginBottom: 32 }}>
+                            {santriList
+                                .filter(s => !santriSearch.trim() || (s.nama || '').toLowerCase().includes(santriSearch.toLowerCase()))
+                                .map((s, i) => {
+                                    const currentStatus = records[s.id]?.status || 'hadir';
+                                    const currentNote = records[s.id]?.catatan || '';
+                                    const showNote = !!openNotes[s.id] || currentStatus !== 'hadir' || !!currentNote;
+                                    const initials = (s.nama || 'S').split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'S';
+                                    const activeStyleMap: Record<AbsenStatus, { bg: string; color: string; border: string }> = {
+                                        hadir: { bg: '#059669', color: '#fdfefd', border: '#059669' },
+                                        izin: { bg: '#d97706', color: '#fdfefd', border: '#d97706' },
+                                        sakit: { bg: '#2563eb', color: '#fdfefd', border: '#2563eb' },
+                                        alfa: { bg: '#dc2626', color: '#fdfefd', border: '#dc2626' },
+                                    };
+
+                                    return (
+                                        <div key={s.id} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                                    <div style={{
+                                                        width: 38, height: 38, borderRadius: 10,
+                                                        background: 'var(--primary-glow)', color: 'var(--primary)',
+                                                        fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                                                    }}>
+                                                        {initials}
+                                                    </div>
+                                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                                        <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
+                                                            {i + 1}. {s.nama}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </td>
-                                            <td data-label="Catatan">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setOpenNotes(prev => ({ ...prev, [s.id]: !showNote }))}
+                                                    title="Tambah Catatan"
+                                                    aria-label={`Catatan untuk ${s.nama}`}
+                                                    style={{
+                                                        width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                        background: showNote ? 'var(--primary-glow)' : 'var(--surface-hover)',
+                                                        color: showNote ? 'var(--primary)' : 'var(--text-muted)',
+                                                        border: '1px solid var(--border-light)'
+                                                    }}
+                                                >
+                                                    <MessageSquare size={15} />
+                                                </button>
+                                            </div>
+
+                                            {/* 4-column segmented attendance pills */}
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+                                                {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(status => {
+                                                    const isSelected = currentStatus === status;
+                                                    const stColor = activeStyleMap[status];
+                                                    return (
+                                                        <button
+                                                            key={status}
+                                                            type="button"
+                                                            onClick={() => setRecords(prev => ({ ...prev, [s.id]: { ...prev[s.id], status } }))}
+                                                            style={{
+                                                                minHeight: 42,
+                                                                borderRadius: 10,
+                                                                fontSize: 12.5,
+                                                                fontWeight: 700,
+                                                                background: isSelected ? stColor.bg : 'var(--surface-hover)',
+                                                                color: isSelected ? stColor.color : 'var(--text-secondary)',
+                                                                border: `1px solid ${isSelected ? stColor.border : 'var(--border)'}`,
+                                                                transition: 'var(--transition)'
+                                                            }}
+                                                        >
+                                                            {statusLabel(status)}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {showNote && (
                                                 <input
                                                     className="form-input"
-                                                    style={{ fontSize: 14, padding: '8px 12px', background: 'var(--surface-hover)', width: '100%' }}
-                                                    placeholder="Tambah catatan..."
-                                                    value={records[s.id]?.catatan || ''}
+                                                    style={{ fontSize: 13.5, padding: '8px 12px', background: 'var(--surface-hover)', width: '100%' }}
+                                                    placeholder="Catatan (opsional)..."
+                                                    value={currentNote}
                                                     onChange={e => setRecords(p => ({ ...p, [s.id]: { ...p[s.id], catatan: e.target.value } }))}
                                                 />
-                                            </td>
-                                        </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                         </div>
-                    </div>
+                    )}
                 </>
             ) : (
-                <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                    <div className="table-wrapper">
-                        <table className="data-table mobile-cards">
-                            <thead>
-                                <tr>
-                                    <th>Nama Santri</th>
-                                    <th style={{ textAlign: 'center' }}>H</th>
-                                    <th style={{ textAlign: 'center' }}>I</th>
-                                    <th style={{ textAlign: 'center' }}>S</th>
-                                    <th style={{ textAlign: 'center' }}>A</th>
-                                    <th style={{ width: 140 }}>Persentase</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rekapLoading ? (
-                                    <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>Memuat...</td></tr>
-                                ) : rekap.length === 0 ? (
-                                    <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>Data kosong.</td></tr>
-                                ) : rekap.map(r => (
-                                    <tr key={r.id}>
-                                        <td data-label="Nama Santri" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{r.nama}</td>
-                                        <td data-label="Hadir (H)" style={{ textAlign: 'center', color: 'var(--success)', fontWeight: 600 }}>{r.hadir}</td>
-                                        <td data-label="Izin (I)" style={{ textAlign: 'center', color: 'var(--warning)', fontWeight: 600 }}>{r.izin}</td>
-                                        <td data-label="Sakit (S)" style={{ textAlign: 'center' }}>{r.sakit}</td>
-                                        <td data-label="Alfa (A)" style={{ textAlign: 'center', color: 'var(--error)', fontWeight: 600 }}>{r.alfa}</td>
-                                        <td data-label="Persentase">
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', justifyContent: 'flex-end' }}>
-                                                <div style={{ flex: 1, minWidth: 60, height: 8, background: '#f1f5f9', borderRadius: 4, overflow: 'hidden', border: '1px solid var(--border-light)' }}>
-                                                    <div style={{ width: `${r.total > 0 ? (r.hadir / r.total) * 100 : 0}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)' }} />
-                                                </div>
-                                                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--primary)', minWidth: 40 }}>{r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0}%</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                rekapLoading ? (
+                    <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
+                ) : rekap.length === 0 ? (
+                    <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Data rekap belum tersedia untuk bulan ini.</div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
+                        {rekap.map(r => {
+                            const pct = r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0;
+                            return (
+                                <div key={r.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                                        <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.3 }}>{r.nama}</span>
+                                        <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--primary)', flexShrink: 0 }}>{pct}%</span>
+                                    </div>
+                                    <div style={{ width: '100%', height: 8, background: 'var(--border-light)', borderRadius: 999, overflow: 'hidden' }}>
+                                        <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)', borderRadius: 999 }} />
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 12 }}>
+                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dcfce7', color: '#166534', fontWeight: 700 }}>H: {r.hadir}</div>
+                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 700 }}>I: {r.izin}</div>
+                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dbeafe', color: '#1e40af', fontWeight: 700 }}>S: {r.sakit}</div>
+                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fee2e2', color: '#991b1b', fontWeight: 700 }}>A: {r.alfa}</div>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                </div>
+                )
             )}
 
         </div>
