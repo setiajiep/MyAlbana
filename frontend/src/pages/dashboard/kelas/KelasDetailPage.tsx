@@ -60,6 +60,7 @@ export function KelasDetailPage() {
     const [selectedSantri, setSelectedSantri] = useState<number[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [santriSearch, setSantriSearch] = useState('');
+    const [detailSantri, setDetailSantri] = useState<any>(null);
 
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
@@ -541,37 +542,49 @@ export function KelasDetailPage() {
                                             s.daerah?.toLowerCase().includes(santriSearch.toLowerCase())
                                         )
                                         .map((s: any, idx: number) => (
-                                        <div key={s.id} className="card" style={{
-                                            ...kelasDetailStyles.santriCard,
-                                            animationDelay: `${idx * 0.05}s`
-                                        }}>
+                                        <div
+                                            key={s.id}
+                                            className="card"
+                                            onClick={() => setDetailSantri(s)}
+                                            style={{
+                                                ...kelasDetailStyles.santriCard,
+                                                cursor: 'pointer',
+                                                animationDelay: `${idx * 0.04}s`
+                                            }}
+                                        >
                                             <div style={kelasDetailStyles.santriAvatar}>
                                                 {s.nama.charAt(0)}
                                             </div>
                                             <div style={kelasDetailStyles.santriInfo}>
                                                 <div style={kelasDetailStyles.santriName}>{s.nama}</div>
                                                 <div style={kelasDetailStyles.santriRegion}>
-                                                    <MapPin size={12} /> {s.daerah}
+                                                    <MapPin size={12} style={{ flexShrink: 0, color: 'var(--primary)' }} />
+                                                    <span>{[s.desa, s.daerah].filter(Boolean).join(', ') || '-'}</span>
                                                 </div>
                                             </div>
-                                            <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
-                                                {s.status.toUpperCase()}
-                                            </Badge>
-                                            {isAdmin && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDeleteSantri(s.id, s.nama)}
-                                                    title="Keluarkan dari kelas"
-                                                    aria-label={`Keluarkan ${s.nama} dari kelas`}
-                                                    style={{
-                                                        width: 44, height: 44, borderRadius: 10,
-                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                        background: '#fef2f2', color: '#dc2626', flexShrink: 0
-                                                    }}
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            )}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
+                                                <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
+                                                    {s.status.toUpperCase()}
+                                                </Badge>
+                                                {isAdmin && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDeleteSantri(s.id, s.nama);
+                                                        }}
+                                                        title="Keluarkan dari kelas"
+                                                        aria-label={`Keluarkan ${s.nama} dari kelas`}
+                                                        style={{
+                                                            width: 44, height: 44, borderRadius: 10,
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                            background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                        }}
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     ))
                                 )}
@@ -1549,6 +1562,82 @@ export function KelasDetailPage() {
                     </div>
                 </form>
             </Modal>
+            <Modal
+                isOpen={!!detailSantri}
+                onClose={() => setDetailSantri(null)}
+                title="Detail Santri"
+                size="sm"
+                footer={
+                    <button className="btn btn-primary btn-md" onClick={() => setDetailSantri(null)}>Tutup</button>
+                }
+            >
+                {detailSantri && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                            <div style={kelasDetailStyles.santriAvatar}>
+                                {detailSantri.nama?.charAt(0)}
+                            </div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                                    {detailSantri.nama}
+                                </div>
+                                <div style={{ marginTop: 4 }}>
+                                    <Badge variant={detailSantri.status === 'aktif' ? 'success' : 'error'}>
+                                        {String(detailSantri.status || 'aktif').toUpperCase()}
+                                    </Badge>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{
+                            padding: '14px',
+                            borderRadius: 14,
+                            background: 'var(--surface-hover)',
+                            border: '1px solid var(--border-light)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 10,
+                            fontSize: 13.5
+                        }}>
+                            <div>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Asal Daerah &amp; Desa</div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {[detailSantri.desa, detailSantri.daerah].filter(Boolean).join(', ') || '-'}
+                                </div>
+                            </div>
+                            {detailSantri.alamat && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Alamat Lengkap</div>
+                                    <div style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{detailSantri.alamat}</div>
+                                </div>
+                            )}
+                            {detailSantri.kelompok && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Kelompok</div>
+                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.kelompok}</div>
+                                </div>
+                            )}
+                            <div>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Wali Santri</div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.wali || '-'}</div>
+                            </div>
+                            {detailSantri.nomor_whatsapp && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>WhatsApp Wali</div>
+                                    <a
+                                        href={`https://wa.me/${detailSantri.nomor_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{ fontWeight: 700, color: 'var(--primary)' }}
+                                    >
+                                        {detailSantri.nomor_whatsapp}
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 }
@@ -1575,6 +1664,82 @@ function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, b
                 <span>{footerText}</span>
                 <ChevronRight size={18} />
             </div>
+            <Modal
+                isOpen={!!detailSantri}
+                onClose={() => setDetailSantri(null)}
+                title="Detail Santri"
+                size="sm"
+                footer={
+                    <button className="btn btn-primary btn-md" onClick={() => setDetailSantri(null)}>Tutup</button>
+                }
+            >
+                {detailSantri && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                            <div style={kelasDetailStyles.santriAvatar}>
+                                {detailSantri.nama?.charAt(0)}
+                            </div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                                    {detailSantri.nama}
+                                </div>
+                                <div style={{ marginTop: 4 }}>
+                                    <Badge variant={detailSantri.status === 'aktif' ? 'success' : 'error'}>
+                                        {String(detailSantri.status || 'aktif').toUpperCase()}
+                                    </Badge>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{
+                            padding: '14px',
+                            borderRadius: 14,
+                            background: 'var(--surface-hover)',
+                            border: '1px solid var(--border-light)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 10,
+                            fontSize: 13.5
+                        }}>
+                            <div>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Asal Daerah &amp; Desa</div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {[detailSantri.desa, detailSantri.daerah].filter(Boolean).join(', ') || '-'}
+                                </div>
+                            </div>
+                            {detailSantri.alamat && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Alamat Lengkap</div>
+                                    <div style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{detailSantri.alamat}</div>
+                                </div>
+                            )}
+                            {detailSantri.kelompok && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Kelompok</div>
+                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.kelompok}</div>
+                                </div>
+                            )}
+                            <div>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>Wali Santri</div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{detailSantri.wali || '-'}</div>
+                            </div>
+                            {detailSantri.nomor_whatsapp && (
+                                <div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>WhatsApp Wali</div>
+                                    <a
+                                        href={`https://wa.me/${detailSantri.nomor_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{ fontWeight: 700, color: 'var(--primary)' }}
+                                    >
+                                        {detailSantri.nomor_whatsapp}
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 }
@@ -1769,46 +1934,52 @@ const kelasDetailStyles: any = {
         gap: '12px'
     },
     santriCard: {
-        padding: '18px 22px',
-        borderRadius: '20px',
+        padding: '16px 18px',
+        borderRadius: '18px',
         display: 'flex',
         alignItems: 'center',
-        gap: '16px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-        border: '1px solid var(--border-light)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        flexWrap: 'wrap' as const,
+        gap: '12px',
+        boxShadow: 'var(--shadow-sm)',
+        border: '1px solid var(--border)',
+        transition: 'border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease',
         animation: 'slideInUp 0.4s ease forwards',
         opacity: 0
     },
     santriAvatar: {
-        width: '52px',
-        height: '52px',
-        background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%)',
-        color: 'white',
-        borderRadius: '16px',
+        width: '46px',
+        height: '46px',
+        background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)',
+        color: 'var(--ivory)',
+        borderRadius: '14px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontWeight: 800,
-        fontSize: '20px',
-        boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+        fontSize: '18px',
+        flexShrink: 0
     },
     santriInfo: {
-        flex: 1
+        flex: '1 1 160px',
+        minWidth: 0
     },
     santriName: {
-        fontWeight: 800,
-        fontSize: '16px',
+        fontWeight: 700,
+        fontSize: '15.5px',
         color: 'var(--text-primary)',
-        marginBottom: '4px'
+        marginBottom: '4px',
+        lineHeight: 1.35,
+        wordBreak: 'break-word' as const
     },
     santriRegion: {
         fontSize: '13px',
-        color: 'var(--text-muted)',
+        color: 'var(--text-secondary)',
         display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        fontWeight: 500
+        alignItems: 'flex-start',
+        gap: '5px',
+        fontWeight: 500,
+        lineHeight: 1.35,
+        wordBreak: 'break-word' as const
     },
     statusBadge: {
         fontWeight: 700,
