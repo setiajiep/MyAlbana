@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { Modal } from '../../../components/ui/Modal';
 import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
 import { SantriAvatar } from '../../../components/ui/SantriAvatar';
+import { SantriEditModal } from '../../../components/ui/SantriEditModal';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
 import { Badge } from '../../../components/ui/Badge';
@@ -81,6 +82,7 @@ export function KelasDetailPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [santriSearch, setSantriSearch] = useState('');
     const [detailSantri, setDetailSantri] = useState<any>(null);
+    const [editSantriTarget, setEditSantriTarget] = useState<any>(null);
     const [progresFilter, setProgresFilter] = useState<'all' | 'ontrack' | 'behind'>('all');
     const [materiFilter, setMateriFilter] = useState<'all' | 'active' | 'ontrack' | 'behind'>('all');
     const [kitabTabFilter, setKitabTabFilter] = useState<'all' | 'aktif' | 'arsip'>('all');
@@ -783,23 +785,42 @@ export function KelasDetailPage() {
                                                     </div>
                                                 </div>
                                                 {isAdmin && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleDeleteSantri(s.id, s.nama);
-                                                        }}
-                                                        title="Keluarkan dari periode ini"
-                                                        aria-label={`Keluarkan ${s.nama} dari periode`}
-                                                        style={{
-                                                            width: 40, height: 40, borderRadius: 10,
-                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                            background: 'var(--surface-hover)', color: 'var(--danger)',
-                                                            border: '1px solid var(--border-light)', flexShrink: 0
-                                                        }}
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setEditSantriTarget(s);
+                                                            }}
+                                                            title="Edit data & berkas santri"
+                                                            aria-label={`Edit ${s.nama}`}
+                                                            style={{
+                                                                width: 40, height: 40, borderRadius: 10,
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                background: 'var(--surface-hover)', color: 'var(--primary)',
+                                                                border: '1px solid var(--border-light)', flexShrink: 0
+                                                            }}
+                                                        >
+                                                            <Edit size={16} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDeleteSantri(s.id, s.nama);
+                                                            }}
+                                                            title="Keluarkan dari periode ini"
+                                                            aria-label={`Keluarkan ${s.nama} dari periode`}
+                                                            style={{
+                                                                width: 40, height: 40, borderRadius: 10,
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                background: 'var(--surface-hover)', color: 'var(--danger)',
+                                                                border: '1px solid var(--border-light)', flexShrink: 0
+                                                            }}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
 
@@ -2817,6 +2838,16 @@ export function KelasDetailPage() {
             <SantriDetailModal
                 santri={detailSantri}
                 onClose={() => setDetailSantri(null)}
+                onEdit={isAdmin ? (s) => setEditSantriTarget(s) : undefined}
+            />
+            <SantriEditModal
+                santri={editSantriTarget}
+                onClose={() => setEditSantriTarget(null)}
+                onSaved={() => {
+                    addToast('success', 'Data & berkas santri berhasil diperbarui');
+                    fetchData();
+                }}
+                onError={(msg) => addToast('error', msg)}
             />
         </div>
     );

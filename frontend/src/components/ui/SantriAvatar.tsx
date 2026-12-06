@@ -1,10 +1,26 @@
 import React, { useState } from 'react';
 import { User } from 'lucide-react';
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+
 interface SantriAvatarProps {
     santri: any;
     size?: number;
     borderRadius?: number;
+}
+
+export function resolveMediaUrl(raw?: string | null): string | null {
+    if (!raw || typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === '-') return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+        return trimmed;
+    }
+    if (trimmed.startsWith('/api/')) {
+        return `${API_BASE}${trimmed}`;
+    }
+    const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return `https://generus.app${cleanPath}`;
 }
 
 export function resolveSantriPhotoUrl(santri: any): string | null {
@@ -32,14 +48,7 @@ export function resolveSantriPhotoUrl(santri: any): string | null {
         p.avatar ||
         null;
 
-    if (!raw || typeof raw !== 'string') return null;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed === '-') return null;
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
-        return trimmed;
-    }
-    const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-    return `https://generus.app${cleanPath}`;
+    return resolveMediaUrl(raw);
 }
 
 export const SantriAvatar: React.FC<SantriAvatarProps> = ({

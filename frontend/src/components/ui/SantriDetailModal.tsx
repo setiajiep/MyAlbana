@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
 import { Badge, statusBadge, statusLabel } from './Badge';
-import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users } from 'lucide-react';
-import { SantriAvatar } from './SantriAvatar';
+import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users, ExternalLink } from 'lucide-react';
+import { SantriAvatar, resolveMediaUrl } from './SantriAvatar';
 
 interface SantriDetailModalProps {
     santri: any | null;
@@ -207,6 +207,36 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
                                 <FieldRow label="Bahasa Keseharian" value={p.bahasa_keseharian} />
                                 <FieldRow label="Bahasa Makna" value={bahasaMakna} />
                             </div>
+                            {(p.berkas_ktp_url || p.berkas_kk_url || p.berkas_lain_url) && (
+                                <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 10 }}>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700, marginBottom: 6 }}>
+                                        Berkas Pendukung (R2)
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                        {[
+                                            { label: 'Scan KTP / Identitas', url: resolveMediaUrl(p.berkas_ktp_url) },
+                                            { label: 'Scan Kartu Keluarga', url: resolveMediaUrl(p.berkas_kk_url) },
+                                            { label: 'Berkas Lainnya', url: resolveMediaUrl(p.berkas_lain_url) }
+                                        ].filter(b => b.url).map(b => (
+                                            <a
+                                                key={b.label}
+                                                href={b.url!}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn btn-ghost btn-sm"
+                                                style={{
+                                                    height: 34, padding: '0 10px', fontSize: 12, fontWeight: 700,
+                                                    border: '1px solid var(--border)', borderRadius: 8,
+                                                    background: 'var(--surface)', color: 'var(--primary)',
+                                                    display: 'inline-flex', alignItems: 'center', gap: 6
+                                                }}
+                                            >
+                                                <ExternalLink size={13} /> {b.label}
+                                            </a>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </>
                     )}
 
