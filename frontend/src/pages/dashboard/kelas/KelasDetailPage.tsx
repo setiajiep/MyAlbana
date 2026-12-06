@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { kelasService } from '../../../services/kelasService';
 import { santriService, guruService, kitabService, absensiService } from '../../../services/services';
 import { kegiatanService } from '../../../services/kegiatanService';
@@ -27,10 +27,18 @@ export function KelasDetailPage() {
     const { id: paramId } = useParams();
     const kelasId = paramId ? parseInt(paramId, 10) : 1;
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
 
-    const [activeTab, setActiveTab] = useState<TabType>('overview');
+    const urlTab = searchParams.get('tab') as TabType | null;
+    const [activeTab, setActiveTab] = useState<TabType>(urlTab || 'overview');
+
+    useEffect(() => {
+        if (urlTab) {
+            setActiveTab(urlTab);
+        }
+    }, [urlTab]);
     const [kelasData, setKelasData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);

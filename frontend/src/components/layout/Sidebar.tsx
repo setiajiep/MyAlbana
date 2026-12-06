@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings,
     BookText, Landmark, History, FileText,
-    ChevronDown, ChevronRight, X
+    ChevronDown, ChevronRight, X, Calendar, BookMarked, User
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -25,7 +25,10 @@ interface NavItem {
 
 const navItems: NavItem[] = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
+    { to: '/dashboard/profile', icon: User, label: 'Profil', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
     { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/kelas/1?tab=jadwal_mengajar', icon: Calendar, label: 'Jadwal Mengajar', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/kelas/1?tab=terobosan', icon: BookMarked, label: 'Lembar Terobosan', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'], section: 'Akademik' },
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'], section: 'Akademik' },
