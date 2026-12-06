@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BookMarked, Plus, Trash2, Save, Search } from 'lucide-react';
+import { BookMarked, Plus, Trash2, Save, Search, MessageCircle } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
 import { sesiService } from '../../services/sesiService';
@@ -77,6 +77,51 @@ export function TerobosanPage() {
 
     useEffect(() => { loadData(); }, []);
 
+    const buildWaUrl = (item: {
+        guru_whatsapp?: string | null;
+        nama_guru?: string;
+        tanggal: string;
+        nama_sesi?: string;
+        jilid: number | string;
+        hadits_dari: number | string;
+        hadits_sampai: number | string;
+        keterangan?: string | null;
+    }) => {
+        const rawPhone = (item.guru_whatsapp || '').replace(/\D/g, '');
+        if (!rawPhone) return null;
+        const phone = rawPhone.startsWith('0') ? `62${rawPhone.slice(1)}` : rawPhone.startsWith('62') ? rawPhone : `62${rawPhone}`;
+
+        const d = new Date(item.tanggal + 'T00:00:00');
+        let tglFormatted = item.tanggal;
+        if (!isNaN(d.getTime())) {
+            const hari = d.toLocaleDateString('id-ID', { weekday: 'long' });
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            tglFormatted = `${hari}, ${dd}-${mm}-${yyyy}`;
+        }
+
+        const guruUpper = (item.nama_guru || 'USTADZ').replace(/\./g, '').trim().toUpperCase();
+        const dariFmt = Number(item.hadits_dari).toLocaleString('id-ID');
+        const sampaiFmt = Number(item.hadits_sampai).toLocaleString('id-ID');
+
+        const text = [
+            `Assalamu'alaikum ${guruUpper},`,
+            '',
+            'Izin melaporkan Update Terobosan:',
+            '',
+            tglFormatted,
+            `Waktu: ${item.nama_sesi || '-'}`,
+            `Jilid: ${item.jilid}`,
+            `Hadist: ${dariFmt} s/d ${sampaiFmt}`,
+            `Keterangan: ${item.keterangan || '-'}`,
+            '',
+            'Jazakumullahu khairo.'
+        ].join('\n');
+
+        return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    };
+
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
@@ -93,6 +138,25 @@ export function TerobosanPage() {
                 keterangan: form.keterangan || undefined
             });
             addToast('success', 'Lembar terobosan berhasil disimpan');
+
+            const selectedGuru = guruList.find(g => g.id === Number(form.guru_id));
+            const selectedSesi = sesiList.find(s => s.id === Number(form.sesi_id));
+            const waUrl = buildWaUrl({
+                guru_whatsapp: selectedGuru?.nomor_whatsapp,
+                nama_guru: selectedGuru?.nama,
+                tanggal: form.tanggal,
+                nama_sesi: selectedSesi?.nama_sesi,
+                jilid: form.jilid,
+                hadits_dari: form.hadits_dari,
+                hadits_sampai: form.hadits_sampai,
+                keterangan: form.keterangan
+            });
+            if (waUrl) {
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                addToast('error', 'Nomor WhatsApp guru belum terdaftar');
+            }
+
             setIsModalOpen(false);
             setForm(f => ({ ...f, hadits_dari: '', hadits_sampai: '', keterangan: '' }));
             await loadData();
@@ -210,6 +274,26 @@ export function TerobosanPage() {
                                     <Badge variant="info">
                                         Hadits {t.hadits_dari} – {t.hadits_sampai}
                                     </Badge>
+                                    {(() => {
+                                        const waUrl = buildWaUrl(t);
+                                        return waUrl ? (
+                                            <a
+                                                href={waUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn btn-ghost btn-sm"
+                                                title="Kirim WA ke guru"
+                                                style={{
+                                                    height: 36, padding: '0 10px', gap: 6,
+                                                    color: 'var(--primary)', border: '1px solid var(--border)',
+                                                    borderRadius: 10, fontSize: 12, fontWeight: 700,
+                                                    display: 'inline-flex', alignItems: 'center', textDecoration: 'none'
+                                                }}
+                                            >
+                                                <MessageCircle size={14} /> WA
+                                            </a>
+                                        ) : null;
+                                    })()}
                                     {canEdit && (
                                         <button
                                             type="button"

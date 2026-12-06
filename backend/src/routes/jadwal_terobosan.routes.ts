@@ -105,7 +105,7 @@ jadwalTerobosan.get('/:id/terobosan', authMiddleware, async (c) => {
     }
 
     const results = await c.env.DB.prepare(
-        `SELECT lt.*, g.nama as nama_guru, s.nama_sesi, s.urutan as sesi_urutan
+        `SELECT lt.*, g.nama as nama_guru, g.nomor_whatsapp as guru_whatsapp, s.nama_sesi, s.urutan as sesi_urutan
          FROM lembar_terobosan lt
          JOIN guru g ON lt.guru_id = g.id
          JOIN sesi s ON lt.sesi_id = s.id
