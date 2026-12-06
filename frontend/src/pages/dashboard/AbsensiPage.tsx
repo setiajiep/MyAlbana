@@ -7,7 +7,7 @@ import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { statusLabel } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -139,48 +139,50 @@ export function AbsensiPage() {
                 </div>
             </div>
 
-            <div style={{ display: 'flex', borderBottom: '2px solid var(--border-light)', marginBottom: 32, gap: 40, padding: '0 4px' }}>
+            <div style={{ display: 'flex', borderBottom: '2px solid var(--border-light)', marginBottom: 24, gap: 24, padding: '0 4px', overflowX: 'auto' }}>
                 {canInput && (
                     <button
+                        type="button"
                         onClick={() => setTab('input')}
                         style={{
-                            padding: '12px 0 16px 0',
-                            fontSize: 16,
+                            padding: '12px 0 14px 0',
+                            fontSize: 15,
                             fontWeight: 700,
                             color: tab === 'input' ? 'var(--primary)' : 'var(--text-secondary)',
                             borderBottom: tab === 'input' ? '3px solid var(--primary)' : '3px solid transparent',
                             marginBottom: -2,
-                            transition: 'all 0.2s',
+                            transition: 'var(--transition)',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 10,
+                            gap: 8,
                             background: 'none',
-                            border: 'none',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
                         }}
                     >
-                        📝 Input & Riwayat
+                        <ClipboardList size={17} /> Input Kehadiran
                     </button>
                 )}
                 <button
+                    type="button"
                     onClick={() => setTab('rekap')}
                     style={{
-                        padding: '12px 0 16px 0',
-                        fontSize: 16,
+                        padding: '12px 0 14px 0',
+                        fontSize: 15,
                         fontWeight: 700,
                         color: tab === 'rekap' ? 'var(--primary)' : 'var(--text-secondary)',
                         borderBottom: tab === 'rekap' ? '3px solid var(--primary)' : '3px solid transparent',
                         marginBottom: -2,
-                        transition: 'all 0.2s',
+                        transition: 'var(--transition)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 10,
+                        gap: 8,
                         background: 'none',
-                        border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
                     }}
                 >
-                    📊 Rekapitulasi
+                    <BarChart3 size={17} /> Rekapitulasi
                 </button>
             </div>
 
@@ -222,16 +224,42 @@ export function AbsensiPage() {
 
             {tab === 'input' ? (
                 <>
-                    <div className="card" style={{ padding: '16px 20px', marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>SET SEMUA:</span>
-                            {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(s => (
-                                <button key={s} className="btn btn-ghost btn-sm" onClick={() => setAll(s)} style={{ textTransform: 'capitalize' }}>{statusLabel(s)}</button>
-                            ))}
+                    <div className="card" style={{ padding: '16px 18px', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}>Set Semua:</span>
+                                {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(s => (
+                                    <button
+                                        key={s}
+                                        type="button"
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => setAll(s)}
+                                        style={{ minHeight: 38, padding: '6px 12px', textTransform: 'capitalize' }}
+                                    >
+                                        {statusLabel(s)}
+                                    </button>
+                                ))}
+                            </div>
+                            <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving || santriList.length === 0}>
+                                <Check size={16} /> {saving ? 'Menyimpan...' : 'Simpan Absensi'}
+                            </button>
                         </div>
-                        <button className="btn btn-primary" onClick={handleSave} disabled={saving || santriList.length === 0}>
-                            {saving ? 'Menyimpan...' : 'Simpan Absensi'}
-                        </button>
+
+                        {santriList.length > 0 && (() => {
+                            const vals = Object.values(records);
+                            const h = vals.filter(v => v.status === 'hadir').length;
+                            const iz = vals.filter(v => v.status === 'izin').length;
+                            const sk = vals.filter(v => v.status === 'sakit').length;
+                            const al = vals.filter(v => v.status === 'alfa').length;
+                            return (
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--border-light)', fontSize: 12.5, fontWeight: 700 }}>
+                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>Hadir: {h}</span>
+                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>Izin: {iz}</span>
+                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>Sakit: {sk}</span>
+                                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>Alfa: {al}</span>
+                                </div>
+                            );
+                        })()}
                     </div>
 
                     <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 32 }}>
@@ -250,20 +278,38 @@ export function AbsensiPage() {
                                         <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></td></tr>
                                     ) : santriList.length === 0 ? (
                                         <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40 }}>Tidak ada santri di kelas ini.</td></tr>
-                                    ) : santriList.map((s, i) => (
+                                    ) : santriList.map((s, i) => {
+                                        const activeStyleMap: Record<AbsenStatus, { bg: string; color: string; border: string }> = {
+                                            hadir: { bg: '#059669', color: '#fdfefd', border: '#059669' },
+                                            izin: { bg: '#d97706', color: '#fdfefd', border: '#d97706' },
+                                            sakit: { bg: '#2563eb', color: '#fdfefd', border: '#2563eb' },
+                                            alfa: { bg: '#dc2626', color: '#fdfefd', border: '#dc2626' },
+                                        };
+                                        return (
                                         <tr key={s.id}>
                                             <td data-label="No" style={{ textAlign: 'center' }}>{i + 1}</td>
-                                            <td data-label="Nama Santri" style={{ fontWeight: 600 }}>{s.nama}</td>
+                                            <td data-label="Nama Santri" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{s.nama}</td>
                                             <td data-label="Kehadiran">
                                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                                                     {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(status => {
                                                         const isSelected = records[s.id]?.status === status;
+                                                        const stColor = activeStyleMap[status];
                                                         return (
                                                             <button
                                                                 key={status}
+                                                                type="button"
                                                                 onClick={() => setRecords(prev => ({ ...prev, [s.id]: { ...prev[s.id], status } }))}
-                                                                className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-ghost'}`}
-                                                                style={{ fontSize: 11, padding: '4px 8px', minWidth: 50 }}
+                                                                className="btn btn-sm"
+                                                                style={{
+                                                                    fontSize: 12,
+                                                                    fontWeight: 700,
+                                                                    padding: '6px 10px',
+                                                                    minHeight: 40,
+                                                                    minWidth: 58,
+                                                                    background: isSelected ? stColor.bg : 'var(--surface-hover)',
+                                                                    color: isSelected ? stColor.color : 'var(--text-secondary)',
+                                                                    border: `1px solid ${isSelected ? stColor.border : 'var(--border)'}`,
+                                                                }}
                                                             >
                                                                 {statusLabel(status)}
                                                             </button>
@@ -274,14 +320,15 @@ export function AbsensiPage() {
                                             <td data-label="Catatan">
                                                 <input
                                                     className="form-input"
-                                                    style={{ fontSize: 14, padding: '8px 12px', background: '#f8fafc', width: '100%', maxWidth: '200px' }}
+                                                    style={{ fontSize: 14, padding: '8px 12px', background: 'var(--surface-hover)', width: '100%' }}
                                                     placeholder="Tambah catatan..."
                                                     value={records[s.id]?.catatan || ''}
                                                     onChange={e => setRecords(p => ({ ...p, [s.id]: { ...p[s.id], catatan: e.target.value } }))}
                                                 />
                                             </td>
                                         </tr>
-                                    ))}
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>

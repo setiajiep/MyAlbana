@@ -1162,13 +1162,15 @@ export function KelasDetailPage() {
                         <div style={kelasDetailStyles.sectionContent}>
                             <div style={kelasDetailStyles.sectionActionBar}>
                                 <h3 style={kelasDetailStyles.sectionSubtitle}>Riwayat Kehadiran</h3>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={() => navigate(`/dashboard/absensi?kelas_id=${kelasId}`)}
-                                    style={kelasDetailStyles.addButton}
-                                >
-                                    <ClipboardList size={18} /> Catat Absen
-                                </button>
+                                {(isAdmin || isGuru) && (
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={() => navigate(`/dashboard/absensi?kelas_id=${kelasId}`)}
+                                        style={kelasDetailStyles.addButton}
+                                    >
+                                        <ClipboardList size={18} /> Catat Absen
+                                    </button>
+                                )}
                             </div>
                             {absensiHistory.length === 0 ? (
                                 <div className="card" style={kelasDetailStyles.emptyState}>
@@ -1185,33 +1187,49 @@ export function KelasDetailPage() {
                                             acc[key].push(curr);
                                             return acc;
                                         }, {})
-                                    ).map(([sessionKey, students]: [string, any], idx: number) => (
+                                    ).map(([sessionKey, students]: [string, any], idx: number) => {
+                                        const counts = students.reduce((c: any, item: any) => {
+                                            const st = (item.status || 'hadir').toLowerCase();
+                                            c[st] = (c[st] || 0) + 1;
+                                            return c;
+                                        }, { hadir: 0, izin: 0, sakit: 0, alfa: 0 });
+                                        return (
                                         <div key={sessionKey} className="card" style={{
                                             ...kelasDetailStyles.absensiSessionCard,
                                             animationDelay: `${idx * 0.05}s`
                                         }}>
-                                            <div style={kelasDetailStyles.absensiSessionHeader}>
+                                            <div style={{ ...kelasDetailStyles.absensiSessionHeader, flexWrap: 'wrap', gap: 10 }}>
                                                 <div style={kelasDetailStyles.absensiSessionTitle}>
                                                     <Calendar size={16} />
                                                     <span>{sessionKey}</span>
                                                 </div>
-                                                <Badge variant="info">{students.length} Santri</Badge>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                                    <Badge variant="success">H {counts.hadir}</Badge>
+                                                    {counts.izin > 0 && <Badge variant="warning">I {counts.izin}</Badge>}
+                                                    {counts.sakit > 0 && <Badge variant="info">S {counts.sakit}</Badge>}
+                                                    {counts.alfa > 0 && <Badge variant="error">A {counts.alfa}</Badge>}
+                                                </div>
                                             </div>
                                             <div style={kelasDetailStyles.absensiStudents}>
-                                                {students.map((a: any, sIdx: number) => (
+                                                {students.map((a: any, sIdx: number) => {
+                                                    const st = (a.status || 'hadir').toLowerCase();
+                                                    const variant = st === 'hadir' ? 'success' : st === 'izin' ? 'warning' : st === 'sakit' ? 'info' : 'error';
+                                                    return (
                                                     <div key={a.id} style={{
                                                         ...kelasDetailStyles.absensiStudentItem,
                                                         animationDelay: `${sIdx * 0.03}s`
                                                     }}>
-                                                        <div style={kelasDetailStyles.absensiStudentName}>{a.nama_santri}</div>
-                                                        <Badge variant={a.status === 'hadir' ? 'success' : 'warning'}>
-                                                            {a.status.toUpperCase()}
+                                                        <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.nama_santri}</div>
+                                                        <Badge variant={variant}>
+                                                            {st.toUpperCase()}
                                                         </Badge>
                                                     </div>
-                                                ))}
+                                                    );
+                                                })}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
