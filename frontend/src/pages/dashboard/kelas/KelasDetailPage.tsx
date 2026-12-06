@@ -1050,12 +1050,18 @@ export function KelasDetailPage() {
                     )}
 
                     {/* SESI & KALENDER SECTION */}
-                    {activeTab === 'sesi_kalender' && (
+                    {activeTab === 'sesi_kalender' && (() => {
+                        const now = new Date();
+                        const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                        return (
                         <div style={kelasDetailStyles.sectionContent}>
                             {/* Sesi Management */}
                             <div style={kelasDetailStyles.sesiSection}>
                                 <div style={kelasDetailStyles.sectionActionBar}>
-                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Jadwal Sesi Pengajaran</h3>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.sectionSubtitle}>Jadwal Sesi Pengajaran</h3>
+                                        <p style={kelasDetailStyles.sectionDescription}>{sesiList.length} sesi terdaftar</p>
+                                    </div>
                                     {isAdmin && (
                                         <button
                                             className="btn btn-primary"
@@ -1070,26 +1076,35 @@ export function KelasDetailPage() {
                                     )}
                                 </div>
                                 <div style={kelasDetailStyles.sesiGrid}>
-                                    {sesiList.map((s: any, idx: number) => (
+                                    {sesiList.map((s: any, idx: number) => {
+                                        const isCurrent = !!s.aktif && s.jam_mulai && s.jam_selesai && nowHHMM >= s.jam_mulai && nowHHMM <= s.jam_selesai;
+                                        return (
                                         <div
                                             key={s.id}
+                                            className="card"
                                             onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }}
                                             style={{
                                                 ...kelasDetailStyles.sesiCard,
-                                                background: s.aktif ? 'white' : '#f1f5f9',
-                                                animationDelay: `${idx * 0.05}s`
+                                                background: s.aktif ? 'var(--surface)' : 'var(--surface-hover)',
+                                                border: isCurrent ? '2px solid var(--primary)' : '1px solid var(--border)',
+                                                cursor: isAdmin ? 'pointer' : 'default',
+                                                animationDelay: `${idx * 0.04}s`
                                             }}
                                         >
                                             <div style={kelasDetailStyles.sesiHeader}>
                                                 <div style={kelasDetailStyles.sesiBadgeSmall}>
                                                     <span>SESI {s.urutan}</span>
                                                 </div>
-                                                {!s.aktif && <Badge variant="neutral">OFF</Badge>}
+                                                {isCurrent ? (
+                                                    <Badge variant="success">AKTIF</Badge>
+                                                ) : !s.aktif ? (
+                                                    <Badge variant="neutral">OFF</Badge>
+                                                ) : null}
                                             </div>
                                             <div style={kelasDetailStyles.sesiName}>{s.nama_sesi}</div>
                                             <div style={kelasDetailStyles.sesiTime}>
                                                 <Clock size={14} />
-                                                <span>{s.jam_mulai} - {s.jam_selesai}</span>
+                                                <span>{s.jam_mulai} – {s.jam_selesai}</span>
                                             </div>
                                             {isAdmin && (
                                                 <div style={kelasDetailStyles.sesiEditHint}>
@@ -1097,14 +1112,18 @@ export function KelasDetailPage() {
                                                 </div>
                                             )}
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
                             {/* Kalender Agenda */}
                             <div style={kelasDetailStyles.kalenderSection}>
                                 <div style={kelasDetailStyles.sectionActionBar}>
-                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Agenda & Libur Akademik</h3>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.sectionSubtitle}>Agenda &amp; Libur Akademik</h3>
+                                        <p style={kelasDetailStyles.sectionDescription}>{kalenderList.length} agenda tercatat</p>
+                                    </div>
                                     {isAdmin && (
                                         <button className="btn btn-primary" onClick={() => setIsAgendaModalOpen(true)} style={kelasDetailStyles.addButton}>
                                             <Plus size={18} /> Atur Libur
@@ -1120,10 +1139,16 @@ export function KelasDetailPage() {
                                     ) : (
                                         kalenderList.map((kl: any, idx: number) => (
                                             <div key={kl.id} className="card" style={{
-                                                ...kelasDetailStyles.kalenderCard(kl.status === 'libur' ? '#ef4444' : '#10b981'),
-                                                animationDelay: `${idx * 0.05}s`
+                                                ...kelasDetailStyles.kalenderCard(kl.status === 'libur' ? '#ef4444' : 'var(--primary)'),
+                                                padding: '16px',
+                                                borderRadius: '16px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: 12,
+                                                animationDelay: `${idx * 0.04}s`
                                             }}>
-                                                <div style={kelasDetailStyles.kalenderContent}>
+                                                <div style={{ ...kelasDetailStyles.kalenderContent, minWidth: 0, flex: 1, flexWrap: 'wrap', gap: 10 }}>
                                                     <div style={kelasDetailStyles.kalenderDate}>
                                                         <div style={kelasDetailStyles.kalenderDayIcon}>
                                                             <Calendar size={18} />
@@ -1137,23 +1162,31 @@ export function KelasDetailPage() {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div style={kelasDetailStyles.kalenderMeta}>
+                                                    <div style={{ ...kelasDetailStyles.kalenderMeta, flexWrap: 'wrap', gap: 8 }}>
                                                         <Badge variant={kl.status === 'libur' ? 'error' : 'success'}>
-                                                            {kl.status.toUpperCase()}
+                                                            {String(kl.status || 'libur').toUpperCase()}
                                                         </Badge>
-                                                        <span style={kelasDetailStyles.kalenderKeterangan}>{kl.keterangan}</span>
+                                                        {kl.keterangan && (
+                                                            <span style={{ ...kelasDetailStyles.kalenderKeterangan, wordBreak: 'break-word' }}>{kl.keterangan}</span>
+                                                        )}
                                                     </div>
                                                 </div>
                                                 {isAdmin && (
                                                     <button
-                                                        className="btn btn-ghost"
+                                                        type="button"
+                                                        className="btn btn-ghost btn-sm"
+                                                        aria-label="Hapus agenda"
                                                         onClick={async () => {
                                                             if (confirm('Hapus agenda ini?')) {
                                                                 await kalenderService.delete(kl.id);
+                                                                addToast('success', 'Agenda berhasil dihapus');
                                                                 fetchData();
                                                             }
                                                         }}
-                                                        style={kelasDetailStyles.kalenderDelete}
+                                                        style={{
+                                                            width: 44, height: 44, padding: 0, borderRadius: 10,
+                                                            background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                        }}
                                                     >
                                                         <Trash2 size={16} />
                                                     </button>
@@ -1167,7 +1200,10 @@ export function KelasDetailPage() {
                             {/* Libur Rutin Section */}
                             <div style={kelasDetailStyles.liburRutinSection}>
                                 <div style={kelasDetailStyles.sectionActionBar}>
-                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Libur Rutin</h3>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.sectionSubtitle}>Libur Rutin</h3>
+                                        <p style={kelasDetailStyles.sectionDescription}>{liburRutinList.length} jadwal rutin</p>
+                                    </div>
                                     {isAdmin && (
                                         <button
                                             className="btn btn-primary"
@@ -1195,31 +1231,40 @@ export function KelasDetailPage() {
                                             return (
                                                 <div key={lr.id} className="card" style={{
                                                     ...kelasDetailStyles.liburRutinCard,
-                                                    animationDelay: `${idx * 0.05}s`
+                                                    background: 'var(--surface)',
+                                                    border: '1px solid var(--border)',
+                                                    borderRadius: '16px',
+                                                    gap: 12,
+                                                    animationDelay: `${idx * 0.04}s`
                                                 }}>
-                                                    <div style={kelasDetailStyles.liburRutinContent}>
+                                                    <div style={{ ...kelasDetailStyles.liburRutinContent, minWidth: 0, flex: 1, flexWrap: 'wrap', gap: 10 }}>
                                                         <div style={kelasDetailStyles.liburRutinIcon}>
                                                             <Calendar size={18} />
                                                         </div>
-                                                        <div style={kelasDetailStyles.liburRutinInfo}>
+                                                        <div style={{ ...kelasDetailStyles.liburRutinInfo, minWidth: 0, flex: '1 1 160px' }}>
                                                             <div style={kelasDetailStyles.liburRutinTitle}>
                                                                 Setiap {hariNames[lr.hari] || 'Hari'} {lr.minggu_ke > 0 ? mingguLabels[lr.minggu_ke] : ''}
                                                             </div>
                                                             <div style={kelasDetailStyles.liburRutinSesi}>
                                                                 <Clock size={12} /> {sesiName}
                                                             </div>
+                                                            {lr.keterangan && (
+                                                                <div style={{ ...kelasDetailStyles.liburRutinKeterangan, marginTop: 4 }}>
+                                                                    {lr.keterangan}
+                                                                </div>
+                                                            )}
                                                         </div>
-                                                        {lr.keterangan && (
-                                                            <div style={kelasDetailStyles.liburRutinKeterangan}>
-                                                                {lr.keterangan}
-                                                            </div>
-                                                        )}
                                                     </div>
                                                     {isAdmin && (
                                                         <button
-                                                            className="btn btn-ghost"
+                                                            type="button"
+                                                            className="btn btn-ghost btn-sm"
+                                                            aria-label="Hapus libur rutin"
                                                             onClick={() => handleDeleteLiburRutin(lr.id)}
-                                                            style={kelasDetailStyles.liburRutinDelete}
+                                                            style={{
+                                                                width: 44, height: 44, padding: 0, borderRadius: 10,
+                                                                background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                            }}
                                                         >
                                                             <Trash2 size={16} />
                                                         </button>
@@ -1231,7 +1276,8 @@ export function KelasDetailPage() {
                                 </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {/* ABSENSI SECTION */}
                     {activeTab === 'absensi' && (
