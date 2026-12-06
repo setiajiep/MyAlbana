@@ -62,6 +62,7 @@ export function KelasDetailPage() {
     const [santriSearch, setSantriSearch] = useState('');
     const [detailSantri, setDetailSantri] = useState<any>(null);
     const [progresFilter, setProgresFilter] = useState<'all' | 'ontrack' | 'behind'>('all');
+    const [expandedAbsensi, setExpandedAbsensi] = useState<Record<string, boolean>>({});
 
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
@@ -1193,40 +1194,70 @@ export function KelasDetailPage() {
                                             c[st] = (c[st] || 0) + 1;
                                             return c;
                                         }, { hadir: 0, izin: 0, sakit: 0, alfa: 0 });
+                                        const isSessionOpen = !!expandedAbsensi[sessionKey];
                                         return (
                                         <div key={sessionKey} className="card" style={{
                                             ...kelasDetailStyles.absensiSessionCard,
-                                            animationDelay: `${idx * 0.05}s`
+                                            padding: 0,
+                                            overflow: 'hidden',
+                                            animationDelay: `${idx * 0.04}s`
                                         }}>
-                                            <div style={{ ...kelasDetailStyles.absensiSessionHeader, flexWrap: 'wrap', gap: 10 }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setExpandedAbsensi(prev => ({ ...prev, [sessionKey]: !isSessionOpen }))}
+                                                aria-expanded={isSessionOpen}
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '14px 16px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    flexWrap: 'wrap',
+                                                    gap: 10,
+                                                    background: 'transparent',
+                                                    textAlign: 'left',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
                                                 <div style={kelasDetailStyles.absensiSessionTitle}>
-                                                    <Calendar size={16} />
+                                                    <Calendar size={16} style={{ color: 'var(--primary)' }} />
                                                     <span>{sessionKey}</span>
                                                 </div>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginLeft: 'auto' }}>
                                                     <Badge variant="success">H {counts.hadir}</Badge>
                                                     {counts.izin > 0 && <Badge variant="warning">I {counts.izin}</Badge>}
                                                     {counts.sakit > 0 && <Badge variant="info">S {counts.sakit}</Badge>}
                                                     {counts.alfa > 0 && <Badge variant="error">A {counts.alfa}</Badge>}
+                                                    <ChevronRight
+                                                        size={16}
+                                                        style={{
+                                                            color: 'var(--text-muted)',
+                                                            transform: isSessionOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                                                            transition: 'transform 0.2s ease',
+                                                            marginLeft: 2
+                                                        }}
+                                                    />
                                                 </div>
-                                            </div>
-                                            <div style={kelasDetailStyles.absensiStudents}>
-                                                {students.map((a: any, sIdx: number) => {
-                                                    const st = (a.status || 'hadir').toLowerCase();
-                                                    const variant = st === 'hadir' ? 'success' : st === 'izin' ? 'warning' : st === 'sakit' ? 'info' : 'error';
-                                                    return (
-                                                    <div key={a.id} style={{
-                                                        ...kelasDetailStyles.absensiStudentItem,
-                                                        animationDelay: `${sIdx * 0.03}s`
-                                                    }}>
-                                                        <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.santri_nama || a.nama_santri || '-'}</div>
-                                                        <Badge variant={variant}>
-                                                            {st.toUpperCase()}
-                                                        </Badge>
-                                                    </div>
-                                                    );
-                                                })}
-                                            </div>
+                                            </button>
+                                            {isSessionOpen && (
+                                                <div style={{ ...kelasDetailStyles.absensiStudents, padding: '0 16px 16px', borderTop: '1px solid var(--border-light)', paddingTop: 12 }}>
+                                                    {students.map((a: any, sIdx: number) => {
+                                                        const st = (a.status || 'hadir').toLowerCase();
+                                                        const variant = st === 'hadir' ? 'success' : st === 'izin' ? 'warning' : st === 'sakit' ? 'info' : 'error';
+                                                        return (
+                                                        <div key={a.id} style={{
+                                                            ...kelasDetailStyles.absensiStudentItem,
+                                                            animationDelay: `${sIdx * 0.02}s`
+                                                        }}>
+                                                            <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.santri_nama || a.nama_santri || '-'}</div>
+                                                            <Badge variant={variant}>
+                                                                {st.toUpperCase()}
+                                                            </Badge>
+                                                        </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
                                         </div>
                                         );
                                     })}
