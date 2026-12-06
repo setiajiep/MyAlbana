@@ -1175,90 +1175,163 @@ export function KelasDetailPage() {
                     })()}
 
                     {/* GURU SECTION */}
-                    {activeTab === 'guru' && (
+                    {activeTab === 'guru' && (() => {
+                        const formatDateId = (iso?: string) => {
+                            if (!iso) return '-';
+                            const d = new Date(iso + 'T00:00:00');
+                            if (isNaN(d.getTime())) return iso;
+                            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                        };
+
+                        const totalPagesAssigned = guruInKelas.reduce((acc, g) => acc + Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1), 0);
+                        const activePeriodeLabel = progressData.active_periode
+                            ? `${progressData.active_periode.tahun || (progressData.active_periode.start_date ? progressData.active_periode.start_date.slice(0, 4) : '')} · ${progressData.active_periode.keterangan || progressData.active_periode.nama_kitab}`
+                            : 'Semua Periode';
+
+                        return (
                         <div style={kelasDetailStyles.sectionContent}>
-                            <div style={kelasDetailStyles.sectionActionBar}>
-                                <p style={kelasDetailStyles.sectionDescription}>{guruInKelas.length} penugasan guru aktif</p>
-                                {isAdmin && (
-                                    <button className="btn btn-primary" onClick={openGuruModal} style={kelasDetailStyles.addButton}>
-                                        <Plus size={18} /> Atur Target
-                                    </button>
-                                )}
-                            </div>
-                            <div style={kelasDetailStyles.guruGrid}>
-                                {guruInKelas.length === 0 ? (
-                                    <div className="card" style={kelasDetailStyles.emptyState}>
-                                        <GraduationCap size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
-                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru.</p>
+                            <div className="card" style={{ ...kelasDetailStyles.progresCard, padding: '20px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.progresTitle}>Pembagian Jilid &amp; Target Guru</h3>
+                                        <p style={kelasDetailStyles.progresDescription}>
+                                            Periode: <strong>{activePeriodeLabel}</strong>
+                                        </p>
                                     </div>
-                                ) : (
-                                    guruInKelas.map((g: any, idx: number) => {
-                                        const totalHlm = Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1);
-                                        return (
-                                        <div key={g.id} className="card" style={{
-                                            ...kelasDetailStyles.guruCard,
-                                            animationDelay: `${idx * 0.04}s`
-                                        }}>
-                                            <div style={{ ...kelasDetailStyles.guruHeader, gap: 10 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
-                                                    <div style={kelasDetailStyles.guruAvatar}>
-                                                        <GraduationCap size={20} />
+                                    {isAdmin && (
+                                        <button className="btn btn-primary" onClick={openGuruModal} style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}>
+                                            <Plus size={18} /> Atur Target
+                                        </button>
+                                    )}
+                                </div>
+
+                                {guruInKelas.length > 0 && (
+                                    <div style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
+                                        gap: 10,
+                                        marginBottom: 18
+                                    }}>
+                                        <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
+                                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>Penugasan Aktif</div>
+                                            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                                                {guruInKelas.length} Guru
+                                            </div>
+                                        </div>
+                                        <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
+                                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>Total Beban Halaman</div>
+                                            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--primary)', fontVariantNumeric: 'tabular-nums' }}>
+                                                {totalPagesAssigned.toLocaleString('id-ID')} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>hlm</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: 14 }}>
+                                    {guruInKelas.length === 0 ? (
+                                        <div style={kelasDetailStyles.emptyState}>
+                                            <GraduationCap size={44} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                            <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru pada periode ini.</p>
+                                        </div>
+                                    ) : (
+                                        guruInKelas.map((g: any, idx: number) => {
+                                            const totalHlm = Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1);
+                                            return (
+                                            <div key={g.id} style={{
+                                                padding: '16px',
+                                                borderRadius: '16px',
+                                                background: 'var(--surface)',
+                                                border: '1px solid var(--border)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 12,
+                                                animationDelay: `${idx * 0.04}s`
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                                        <div style={{
+                                                            width: 42, height: 42, borderRadius: 12,
+                                                            background: 'var(--primary-glow)',
+                                                            color: 'var(--primary)',
+                                                            border: '1px solid var(--border)',
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                                                        }}>
+                                                            <GraduationCap size={20} />
+                                                        </div>
+                                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                                                <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{g.nama}</span>
+                                                                {g.jilid && <Badge variant="success">Jilid {g.jilid}</Badge>}
+                                                            </div>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+                                                                <BookOpen size={12} style={{ flexShrink: 0 }} />
+                                                                <span style={{ wordBreak: 'break-word' }}>{g.nama_kitab || '-'}</span>
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    <div style={{ ...kelasDetailStyles.guruInfo, marginLeft: 0, minWidth: 0 }}>
-                                                        <div style={{ ...kelasDetailStyles.guruName, wordBreak: 'break-word' }}>{g.nama}</div>
-                                                        <div style={{ ...kelasDetailStyles.guruKitab, flexWrap: 'wrap' }}>
-                                                            <BookOpen size={12} style={{ flexShrink: 0 }} />
-                                                            <span>{g.nama_kitab || '-'}{g.jilid ? ` · Jilid ${g.jilid}` : ''}</span>
+                                                    {isAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-ghost btn-sm"
+                                                            onClick={() => handleDeleteGuru(g.id)}
+                                                            title="Hapus penugasan"
+                                                            aria-label={`Hapus target ${g.nama}`}
+                                                            style={{
+                                                                width: 40, height: 40, padding: 0, borderRadius: 10,
+                                                                background: 'var(--surface-hover)', color: 'var(--danger)',
+                                                                border: '1px solid var(--border-light)', flexShrink: 0
+                                                            }}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                                    gap: 8,
+                                                    padding: '10px 12px',
+                                                    borderRadius: 12,
+                                                    background: 'var(--surface-hover)',
+                                                    border: '1px solid var(--border-light)',
+                                                    fontSize: 12.5
+                                                }}>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Halaman</div>
+                                                        <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>
+                                                            {g.start_page}–{g.end_page}
+                                                        </div>
+                                                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{totalHlm} hlm</div>
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Mulai</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                                            {formatDateId(g.start_date)}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Target</div>
+                                                        <div style={{ fontWeight: 700, color: 'var(--primary)' }}>
+                                                            {formatDateId(g.target_date)}
                                                         </div>
                                                     </div>
                                                 </div>
-                                                {isAdmin && (
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-ghost btn-sm"
-                                                        onClick={() => handleDeleteGuru(g.id)}
-                                                        title="Hapus penugasan"
-                                                        aria-label={`Hapus target ${g.nama}`}
-                                                        style={{
-                                                            width: 44, height: 44, padding: 0, borderRadius: 10,
-                                                            background: '#fef2f2', color: '#dc2626', flexShrink: 0
-                                                        }}
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
+
+                                                {g.target_label && (
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
+                                                        <Badge variant="info">{g.target_label}</Badge>
+                                                    </div>
                                                 )}
                                             </div>
-
-                                            <div style={kelasDetailStyles.guruTargetBox}>
-                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                                                    <span style={{ ...kelasDetailStyles.targetLabelSmall, marginBottom: 0 }}>Target Materi</span>
-                                                    <Badge variant="info">{g.target_label || 'Pelajaran Umum'}</Badge>
-                                                </div>
-                                                <div style={{ ...kelasDetailStyles.targetPages, marginBottom: 0, fontSize: 15 }}>
-                                                    Hal. {g.start_page}–{g.end_page}{' '}
-                                                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                                                        ({totalHlm} hlm)
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div style={{ ...kelasDetailStyles.guruDates, flexWrap: 'wrap', gap: 10 }}>
-                                                <div style={kelasDetailStyles.dateItem}>
-                                                    <span style={kelasDetailStyles.dateLabel}>Mulai</span>
-                                                    <span style={kelasDetailStyles.dateValue}>{g.start_date || '-'}</span>
-                                                </div>
-                                                <div style={kelasDetailStyles.dateItemTarget}>
-                                                    <span style={kelasDetailStyles.dateLabel}>Target Selesai</span>
-                                                    <span style={kelasDetailStyles.dateValueTarget}>{g.target_date || '-'}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        );
-                                    })
-                                )}
+                                            );
+                                        })
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {/* KITAB SECTION */}
                     {activeTab === 'kitab' && (() => {
