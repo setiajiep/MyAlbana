@@ -59,6 +59,7 @@ export function KelasDetailPage() {
 
     const [selectedSantri, setSelectedSantri] = useState<number[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
+    const [santriSearch, setSantriSearch] = useState('');
 
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
@@ -364,16 +365,51 @@ export function KelasDetailPage() {
         <div className="page-content animate-fade-in" style={kelasDetailStyles.pageContent}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            {/* Back to Menu Button (only shown inside sub-tabs) */}
+            {/* Back to Menu + Quick Tab Switcher (only shown inside sub-tabs) */}
             {activeTab !== 'overview' && (
-                <div style={kelasDetailStyles.backButtonContainer}>
-                    <button
-                        className="btn btn-ghost"
-                        onClick={() => setActiveTab('overview')}
-                        style={kelasDetailStyles.backButton}
-                    >
-                        <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
-                    </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <button
+                            className="btn btn-ghost"
+                            onClick={() => setActiveTab('overview')}
+                            style={kelasDetailStyles.backButton}
+                        >
+                            <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
+                        </button>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                        {[
+                            { id: 'santri' as TabType, label: 'Santri', show: true },
+                            { id: 'progres_guru' as TabType, label: 'Progres', show: true },
+                            { id: 'absensi' as TabType, label: 'Absensi', show: true },
+                            { id: 'jurnal' as TabType, label: 'Jurnal', show: true },
+                            { id: 'progres_materi' as TabType, label: 'Materi', show: true },
+                            { id: 'guru' as TabType, label: 'Guru', show: isAdmin },
+                            { id: 'kitab' as TabType, label: 'Kitab', show: isAdmin },
+                            { id: 'sesi_kalender' as TabType, label: 'Sesi & Kalender', show: isAdmin || isGuru },
+                        ].filter(t => t.show).map(t => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => setActiveTab(t.id)}
+                                style={{
+                                    padding: '8px 14px',
+                                    minHeight: 40,
+                                    borderRadius: 999,
+                                    fontSize: 13,
+                                    fontWeight: activeTab === t.id ? 700 : 600,
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0,
+                                    background: activeTab === t.id ? 'var(--primary)' : 'var(--surface)',
+                                    color: activeTab === t.id ? 'var(--ivory)' : 'var(--text-secondary)',
+                                    border: `1px solid ${activeTab === t.id ? 'var(--primary)' : 'var(--border)'}`,
+                                    transition: 'var(--transition)'
+                                }}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             )}
 
@@ -414,6 +450,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(59, 130, 246, 0.4)"
                         iconBg="linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)"
                         title="Daftar Santri"
+                        badge={`${santriInKelas.length}`}
                         footerText="Buka Daftar"
                         onClick={() => setActiveTab('santri')}
                     />
@@ -422,6 +459,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(16, 185, 129, 0.4)"
                         iconBg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
                         title="Progres Capaian"
+                        badge={progressData.guru.length > 0 ? `${progressData.guru.length}` : undefined}
                         footerText="Lihat Progres"
                         onClick={() => setActiveTab('progres_guru')}
                     />
@@ -430,6 +468,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(245, 158, 11, 0.4)"
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi Santri"
+                        badge={absensiHistory.length > 0 ? `${absensiHistory.length}` : undefined}
                         footerText="Kelola Absen"
                         onClick={() => setActiveTab('absensi')}
                     />
@@ -438,6 +477,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(20, 184, 166, 0.4)"
                         iconBg="linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)"
                         title="Jurnal Pengajian"
+                        badge={jurnalHistory.length > 0 ? `${jurnalHistory.length}` : undefined}
                         footerText="Buka Jurnal"
                         onClick={() => setActiveTab('jurnal')}
                     />
@@ -446,6 +486,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(139, 92, 246, 0.4)"
                         iconBg="linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)"
                         title="Progres Materi"
+                        badge={kitabInKelas.length > 0 ? `${kitabInKelas.length}` : undefined}
                         footerText="Detail Materi"
                         onClick={() => setActiveTab('progres_materi')}
                     />
@@ -456,6 +497,7 @@ export function KelasDetailPage() {
                                 glowColor="rgba(236, 72, 153, 0.4)"
                                 iconBg="linear-gradient(135deg, #ec4899 0%, #db2777 100%)"
                                 title="Pengaturan Guru"
+                                badge={`${guruInKelas.length}`}
                                 footerText="Konfigurasi"
                                 onClick={() => setActiveTab('guru')}
                             />
@@ -464,6 +506,7 @@ export function KelasDetailPage() {
                                 glowColor="rgba(251, 146, 60, 0.4)"
                                 iconBg="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)"
                                 title="Materi Pengajian"
+                                badge={`${kitabInKelas.length}`}
                                 footerText="Atur Kitab"
                                 onClick={() => setActiveTab('kitab')}
                             />
@@ -476,6 +519,7 @@ export function KelasDetailPage() {
                                 glowColor="rgba(6, 182, 212, 0.4)"
                                 iconBg="linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)"
                                 title="Sesi & Kalender Akademik"
+                                badge={`${sesiList.length} Sesi`}
                                 footerText="Buka Sesi"
                                 onClick={() => setActiveTab('sesi_kalender')}
                             />
@@ -532,14 +576,36 @@ export function KelasDetailPage() {
                                 )}
                             </div>
 
+                            <div style={{ marginBottom: 16 }}>
+                                <input
+                                    type="search"
+                                    className="form-input"
+                                    placeholder="Cari nama atau daerah santri..."
+                                    value={santriSearch}
+                                    onChange={e => setSantriSearch(e.target.value)}
+                                />
+                            </div>
+
                             <div style={kelasDetailStyles.santriGrid}>
-                                {santriInKelas.length === 0 ? (
+                                {santriInKelas.filter((s: any) =>
+                                    !santriSearch.trim() ||
+                                    s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
+                                    s.daerah?.toLowerCase().includes(santriSearch.toLowerCase())
+                                ).length === 0 ? (
                                     <div className="card" style={kelasDetailStyles.emptyState}>
                                         <Users size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
-                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada santri di kelas ini.</p>
+                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>
+                                            {santriSearch ? 'Santri tidak ditemukan.' : 'Belum ada santri di kelas ini.'}
+                                        </p>
                                     </div>
                                 ) : (
-                                    santriInKelas.map((s: any, idx: number) => (
+                                    santriInKelas
+                                        .filter((s: any) =>
+                                            !santriSearch.trim() ||
+                                            s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
+                                            s.daerah?.toLowerCase().includes(santriSearch.toLowerCase())
+                                        )
+                                        .map((s: any, idx: number) => (
                                         <div key={s.id} className="card" style={{
                                             ...kelasDetailStyles.santriCard,
                                             animationDelay: `${idx * 0.05}s`
@@ -563,7 +629,7 @@ export function KelasDetailPage() {
                                                     title="Keluarkan dari kelas"
                                                     aria-label={`Keluarkan ${s.nama} dari kelas`}
                                                     style={{
-                                                        width: 36, height: 36, borderRadius: 10,
+                                                        width: 44, height: 44, borderRadius: 10,
                                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                         background: '#fef2f2', color: '#dc2626', flexShrink: 0
                                                     }}
@@ -1283,7 +1349,7 @@ export function KelasDetailPage() {
                              )) || <option value="1">Jilid 1</option>}
                         </select>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Halaman Mulai</label>
                             <input type="number" className="form-input" value={guruForm.start_page} onChange={e => setGuruForm(f => ({ ...f, start_page: e.target.value }))} required />
@@ -1293,7 +1359,7 @@ export function KelasDetailPage() {
                             <input type="number" className="form-input" value={guruForm.end_page} onChange={e => setGuruForm(f => ({ ...f, end_page: e.target.value }))} required />
                         </div>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Tgl Mulai Pacing</label>
                             <input type="date" className="form-input" value={guruForm.start_date} onChange={e => setGuruForm(f => ({ ...f, start_date: e.target.value }))} required />
@@ -1305,7 +1371,7 @@ export function KelasDetailPage() {
                             </select>
                         </div>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Tgl Target Khatam</label>
                             <input type="date" className="form-input" value={guruForm.target_date} onChange={e => setGuruForm(f => ({ ...f, target_date: e.target.value }))} required />
@@ -1357,7 +1423,7 @@ export function KelasDetailPage() {
                         <label className="form-label">Total Halaman</label>
                         <input type="number" className="form-input" placeholder="Contoh: 150" value={kitabForm.total_halaman} onChange={e => setKitabForm(f => ({ ...f, total_halaman: e.target.value }))} required />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Tgl Mulai</label>
                             <input type="date" className="form-input" value={kitabForm.start_date} onChange={e => setKitabForm(f => ({ ...f, start_date: e.target.value }))} required />
@@ -1369,7 +1435,7 @@ export function KelasDetailPage() {
                             </select>
                         </div>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Tgl Target Khatam</label>
                             <input type="date" className="form-input" value={kitabForm.target_date} onChange={e => setKitabForm(f => ({ ...f, target_date: e.target.value }))} required />
@@ -1447,7 +1513,7 @@ export function KelasDetailPage() {
                         <label className="form-label">Nama Sesi</label>
                         <input className="form-input" value={sesiForm.nama_sesi} onChange={e => setSesiForm(f => ({ ...f, nama_sesi: e.target.value }))} required placeholder="Contoh: Pagi / Sore" />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Jam Mulai</label>
                             <input type="time" className="form-input" value={sesiForm.jam_mulai} onChange={e => setSesiForm(f => ({ ...f, jam_mulai: e.target.value }))} required />
