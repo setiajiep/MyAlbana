@@ -41,7 +41,8 @@ export function KelasDetailPage() {
     const [kitabInKelas, setKitabInKelas] = useState<any[]>([]);
     const [absensiHistory, setAbsensiHistory] = useState<any[]>([]);
     const [jurnalHistory, setJurnalHistory] = useState<any[]>([]);
-    const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; current_sesi?: any }>({ guru: [], kitab: [] });
+    const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; periodes?: any[]; active_periode?: any; current_sesi?: any }>({ guru: [], kitab: [] });
+    const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
     const [sesiList, setSesiList] = useState<any[]>([]);
     const [kalenderList, setKalenderList] = useState<any[]>([]);
     const [liburRutinList, setLiburRutinList] = useState<any[]>([]);
@@ -73,6 +74,7 @@ export function KelasDetailPage() {
     });
     const [kitabForm, setKitabForm] = useState({
         kitab_id: 0, total_halaman: '', keterangan: '',
+        tahun: String(new Date().getFullYear()), status: 'aktif' as 'aktif' | 'arsip',
         start_date: new Date().toISOString().split('T')[0], start_sesi_id: 0,
         target_date: '', target_sesi_id: 0
     });
@@ -83,17 +85,23 @@ export function KelasDetailPage() {
     const isAdmin = user?.role === 'admin';
     const isGuru = user?.role === 'guru';
 
-    const fetchData = async () => {
+    const fetchData = async (periodeOverride?: string) => {
         setLoading(true);
+        const periodeParam = periodeOverride !== undefined ? periodeOverride : selectedPeriodeId;
         try {
-            const [kRes, skRes, gRes, ktRes, abRes, jrRes, pRes, sRes, klRes, lrRes] = await Promise.all([
+            const pRes = await kelasService.getProgress(kelasId, periodeParam ? { periode_id: periodeParam } : undefined).catch(() => ({ data: { guru: [], kitab: [] } }));
+            const resolvedPeriodeId = periodeParam || (pRes?.data?.active_periode?.id ? String(pRes.data.active_periode.id) : '');
+            if (!periodeParam && resolvedPeriodeId) {
+                setSelectedPeriodeId(resolvedPeriodeId);
+            }
+
+            const [kRes, skRes, gRes, ktRes, abRes, jrRes, sRes, klRes, lrRes] = await Promise.all([
                 kelasService.getById(kelasId).catch(() => ({ data: null })),
                 kelasService.getSantri(kelasId).catch(() => ({ data: [] })),
                 kelasService.getGuru(kelasId).catch(() => ({ data: [] })),
                 kelasService.getKitab(kelasId).catch(() => ({ data: [] })),
-                absensiService.getAll({ kelas_id: String(kelasId), limit: 10 }).catch(() => ({ data: [] })),
-                kegiatanService.getAll({ kelas_id: String(kelasId), limit: 10 }).catch(() => ({ data: [] })),
-                kelasService.getProgress(kelasId).catch(() => ({ data: { guru: [], kitab: [] } })),
+                absensiService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
+                kegiatanService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
                 sesiService.getAll().catch(() => ({ data: [] })),
                 kalenderService.getAll().catch(() => ({ data: [] })),
                 liburRutinService.getAll().catch(() => ({ data: [] }))
@@ -194,6 +202,8 @@ export function KelasDetailPage() {
                 ...kitabForm,
                 kitab_id: parseInt(kitabForm.kitab_id as any) || 0,
                 total_halaman: parseInt(kitabForm.total_halaman as any) || 0,
+                tahun: parseInt(kitabForm.tahun as any) || new Date().getFullYear(),
+                status: kitabForm.status,
                 start_sesi_id: (parseInt(kitabForm.start_sesi_id as any) || undefined) as any,
                 target_sesi_id: (parseInt(kitabForm.target_sesi_id as any) || undefined) as any
             });
@@ -288,6 +298,15 @@ export function KelasDetailPage() {
             addToast('success', 'Target guru dihapus');
             fetchData();
         } catch { addToast('error', 'Gagal menghapus'); }
+    };
+
+    const handleToggleKitabStatus = async (mappingId: number, currentStatus?: string) => {
+        const nextStatus = currentStatus === 'arsip' ? 'aktif' : 'arsip';
+        try {
+            await kelasService.updateKitabStatus(kelasId, mappingId, nextStatus);
+            addToast('success', `Periode diubah menjadi ${nextStatus}`);
+            fetchData();
+        } catch { addToast('error', 'Gagal mengubah status periode'); }
     };
 
     const handleDeleteKitab = async (mappingId: number) => {
@@ -394,6 +413,48 @@ export function KelasDetailPage() {
                     >
                         <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
                     </button>
+                </div>
+            )}
+
+            {/* Global Periode Selector */}
+            {(progressData.periodes && progressData.periodes.length > 0) && (
+                <div className="card" style={{
+                    padding: '12px 16px',
+                    marginBottom: 18,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)'
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <Calendar size={18} style={{ color: 'var(--primary)' }} />
+                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>Periode Pengajian:</span>
+                        <select
+                            className="form-input"
+                            style={{ width: 'auto', minWidth: 240, minHeight: 40, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}
+                            value={selectedPeriodeId}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedPeriodeId(val);
+                                fetchData(val);
+                            }}
+                        >
+                            {progressData.periodes.map((p: any) => (
+                                <option key={p.id} value={String(p.id)}>
+                                    {p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '')} · {p.nama_kitab}{p.keterangan ? ` (${p.keterangan})` : ''} [{p.status === 'arsip' ? 'Arsip' : 'Aktif'}]
+                                </option>
+                            ))}
+                            <option value="all">Semua Periode</option>
+                        </select>
+                    </div>
+                    {progressData.active_periode && (
+                        <Badge variant={progressData.active_periode.status === 'arsip' ? 'warning' : 'success'}>
+                            {progressData.active_periode.status === 'arsip' ? 'Arsip' : 'Periode Aktif'} · {progressData.active_periode.tahun || (progressData.active_periode.start_date ? progressData.active_periode.start_date.slice(0, 4) : '-')}
+                        </Badge>
+                    )}
                 </div>
             )}
 
@@ -1210,16 +1271,30 @@ export function KelasDetailPage() {
                                                     <BookOpen size={22} />
                                                 </div>
                                                 <div style={kelasDetailStyles.kitabInfo}>
-                                                    <div style={kelasDetailStyles.kitabName}>{k.nama_kitab}</div>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                                        <div style={kelasDetailStyles.kitabName}>{k.nama_kitab}</div>
+                                                        <Badge variant={k.status === 'arsip' ? 'warning' : 'success'}>
+                                                            {k.tahun || (k.start_date ? k.start_date.slice(0, 4) : '-')} · {k.status === 'arsip' ? 'Arsip' : 'Aktif'}
+                                                        </Badge>
+                                                    </div>
                                                 </div>
                                                 {isAdmin && (
-                                                    <button
-                                                        className="btn btn-ghost"
-                                                        onClick={() => handleDeleteKitab(k.id)}
-                                                        style={kelasDetailStyles.deleteButton}
-                                                    >
-                                                        <Trash2 size={18} />
-                                                    </button>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                        <button
+                                                            className="btn btn-ghost btn-sm"
+                                                            onClick={() => handleToggleKitabStatus(k.id, k.status)}
+                                                            style={{ fontSize: 12, fontWeight: 700, minHeight: 36 }}
+                                                        >
+                                                            {k.status === 'arsip' ? 'Aktifkan' : 'Arsipkan'}
+                                                        </button>
+                                                        <button
+                                                            className="btn btn-ghost"
+                                                            onClick={() => handleDeleteKitab(k.id)}
+                                                            style={kelasDetailStyles.deleteButton}
+                                                        >
+                                                            <Trash2 size={18} />
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
 
@@ -1819,9 +1894,15 @@ export function KelasDetailPage() {
                             {libraryKitab.map(kt => <option key={kt.id} value={kt.id}>{kt.nama_kitab}</option>)}
                         </select>
                     </div>
-                    <div className="form-group">
-                        <label className="form-label">Total Halaman</label>
-                        <input type="number" className="form-input" placeholder="Contoh: 150" value={kitabForm.total_halaman} onChange={e => setKitabForm(f => ({ ...f, total_halaman: e.target.value }))} required />
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Total Halaman</label>
+                            <input type="number" className="form-input" placeholder="Contoh: 150" value={kitabForm.total_halaman} onChange={e => setKitabForm(f => ({ ...f, total_halaman: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Tahun Periode</label>
+                            <input type="number" className="form-input" placeholder="2026" value={kitabForm.tahun} onChange={e => setKitabForm(f => ({ ...f, tahun: e.target.value }))} required />
+                        </div>
                     </div>
                     <div className="grid-2-cols">
                         <div className="form-group">

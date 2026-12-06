@@ -17,6 +17,17 @@ absensi.get('/', authMiddleware, async (c) => {
     if (query.tanggal) { where += ' AND a.tanggal = ?'; params.push(query.tanggal); }
     if (query.sesi_id) { where += ' AND a.sesi_id = ?'; params.push(query.sesi_id); }
     if (query.kelas_id) { where += ' AND a.kelas_id = ?'; params.push(query.kelas_id); }
+    if (query.periode_id && query.periode_id !== 'all') {
+        const periode = await c.env.DB.prepare(
+            'SELECT kelas_id, start_date, target_date FROM kelas_kitab WHERE id = ?'
+        ).bind(Number(query.periode_id)).first<{ kelas_id: number; start_date: string | null; target_date: string | null }>();
+        if (periode) {
+            where += ' AND a.kelas_id = ?';
+            params.push(periode.kelas_id);
+            if (periode.start_date) { where += ' AND a.tanggal >= ?'; params.push(periode.start_date); }
+            if (periode.target_date) { where += ' AND a.tanggal <= ?'; params.push(periode.target_date); }
+        }
+    }
 
     // Role-based filtering
     if (user.role === 'santri') {

@@ -177,15 +177,15 @@ kelas.delete('/:id/guru/:mapping_id', authMiddleware, requireRole('admin'), asyn
     return successResponse(c, null, 'Target guru berhasil dihapus');
 });
 
-// GET /api/kelas/:id/kitab - Admin, Guru
-kelas.get('/:id/kitab', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+// GET /api/kelas/:id/kitab - Admin, Guru, or Member Santri
+kelas.get('/:id/kitab', authMiddleware, async (c) => {
     const id = parseInt(c.req.param('id'));
     const results = await c.env.DB.prepare(
         `SELECT kk.*, kt.nama_kitab
          FROM kelas_kitab kk
          JOIN kitab kt ON kk.kitab_id = kt.id
          WHERE kk.kelas_id = ? 
-         ORDER BY kt.nama_kitab ASC`
+         ORDER BY CASE WHEN kk.status = 'aktif' THEN 0 ELSE 1 END, kk.tahun DESC, kk.start_date DESC`
     ).bind(id).all();
     return successResponse(c, results.results);
 });
@@ -193,20 +193,35 @@ kelas.get('/:id/kitab', authMiddleware, requireRole('admin', 'guru'), async (c) 
 // POST /api/kelas/:id/kitab - Admin only
 kelas.post('/:id/kitab', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { kitab_id, total_halaman, keterangan, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
+    const { kitab_id, total_halaman, keterangan, start_date, start_sesi_id, target_date, target_sesi_id, tahun, status } = await c.req.json();
     if (!kitab_id) return errorResponse(c, 'Validation Error', 'Kitab wajib dipilih', 422);
+
+    const resolvedTahun = tahun || (start_date ? parseInt(String(start_date).slice(0, 4)) : new Date().getFullYear());
+    const resolvedStatus = status === 'arsip' ? 'arsip' : 'aktif';
 
     await c.env.DB.prepare(
         `INSERT OR REPLACE INTO kelas_kitab (
             kelas_id, kitab_id, total_halaman, keterangan, 
-            start_date, start_sesi_id, target_date, target_sesi_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+            start_date, start_sesi_id, target_date, target_sesi_id, tahun, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
         kelas_id, kitab_id, total_halaman || 0, keterangan || null,
-        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null
+        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null,
+        resolvedTahun, resolvedStatus
     ).run();
 
     return successResponse(c, null, 'Kompetensi materi berhasil ditambahkan');
+});
+
+// PATCH /api/kelas/:id/kitab/:mapping_id/status - Admin only
+kelas.patch('/:id/kitab/:mapping_id/status', authMiddleware, requireRole('admin'), async (c) => {
+    const mapping_id = parseInt(c.req.param('mapping_id'));
+    const { status } = await c.req.json();
+    if (status !== 'aktif' && status !== 'arsip') {
+        return errorResponse(c, 'Validation Error', 'Status harus aktif atau arsip', 422);
+    }
+    await c.env.DB.prepare('UPDATE kelas_kitab SET status = ? WHERE id = ?').bind(status, mapping_id).run();
+    return successResponse(c, null, `Periode materi diubah menjadi ${status}`);
 });
 
 // DELETE /api/kelas/:id/kitab/:mapping_id - Admin only
@@ -303,17 +318,42 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
         }
     }
 
+    // Periodes list for this class
+    const periodesRaw = await c.env.DB.prepare(`
+        SELECT kk.*, kt.nama_kitab
+        FROM kelas_kitab kk
+        JOIN kitab kt ON kk.kitab_id = kt.id
+        WHERE kk.kelas_id = ?
+        ORDER BY CASE WHEN kk.status = 'aktif' THEN 0 ELSE 1 END, kk.tahun DESC, kk.start_date DESC
+    `).bind(id).all<any>();
+    const periodes = periodesRaw.results || [];
+
+    const reqPeriode = c.req.query('periode_id');
+    let selectedPeriode: any = null;
+    if (reqPeriode !== 'all') {
+        if (reqPeriode && !isNaN(Number(reqPeriode))) {
+            selectedPeriode = periodes.find((p: any) => p.id === Number(reqPeriode)) || null;
+        } else {
+            selectedPeriode = periodes.find((p: any) => p.status === 'aktif') || periodes[0] || null;
+        }
+    }
+
+    const dateFilterSql = selectedPeriode?.start_date
+        ? ` AND tanggal >= '${selectedPeriode.start_date}'${selectedPeriode.target_date ? ` AND tanggal <= '${selectedPeriode.target_date}'` : ''}`
+        : '';
+
     // Guru Progress
+    const guruWhereExtra = selectedPeriode ? ` AND kg.kitab_id = ${Number(selectedPeriode.kitab_id)}` : '';
     const guruRaw = await c.env.DB.prepare(`
         SELECT 
             kg.*, g.nama as nama_guru, kt.nama_kitab,
             (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
              WHERE kelas_id = kg.kelas_id AND guru_id = kg.guru_id AND kitab_id = kg.kitab_id
-             AND (kg.jilid IS NULL OR jilid = kg.jilid)) as last_page
+             AND (kg.jilid IS NULL OR jilid = kg.jilid)${dateFilterSql}) as last_page
         FROM kelas_guru kg
         JOIN guru g ON kg.guru_id = g.id
         LEFT JOIN kitab kt ON kg.kitab_id = kt.id
-        WHERE kg.kelas_id = ?
+        WHERE kg.kelas_id = ?${guruWhereExtra}
     `).bind(id).all();
 
     const guruWithPacing = await Promise.all(guruRaw.results.map(async (kg: any) => {
@@ -331,6 +371,7 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
     }));
 
     // Kitab Progress (sum max page reached per jilid)
+    const kitabWhereExtra = selectedPeriode ? ` AND kk.id = ${Number(selectedPeriode.id)}` : '';
     const kitabRaw = await c.env.DB.prepare(`
         SELECT 
             kk.*, kt.nama_kitab,
@@ -338,11 +379,14 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
                 SELECT MAX(CAST(halaman AS INTEGER)) as max_hal
                 FROM kegiatan
                 WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id
+                AND (kk.start_date IS NULL OR tanggal >= kk.start_date)
+                AND (kk.target_date IS NULL OR tanggal <= kk.target_date)
                 GROUP BY jilid
             )) as current_page
         FROM kelas_kitab kk
         JOIN kitab kt ON kk.kitab_id = kt.id
-        WHERE kk.kelas_id = ?
+        WHERE kk.kelas_id = ?${kitabWhereExtra}
+        ORDER BY CASE WHEN kk.status = 'aktif' THEN 0 ELSE 1 END, kk.tahun DESC, kk.start_date DESC
     `).bind(id).all();
 
     const kitabWithPacing = await Promise.all(kitabRaw.results.map(async (kk: any) => {
@@ -361,6 +405,8 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
     return successResponse(c, {
         guru: guruWithPacing,
         kitab: kitabWithPacing,
+        periodes,
+        active_periode: selectedPeriode,
         current_sesi: currentSesiData || (activeSessions.length > 0 ? activeSessions.find(s => s.id === effectiveNowSesiId) : null)
     });
 });

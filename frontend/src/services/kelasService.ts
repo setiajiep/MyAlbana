@@ -55,16 +55,21 @@ export const kelasService = {
     async addKitab(id: number, data: {
         kitab_id: number; total_halaman?: number; keterangan?: string;
         start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number;
+        tahun?: number; status?: 'aktif' | 'arsip';
     }) {
         const res = await apiClient.post(`/api/kelas/${id}/kitab`, data);
+        return res.data;
+    },
+    async updateKitabStatus(id: number, mapping_id: number, status: 'aktif' | 'arsip') {
+        const res = await apiClient.patch(`/api/kelas/${id}/kitab/${mapping_id}/status`, { status });
         return res.data;
     },
     async deleteKitab(id: number, mapping_id: number) {
         const res = await apiClient.delete(`/api/kelas/${id}/kitab/${mapping_id}`);
         return res.data;
     },
-    async getProgress(id: number) {
-        const res = await apiClient.get(`/api/kelas/${id}/progress`);
+    async getProgress(id: number, params?: { periode_id?: string | number }) {
+        const res = await apiClient.get(`/api/kelas/${id}/progress`, { params });
         return res.data;
     }
 };

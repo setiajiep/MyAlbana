@@ -9,10 +9,22 @@ const kegiatan = new Hono<{ Bindings: Env }>();
 kegiatan.get('/', authMiddleware, async (c) => {
     const user = c.get('user');
     const query = c.req.query();
-    const { tanggal, kelas_id, guru_id } = query;
+    const { tanggal, kelas_id, guru_id, periode_id } = query;
 
     let where = 'WHERE 1=1';
     const params: any[] = [];
+
+    if (periode_id && periode_id !== 'all') {
+        const periode = await c.env.DB.prepare(
+            'SELECT kelas_id, kitab_id, start_date, target_date FROM kelas_kitab WHERE id = ?'
+        ).bind(Number(periode_id)).first<{ kelas_id: number; kitab_id: number; start_date: string | null; target_date: string | null }>();
+        if (periode) {
+            where += ' AND k.kelas_id = ? AND k.kitab_id = ?';
+            params.push(periode.kelas_id, periode.kitab_id);
+            if (periode.start_date) { where += ' AND k.tanggal >= ?'; params.push(periode.start_date); }
+            if (periode.target_date) { where += ' AND k.tanggal <= ?'; params.push(periode.target_date); }
+        }
+    }
 
     if (user.role === 'santri') {
         where += ' AND k.kelas_id IN (SELECT kelas_id FROM kelas_santri WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif")';
