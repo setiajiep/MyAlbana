@@ -84,7 +84,7 @@ export function TerobosanPage() {
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
-            const res = await kelasService.addTerobosan(DEFAULT_KELAS_ID, {
+            await kelasService.addTerobosan(DEFAULT_KELAS_ID, {
                 periode_id: pid,
                 tanggal: form.tanggal,
                 sesi_id: Number(form.sesi_id),
@@ -94,14 +94,7 @@ export function TerobosanPage() {
                 hadits_sampai: Number(form.hadits_sampai),
                 keterangan: form.keterangan || undefined
             });
-            if (res?.data?.wa_sent) {
-                addToast('success', res.message || 'Lembar terobosan disimpan & WA OTP terkirim ke guru');
-            } else {
-                addToast('success', 'Lembar terobosan berhasil disimpan');
-                if (res?.data?.wa_error) {
-                    addToast('error', `WA belum terkirim: ${res.data.wa_error}`);
-                }
-            }
+            addToast('success', 'Lembar terobosan berhasil disimpan');
 
             setIsModalOpen(false);
             setForm(f => ({ ...f, hadits_dari: '', hadits_sampai: '', keterangan: '' }));
@@ -246,7 +239,7 @@ export function TerobosanPage() {
                                                 display: 'inline-flex', alignItems: 'center'
                                             }}
                                         >
-                                            <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim WA'}
+                                            <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim Terobosan'}
                                         </button>
                                     )}
                                     {canEdit && (

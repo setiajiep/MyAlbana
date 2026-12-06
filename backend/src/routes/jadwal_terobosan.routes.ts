@@ -220,30 +220,7 @@ jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'gur
         Number(jilid) || 1, Number(hadits_dari), Number(hadits_sampai), keterangan || null
     ).run();
 
-    const guruRow = await c.env.DB.prepare('SELECT nama, nomor_whatsapp FROM guru WHERE id = ?')
-        .bind(Number(guru_id)).first<{ nama: string; nomor_whatsapp: string | null }>();
-    const sesiRow = await c.env.DB.prepare('SELECT nama_sesi FROM sesi WHERE id = ?')
-        .bind(Number(sesi_id)).first<{ nama_sesi: string }>();
-
-    let waStatus: { sent: boolean; error?: string } = { sent: false, error: 'Nomor WhatsApp guru belum terdaftar' };
-    if (guruRow?.nomor_whatsapp) {
-        const msg = formatTerobosanWaMessage({
-            nama_guru: guruRow.nama,
-            tanggal,
-            nama_sesi: sesiRow?.nama_sesi || '-',
-            jilid: Number(jilid) || 1,
-            hadits_dari: Number(hadits_dari),
-            hadits_sampai: Number(hadits_sampai),
-            keterangan: keterangan || null
-        });
-        waStatus = await sendWaOtp(c.env, guruRow.nomor_whatsapp, msg);
-    }
-
-    return successResponse(c, {
-        id: insertRes.meta.last_row_id,
-        wa_sent: waStatus.sent,
-        wa_error: waStatus.error
-    }, waStatus.sent ? 'Lembar terobosan disimpan & WA terkirim ke guru' : 'Lembar terobosan disimpan', 201);
+    return successResponse(c, { id: insertRes.meta.last_row_id }, 'Lembar terobosan berhasil disimpan', 201);
 });
 
 // POST /api/kelas/:id/terobosan/:item_id/kirim-wa
