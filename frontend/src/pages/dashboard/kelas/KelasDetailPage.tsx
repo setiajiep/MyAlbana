@@ -98,7 +98,7 @@ export function KelasDetailPage() {
 
             const [kRes, skRes, gRes, ktRes, abRes, jrRes, sRes, klRes, lrRes] = await Promise.all([
                 kelasService.getById(kelasId).catch(() => ({ data: null })),
-                kelasService.getSantri(kelasId).catch(() => ({ data: [] })),
+                kelasService.getSantri(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getGuru(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getKitab(kelasId).catch(() => ({ data: [] })),
                 absensiService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
@@ -167,9 +167,11 @@ export function KelasDetailPage() {
         if (selectedSantri.length === 0) return;
         setSubmitting(true);
         try {
-            await kelasService.addSantri(kelasId, selectedSantri);
-            addToast('success', 'Santri berhasil ditambahkan');
+            const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
+            await kelasService.addSantri(kelasId, selectedSantri, pid);
+            addToast('success', 'Santri berhasil didaftarkan ke periode ini');
             setIsSantriModalOpen(false);
+            setSelectedSantri([]);
             await fetchData();
         } catch { addToast('error', 'Gagal menambahkan santri'); }
         finally { setSubmitting(false); }
@@ -287,8 +289,8 @@ export function KelasDetailPage() {
     const handleDeleteSantri = async (santriId: number, nama: string) => {
         if (!confirm(`Keluarkan ${nama} dari kelas ini?`)) return;
         try {
-            await kelasService.deleteSantri(kelasId, santriId);
-            addToast('success', 'Santri dikeluarkan dari kelas');
+            await kelasService.deleteSantri(kelasId, santriId, selectedPeriodeId || undefined);
+            addToast('success', 'Santri dikeluarkan dari periode ini');
             fetchData();
         } catch { addToast('error', 'Gagal mengeluarkan santri'); }
     };
@@ -305,8 +307,8 @@ export function KelasDetailPage() {
     const handleToggleKitabStatus = async (mappingId: number, currentStatus?: string) => {
         const nextStatus = currentStatus === 'arsip' ? 'aktif' : 'arsip';
         try {
-            await kelasService.updateKitabStatus(kelasId, mappingId, nextStatus);
-            addToast('success', `Periode diubah menjadi ${nextStatus}`);
+            const res = await kelasService.updateKitabStatus(kelasId, mappingId, nextStatus);
+            addToast('success', res?.message || `Periode diubah menjadi ${nextStatus}`);
             fetchData();
         } catch { addToast('error', 'Gagal mengubah status periode'); }
     };
@@ -661,7 +663,7 @@ export function KelasDetailPage() {
                                                 </div>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
-                                                <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
+                                                <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'} style={kelasDetailStyles.statusBadge}>
                                                     {String(s.status || 'aktif').toUpperCase()}
                                                 </Badge>
                                                 {isAdmin && (

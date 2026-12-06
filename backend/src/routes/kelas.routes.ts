@@ -88,6 +88,7 @@ kelas.delete('/:id', authMiddleware, requireRole('admin'), async (c) => {
 kelas.get('/:id/santri', authMiddleware, async (c) => {
     const id = parseInt(c.req.param('id'));
     const user = c.get('user');
+    const reqPeriode = c.req.query('periode_id');
 
     if (user.role === 'santri') {
         const isMember = await c.env.DB.prepare(
@@ -96,44 +97,77 @@ kelas.get('/:id/santri', authMiddleware, async (c) => {
         if (!isMember) return errorResponse(c, 'Forbidden', 'Akses ditolak', 403);
     }
 
+    let whereExtra = '';
+    const params: any[] = [id];
+
+    if (reqPeriode !== 'all') {
+        let targetPeriodeId: number | null = null;
+        if (reqPeriode && !isNaN(Number(reqPeriode))) {
+            targetPeriodeId = Number(reqPeriode);
+        } else {
+            const activePeriode = await c.env.DB.prepare(
+                "SELECT id FROM kelas_kitab WHERE kelas_id = ? ORDER BY CASE WHEN status = 'aktif' THEN 0 ELSE 1 END, tahun DESC, start_date DESC LIMIT 1"
+            ).bind(id).first<{ id: number }>();
+            targetPeriodeId = activePeriode?.id || null;
+        }
+        if (targetPeriodeId) {
+            whereExtra = ' AND ks.periode_id = ?';
+            params.push(targetPeriodeId);
+        }
+    }
+
     const results = await c.env.DB.prepare(
-        `SELECT s.*, u.email, ks.status, ks.created_at as bergabung_pada 
+        `SELECT s.*, u.email, ks.status, ks.periode_id, ks.created_at as bergabung_pada 
          FROM santri s 
          LEFT JOIN users u ON s.user_id = u.id
          JOIN kelas_santri ks ON s.id = ks.santri_id 
-         WHERE ks.kelas_id = ? 
-         ORDER BY s.nama ASC`
-    ).bind(id).all();
+         WHERE ks.kelas_id = ?${whereExtra}
+         ORDER BY CASE WHEN ks.status = 'aktif' THEN 0 ELSE 1 END, s.nama ASC`
+    ).bind(...params).all();
     return successResponse(c, results.results);
 });
 
 // POST /api/kelas/:id/santri - Admin only
 kelas.post('/:id/santri', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { santri_ids } = await c.req.json(); // Array of santri_id
+    const { santri_ids, periode_id } = await c.req.json(); // Array of santri_id + optional periode_id
 
     if (!Array.isArray(santri_ids)) return errorResponse(c, 'Validation Error', 'santri_ids harus berupa array', 422);
 
-    for (const santri_id of santri_ids) {
-        // Ensure not already in an active kelas or this kelas
-        await c.env.DB.prepare(
-            "INSERT OR REPLACE INTO kelas_santri (kelas_id, santri_id, status) VALUES (?, ?, 'aktif')"
-        ).bind(kelas_id, santri_id).run();
+    let resolvedPeriodeId = periode_id ? Number(periode_id) : null;
+    if (!resolvedPeriodeId) {
+        const activePeriode = await c.env.DB.prepare(
+            "SELECT id FROM kelas_kitab WHERE kelas_id = ? ORDER BY CASE WHEN status = 'aktif' THEN 0 ELSE 1 END, tahun DESC, start_date DESC LIMIT 1"
+        ).bind(kelas_id).first<{ id: number }>();
+        resolvedPeriodeId = activePeriode?.id || null;
     }
 
-    return successResponse(c, null, 'Santri berhasil dimasukkan ke kelas');
+    for (const santri_id of santri_ids) {
+        await c.env.DB.prepare(
+            "INSERT OR REPLACE INTO kelas_santri (kelas_id, santri_id, periode_id, status) VALUES (?, ?, ?, 'aktif')"
+        ).bind(kelas_id, santri_id, resolvedPeriodeId).run();
+    }
+
+    return successResponse(c, null, 'Santri berhasil dimasukkan ke periode kelas');
 });
 
 // DELETE /api/kelas/:id/santri/:santri_id - Admin only
 kelas.delete('/:id/santri/:santri_id', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
     const santri_id = parseInt(c.req.param('santri_id'));
+    const periode_id = c.req.query('periode_id');
 
-    await c.env.DB.prepare(
-        'DELETE FROM kelas_santri WHERE kelas_id = ? AND santri_id = ?'
-    ).bind(kelas_id, santri_id).run();
+    if (periode_id && periode_id !== 'all' && !isNaN(Number(periode_id))) {
+        await c.env.DB.prepare(
+            'DELETE FROM kelas_santri WHERE kelas_id = ? AND santri_id = ? AND periode_id = ?'
+        ).bind(kelas_id, santri_id, Number(periode_id)).run();
+    } else {
+        await c.env.DB.prepare(
+            'DELETE FROM kelas_santri WHERE kelas_id = ? AND santri_id = ?'
+        ).bind(kelas_id, santri_id).run();
+    }
 
-    return successResponse(c, null, 'Santri berhasil dikeluarkan dari kelas');
+    return successResponse(c, null, 'Santri berhasil dikeluarkan dari periode kelas');
 });
 
 // GET /api/kelas/:id/guru - Admin, Guru
@@ -224,12 +258,21 @@ kelas.post('/:id/kitab', authMiddleware, requireRole('admin'), async (c) => {
 
 // PATCH /api/kelas/:id/kitab/:mapping_id/status - Admin only
 kelas.patch('/:id/kitab/:mapping_id/status', authMiddleware, requireRole('admin'), async (c) => {
+    const kelas_id = parseInt(c.req.param('id'));
     const mapping_id = parseInt(c.req.param('mapping_id'));
     const { status } = await c.req.json();
     if (status !== 'aktif' && status !== 'arsip') {
         return errorResponse(c, 'Validation Error', 'Status harus aktif atau arsip', 422);
     }
     await c.env.DB.prepare('UPDATE kelas_kitab SET status = ? WHERE id = ?').bind(status, mapping_id).run();
+
+    if (status === 'arsip') {
+        await c.env.DB.prepare(
+            "UPDATE kelas_santri SET status = 'lulus' WHERE kelas_id = ? AND periode_id = ? AND status = 'aktif'"
+        ).bind(kelas_id, mapping_id).run();
+        return successResponse(c, null, 'Periode diarsipkan dan santri aktif pada periode ini ditandai lulus');
+    }
+
     return successResponse(c, null, `Periode materi diubah menjadi ${status}`);
 });
 

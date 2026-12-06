@@ -21,16 +21,18 @@ export const kelasService = {
         const res = await apiClient.delete(`/api/kelas/${id}`);
         return res.data;
     },
-    async getSantri(id: number) {
-        const res = await apiClient.get(`/api/kelas/${id}/santri`);
+    async getSantri(id: number, params?: { periode_id?: string | number }) {
+        const res = await apiClient.get(`/api/kelas/${id}/santri`, { params });
         return res.data;
     },
-    async addSantri(id: number, santri_ids: number[]) {
-        const res = await apiClient.post(`/api/kelas/${id}/santri`, { santri_ids });
+    async addSantri(id: number, santri_ids: number[], periode_id?: number) {
+        const res = await apiClient.post(`/api/kelas/${id}/santri`, { santri_ids, periode_id });
         return res.data;
     },
-    async deleteSantri(id: number, santri_id: number) {
-        const res = await apiClient.delete(`/api/kelas/${id}/santri/${santri_id}`);
+    async deleteSantri(id: number, santri_id: number, periode_id?: string | number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/santri/${santri_id}`, {
+            params: periode_id ? { periode_id } : undefined
+        });
         return res.data;
     },
     async getGuru(id: number, params?: { periode_id?: string | number }) {
