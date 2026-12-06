@@ -87,6 +87,7 @@ export function KelasDetailPage() {
     const [materiFilter, setMateriFilter] = useState<'all' | 'active' | 'ontrack' | 'behind'>('all');
     const [kitabTabFilter, setKitabTabFilter] = useState<'all' | 'aktif' | 'arsip'>('all');
     const [expandedAbsensi, setExpandedAbsensi] = useState<Record<string, boolean>>({});
+    const [absensiStatusFilter, setAbsensiStatusFilter] = useState<'all' | 'hadir' | 'izin' | 'sakit' | 'alfa'>('all');
 
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
@@ -121,7 +122,7 @@ export function KelasDetailPage() {
                 kelasService.getSantri(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getGuru(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getKitab(kelasId).catch(() => ({ data: [] })),
-                absensiService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
+                absensiService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 500 }).catch(() => ({ data: [] })),
                 kegiatanService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
                 sesiService.getAll().catch(() => ({ data: [] })),
                 kalenderService.getAll().catch(() => ({ data: [] })),
@@ -593,7 +594,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(245, 158, 11, 0.4)"
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi Santri"
-                        badge={absensiHistory.length > 0 ? `${absensiHistory.length}` : undefined}
+                        badge={absensiHistory.length > 0 ? `${new Set(absensiHistory.map((a: any) => `${a.tanggal}__${a.sesi_id ?? a.nama_sesi}`)).size} Sesi` : undefined}
                         footerText="Kelola Absen"
                         onClick={() => setActiveTab('absensi')}
                     />
@@ -2203,10 +2204,55 @@ export function KelasDetailPage() {
                     })()}
 
                     {/* ABSENSI SECTION */}
-                    {activeTab === 'absensi' && (
+                    {activeTab === 'absensi' && (() => {
+                        const formatTanggalAbsen = (tgl: string) => {
+                            if (!tgl) return '-';
+                            const parts = tgl.split('T')[0].split('-').map(Number);
+                            if (parts.length === 3 && parts.every(n => !Number.isNaN(n))) {
+                                const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                                return d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+                            }
+                            return tgl;
+                        };
+                        const statusLabelMap: Record<string, string> = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alfa: 'Alfa' };
+                        const groupedMap: Record<string, { key: string; tanggal: string; sesi_id: number | null; nama_sesi: string; students: any[] }> = {};
+                        for (const curr of absensiHistory) {
+                            const tgl = (curr.tanggal || '').split('T')[0];
+                            const key = `${tgl}__${curr.sesi_id ?? curr.nama_sesi ?? 'sesi'}`;
+                            if (!groupedMap[key]) {
+                                groupedMap[key] = {
+                                    key,
+                                    tanggal: tgl,
+                                    sesi_id: curr.sesi_id ?? null,
+                                    nama_sesi: curr.nama_sesi || 'Sesi',
+                                    students: []
+                                };
+                            }
+                            groupedMap[key].students.push(curr);
+                        }
+                        const sessions = Object.values(groupedMap).sort((a, b) => {
+                            if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal);
+                            return (b.sesi_id || 0) - (a.sesi_id || 0);
+                        });
+                        const totalCounts = absensiHistory.reduce((c: { hadir: number; izin: number; sakit: number; alfa: number }, item: any) => {
+                            const st = (item.status || 'hadir').toLowerCase() as 'hadir' | 'izin' | 'sakit' | 'alfa';
+                            if (c[st] !== undefined) c[st] += 1;
+                            return c;
+                        }, { hadir: 0, izin: 0, sakit: 0, alfa: 0 });
+                        const totalRecords = absensiHistory.length;
+                        const hadirPct = totalRecords > 0 ? Math.round((totalCounts.hadir / totalRecords) * 100) : 0;
+
+                        return (
                         <div style={kelasDetailStyles.sectionContent}>
                             <div style={kelasDetailStyles.sectionActionBar}>
-                                <h3 style={kelasDetailStyles.sectionSubtitle}>Riwayat Kehadiran</h3>
+                                <div>
+                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Riwayat Kehadiran</h3>
+                                    {sessions.length > 0 && (
+                                        <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+                                            {sessions.length} sesi tercatat • Tingkat kehadiran {hadirPct}%
+                                        </p>
+                                    )}
+                                </div>
                                 {(isAdmin || isGuru) && (
                                     <button
                                         className="btn btn-primary"
@@ -2217,85 +2263,151 @@ export function KelasDetailPage() {
                                     </button>
                                 )}
                             </div>
-                            {absensiHistory.length === 0 ? (
+
+                            {sessions.length > 0 && (
+                                <div className="card" style={{ padding: '14px 16px', marginBottom: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                        {([
+                                            { id: 'all', label: `Semua (${totalRecords})` },
+                                            { id: 'hadir', label: `Hadir (${totalCounts.hadir})` },
+                                            { id: 'izin', label: `Izin (${totalCounts.izin})` },
+                                            { id: 'sakit', label: `Sakit (${totalCounts.sakit})` },
+                                            { id: 'alfa', label: `Alfa (${totalCounts.alfa})` },
+                                        ] as const).map(f => {
+                                            const active = absensiStatusFilter === f.id;
+                                            return (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setAbsensiStatusFilter(f.id)}
+                                                    style={{
+                                                        padding: '6px 12px',
+                                                        borderRadius: 999,
+                                                        fontSize: 12.5,
+                                                        fontWeight: 700,
+                                                        minHeight: 34,
+                                                        cursor: 'pointer',
+                                                        border: active ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                                        background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                                        color: active ? '#fff' : 'var(--text-secondary)',
+                                                        transition: 'background-color 0.2s ease, color 0.2s ease'
+                                                    }}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {sessions.length === 0 ? (
                                 <div className="card" style={kelasDetailStyles.emptyState}>
                                     <ClipboardList size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
                                     <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada catatan absensi.</p>
                                 </div>
                             ) : (
                                 <div style={kelasDetailStyles.absensiList}>
-                                    {Object.entries(
-                                        absensiHistory.reduce((acc: any, curr: any) => {
-                                            const dateKey = new Date(curr.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                                            const key = `${dateKey} | ${curr.nama_sesi}`;
-                                            if (!acc[key]) acc[key] = [];
-                                            acc[key].push(curr);
-                                            return acc;
-                                        }, {})
-                                    ).map(([sessionKey, students]: [string, any], idx: number) => {
-                                        const counts = students.reduce((c: any, item: any) => {
+                                    {sessions.map((session, idx: number) => {
+                                        const counts = session.students.reduce((c: any, item: any) => {
                                             const st = (item.status || 'hadir').toLowerCase();
                                             c[st] = (c[st] || 0) + 1;
                                             return c;
                                         }, { hadir: 0, izin: 0, sakit: 0, alfa: 0 });
-                                        const isSessionOpen = !!expandedAbsensi[sessionKey];
+                                        const filteredStudents = absensiStatusFilter === 'all'
+                                            ? session.students
+                                            : session.students.filter((a: any) => (a.status || 'hadir').toLowerCase() === absensiStatusFilter);
+                                        if (absensiStatusFilter !== 'all' && filteredStudents.length === 0) return null;
+                                        const isSessionOpen = !!expandedAbsensi[session.key] || absensiStatusFilter !== 'all';
+                                        const displayTitle = `${formatTanggalAbsen(session.tanggal)} • ${session.nama_sesi}`;
                                         return (
-                                        <div key={sessionKey} className="card" style={{
+                                        <div key={session.key} className="card" style={{
                                             ...kelasDetailStyles.absensiSessionCard,
                                             padding: 0,
                                             overflow: 'hidden',
                                             animationDelay: `${idx * 0.04}s`
                                         }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => setExpandedAbsensi(prev => ({ ...prev, [sessionKey]: !isSessionOpen }))}
-                                                aria-expanded={isSessionOpen}
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '14px 16px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    flexWrap: 'wrap',
-                                                    gap: 10,
-                                                    background: 'transparent',
-                                                    textAlign: 'left',
-                                                    cursor: 'pointer'
-                                                }}
-                                            >
-                                                <div style={kelasDetailStyles.absensiSessionTitle}>
-                                                    <Calendar size={16} style={{ color: 'var(--primary)' }} />
-                                                    <span>{sessionKey}</span>
-                                                </div>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginLeft: 'auto' }}>
-                                                    <Badge variant="success">H {counts.hadir}</Badge>
-                                                    {counts.izin > 0 && <Badge variant="warning">I {counts.izin}</Badge>}
-                                                    {counts.sakit > 0 && <Badge variant="info">S {counts.sakit}</Badge>}
-                                                    {counts.alfa > 0 && <Badge variant="error">A {counts.alfa}</Badge>}
-                                                    <ChevronRight
-                                                        size={16}
-                                                        style={{
-                                                            color: 'var(--text-muted)',
-                                                            transform: isSessionOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-                                                            transition: 'transform 0.2s ease',
-                                                            marginLeft: 2
-                                                        }}
-                                                    />
-                                                </div>
-                                            </button>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '14px 16px' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setExpandedAbsensi(prev => ({ ...prev, [session.key]: !expandedAbsensi[session.key] }))}
+                                                    aria-expanded={isSessionOpen}
+                                                    style={{
+                                                        flex: 1,
+                                                        minWidth: 200,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        flexWrap: 'wrap',
+                                                        gap: 10,
+                                                        background: 'transparent',
+                                                        textAlign: 'left',
+                                                        cursor: 'pointer',
+                                                        padding: 0
+                                                    }}
+                                                >
+                                                    <div style={kelasDetailStyles.absensiSessionTitle}>
+                                                        <Calendar size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                                        <span>{displayTitle}</span>
+                                                    </div>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginLeft: 'auto' }}>
+                                                        <Badge variant="success">H {counts.hadir}</Badge>
+                                                        {counts.izin > 0 && <Badge variant="warning">I {counts.izin}</Badge>}
+                                                        {counts.sakit > 0 && <Badge variant="info">S {counts.sakit}</Badge>}
+                                                        {counts.alfa > 0 && <Badge variant="error">A {counts.alfa}</Badge>}
+                                                        <ChevronRight
+                                                            size={16}
+                                                            style={{
+                                                                color: 'var(--text-muted)',
+                                                                transform: isSessionOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                                                                transition: 'transform 0.2s ease',
+                                                                marginLeft: 2
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </button>
+                                                {(isAdmin || isGuru) && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-secondary"
+                                                        title="Ubah absensi sesi ini"
+                                                        onClick={() => navigate(`/dashboard/absensi?kelas_id=${kelasId}&tanggal=${session.tanggal}${session.sesi_id ? `&sesi_id=${session.sesi_id}` : ''}`)}
+                                                        style={{ padding: '6px 10px', fontSize: 12, minHeight: 34, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                                                    >
+                                                        <Edit size={13} /> Ubah
+                                                    </button>
+                                                )}
+                                            </div>
                                             {isSessionOpen && (
-                                                <div style={{ ...kelasDetailStyles.absensiStudents, padding: '0 16px 16px', borderTop: '1px solid var(--border-light)', paddingTop: 12 }}>
-                                                    {students.map((a: any, sIdx: number) => {
+                                                <div style={{ ...kelasDetailStyles.absensiStudents, padding: '12px 16px 16px', borderTop: '1px solid var(--border-light)' }}>
+                                                    {filteredStudents.map((a: any, sIdx: number) => {
                                                         const st = (a.status || 'hadir').toLowerCase();
                                                         const variant = st === 'hadir' ? 'success' : st === 'izin' ? 'warning' : st === 'sakit' ? 'info' : 'error';
+                                                        const namaSantri = a.santri_nama || a.nama_santri || '-';
                                                         return (
                                                         <div key={a.id} style={{
                                                             ...kelasDetailStyles.absensiStudentItem,
+                                                            gap: 12,
                                                             animationDelay: `${sIdx * 0.02}s`
                                                         }}>
-                                                            <div style={{ ...kelasDetailStyles.absensiStudentName, minWidth: 0, flex: 1, wordBreak: 'break-word' }}>{a.santri_nama || a.nama_santri || '-'}</div>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                                                <SantriAvatar santri={{ nama: namaSantri, foto: a.santri_foto }} size={34} />
+                                                                <div style={{ minWidth: 0, flex: 1 }}>
+                                                                    <div style={{ ...kelasDetailStyles.absensiStudentName, wordBreak: 'break-word' }}>{namaSantri}</div>
+                                                                    {(a.waktu_absen || a.catatan) && (
+                                                                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2, fontSize: 11.5, color: 'var(--text-muted)' }}>
+                                                                            {a.waktu_absen && (
+                                                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                                                                    <Clock size={11} /> {a.waktu_absen}
+                                                                                </span>
+                                                                            )}
+                                                                            {a.catatan && <span>• {a.catatan}</span>}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
                                                             <Badge variant={variant}>
-                                                                {st.toUpperCase()}
+                                                                {statusLabelMap[st] || st.toUpperCase()}
                                                             </Badge>
                                                         </div>
                                                         );
@@ -2308,7 +2420,8 @@ export function KelasDetailPage() {
                                 </div>
                             )}
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {/* JURNAL SECTION */}
                     {activeTab === 'jurnal' && (

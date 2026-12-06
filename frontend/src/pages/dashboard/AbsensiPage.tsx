@@ -28,7 +28,7 @@ export function AbsensiPage() {
     // Input state
     const [santriList, setSantriList] = useState<Santri[]>([]);
     const [loading, setLoading] = useState(false);
-    const [tanggal, setTanggal] = useState(new Date().toISOString().split('T')[0]);
+    const [tanggal, setTanggal] = useState(searchParams.get('tanggal') || new Date().toISOString().split('T')[0]);
     const [sesiId, setSesiId] = useState<number>(0);
     const [kelasId, setKelasId] = useState<number>(parseInt(searchParams.get('kelas_id') || '0'));
     const [records, setRecords] = useState<Record<number, { status: AbsenStatus; catatan: string }>>({});
@@ -88,7 +88,10 @@ export function AbsensiPage() {
                 setKelasList(kRes.data);
                 const activeSesi = sRes.data.filter((s: any) => s.aktif);
                 setSesiList(activeSesi);
-                if (activeSesi.length > 0) setSesiId(activeSesi[0].id);
+                if (activeSesi.length > 0) {
+                    const sesiFromUrl = parseInt(searchParams.get('sesi_id') || '0');
+                    setSesiId(sesiFromUrl || activeSesi[0].id);
+                }
                 if (kRes.data.length > 0) {
                     const fromUrl = parseInt(searchParams.get('kelas_id') || '0');
                     setKelasId(fromUrl || kRes.data[0].id);

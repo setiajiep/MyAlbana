@@ -8,7 +8,10 @@ const absensi = new Hono<{ Bindings: Env }>();
 // GET /api/absensi
 absensi.get('/', authMiddleware, async (c) => {
     const query = c.req.query();
-    const { page, limit, offset } = getPagination(query);
+    const { page, offset: defaultOffset } = getPagination(query);
+    const limit = Math.min(1000, Math.max(1, parseInt(query.limit || '10', 10) || 10));
+    const offset = (page - 1) * limit;
+    void defaultOffset;
     const user = c.get('user');
 
     let where = 'WHERE 1=1';
@@ -43,7 +46,7 @@ absensi.get('/', authMiddleware, async (c) => {
     ).bind(...params).first<{ count: number }>();
 
     const results = await c.env.DB.prepare(
-        `SELECT a.*, s.nama as santri_nama, kl.nama_kelas, ses.nama_sesi
+        `SELECT a.*, s.nama as santri_nama, s.foto as santri_foto, kl.nama_kelas, ses.nama_sesi
      FROM absensi a 
      JOIN santri s ON a.santri_id = s.id 
      JOIN kelas kl ON a.kelas_id = kl.id
