@@ -5,6 +5,8 @@ export interface Env {
     JWT_SECRET: string;
     FRONTEND_URL: string;
     JWT_EXPIRY: string;
+    WA_OTP_GATEWAY_URL?: string;
+    WA_GATEWAY_TOKEN?: string;
 }
 
 // JWT payload type

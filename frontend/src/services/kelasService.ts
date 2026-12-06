@@ -102,5 +102,9 @@ export const kelasService = {
     async deleteTerobosan(id: number, item_id: number) {
         const res = await apiClient.delete(`/api/kelas/${id}/terobosan/${item_id}`);
         return res.data;
+    },
+    async sendTerobosanWa(id: number, item_id: number) {
+        const res = await apiClient.post(`/api/kelas/${id}/terobosan/${item_id}/kirim-wa`);
+        return res.data;
     }
 };

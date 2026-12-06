@@ -77,57 +77,14 @@ export function TerobosanPage() {
 
     useEffect(() => { loadData(); }, []);
 
-    const buildWaUrl = (item: {
-        guru_whatsapp?: string | null;
-        nama_guru?: string;
-        tanggal: string;
-        nama_sesi?: string;
-        jilid: number | string;
-        hadits_dari: number | string;
-        hadits_sampai: number | string;
-        keterangan?: string | null;
-    }) => {
-        const rawPhone = (item.guru_whatsapp || '').replace(/\D/g, '');
-        if (!rawPhone) return null;
-        const phone = rawPhone.startsWith('0') ? `62${rawPhone.slice(1)}` : rawPhone.startsWith('62') ? rawPhone : `62${rawPhone}`;
-
-        const d = new Date(item.tanggal + 'T00:00:00');
-        let tglFormatted = item.tanggal;
-        if (!isNaN(d.getTime())) {
-            const hari = d.toLocaleDateString('id-ID', { weekday: 'long' });
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            tglFormatted = `${hari}, ${dd}-${mm}-${yyyy}`;
-        }
-
-        const guruUpper = (item.nama_guru || 'USTADZ').replace(/\./g, '').trim().toUpperCase();
-        const dariFmt = Number(item.hadits_dari).toLocaleString('id-ID');
-        const sampaiFmt = Number(item.hadits_sampai).toLocaleString('id-ID');
-
-        const text = [
-            `Assalamu'alaikum ${guruUpper},`,
-            '',
-            'Izin melaporkan Update Terobosan:',
-            '',
-            tglFormatted,
-            `Waktu: ${item.nama_sesi || '-'}`,
-            `Jilid: ${item.jilid}`,
-            `Hadist: ${dariFmt} s/d ${sampaiFmt}`,
-            `Keterangan: ${item.keterangan || '-'}`,
-            '',
-            'Jazakumullahu khairo.'
-        ].join('\n');
-
-        return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-    };
+    const [sendingWaId, setSendingWaId] = useState<number | null>(null);
 
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
-            await kelasService.addTerobosan(DEFAULT_KELAS_ID, {
+            const res = await kelasService.addTerobosan(DEFAULT_KELAS_ID, {
                 periode_id: pid,
                 tanggal: form.tanggal,
                 sesi_id: Number(form.sesi_id),
@@ -137,24 +94,13 @@ export function TerobosanPage() {
                 hadits_sampai: Number(form.hadits_sampai),
                 keterangan: form.keterangan || undefined
             });
-            addToast('success', 'Lembar terobosan berhasil disimpan');
-
-            const selectedGuru = guruList.find(g => g.id === Number(form.guru_id));
-            const selectedSesi = sesiList.find(s => s.id === Number(form.sesi_id));
-            const waUrl = buildWaUrl({
-                guru_whatsapp: selectedGuru?.nomor_whatsapp,
-                nama_guru: selectedGuru?.nama,
-                tanggal: form.tanggal,
-                nama_sesi: selectedSesi?.nama_sesi,
-                jilid: form.jilid,
-                hadits_dari: form.hadits_dari,
-                hadits_sampai: form.hadits_sampai,
-                keterangan: form.keterangan
-            });
-            if (waUrl) {
-                window.open(waUrl, '_blank', 'noopener,noreferrer');
+            if (res?.data?.wa_sent) {
+                addToast('success', res.message || 'Lembar terobosan disimpan & WA OTP terkirim ke guru');
             } else {
-                addToast('error', 'Nomor WhatsApp guru belum terdaftar');
+                addToast('success', 'Lembar terobosan berhasil disimpan');
+                if (res?.data?.wa_error) {
+                    addToast('error', `WA belum terkirim: ${res.data.wa_error}`);
+                }
             }
 
             setIsModalOpen(false);
@@ -164,6 +110,18 @@ export function TerobosanPage() {
             addToast('error', 'Gagal menyimpan lembar terobosan');
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleSendWa = async (itemId: number) => {
+        setSendingWaId(itemId);
+        try {
+            const res = await kelasService.sendTerobosanWa(DEFAULT_KELAS_ID, itemId);
+            addToast('success', res?.message || 'Laporan WA terkirim ke guru');
+        } catch (err: any) {
+            addToast('error', err?.response?.data?.message || 'Gagal mengirim WA ke guru');
+        } finally {
+            setSendingWaId(null);
         }
     };
 
@@ -274,26 +232,23 @@ export function TerobosanPage() {
                                     <Badge variant="info">
                                         Hadits {t.hadits_dari} – {t.hadits_sampai}
                                     </Badge>
-                                    {(() => {
-                                        const waUrl = buildWaUrl(t);
-                                        return waUrl ? (
-                                            <a
-                                                href={waUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="btn btn-ghost btn-sm"
-                                                title="Kirim WA ke guru"
-                                                style={{
-                                                    height: 36, padding: '0 10px', gap: 6,
-                                                    color: 'var(--primary)', border: '1px solid var(--border)',
-                                                    borderRadius: 10, fontSize: 12, fontWeight: 700,
-                                                    display: 'inline-flex', alignItems: 'center', textDecoration: 'none'
-                                                }}
-                                            >
-                                                <MessageCircle size={14} /> WA
-                                            </a>
-                                        ) : null;
-                                    })()}
+                                    {t.guru_whatsapp && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            disabled={sendingWaId === t.id}
+                                            onClick={() => handleSendWa(t.id)}
+                                            title="Kirim WA via Gateway OTP"
+                                            style={{
+                                                height: 36, padding: '0 10px', gap: 6,
+                                                color: 'var(--primary)', border: '1px solid var(--border)',
+                                                borderRadius: 10, fontSize: 12, fontWeight: 700,
+                                                display: 'inline-flex', alignItems: 'center'
+                                            }}
+                                        >
+                                            <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim WA'}
+                                        </button>
+                                    )}
                                     {canEdit && (
                                         <button
                                             type="button"

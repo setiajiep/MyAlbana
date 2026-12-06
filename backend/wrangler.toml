@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 FRONTEND_URL = "https://ponpesburhanalbana.web.id"
 JWT_EXPIRY = "24h"
 JWT_SECRET = "myalbana-local-dev-secret-2025"
+WA_OTP_GATEWAY_URL = "https://waapi.hsblink.web.id/send-otp"
 
 [[d1_databases]]
 binding = "DB"

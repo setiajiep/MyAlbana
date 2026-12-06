@@ -116,6 +116,76 @@ jadwalTerobosan.get('/:id/terobosan', authMiddleware, async (c) => {
     return successResponse(c, results.results);
 });
 
+function formatTerobosanWaMessage(params: {
+    nama_guru: string;
+    tanggal: string;
+    nama_sesi: string;
+    jilid: number;
+    hadits_dari: number;
+    hadits_sampai: number;
+    keterangan?: string | null;
+}) {
+    const d = new Date(params.tanggal + 'T00:00:00');
+    let tglFormatted = params.tanggal;
+    if (!isNaN(d.getTime())) {
+        const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const hari = hariNames[d.getDay()] || '';
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        tglFormatted = `${hari}, ${dd}-${mm}-${yyyy}`;
+    }
+
+    const guruUpper = (params.nama_guru || 'USTADZ').replace(/\./g, '').trim().toUpperCase();
+    const formatHadits = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return [
+        `Assalamu'alaikum ${guruUpper},`,
+        '',
+        'Izin melaporkan Update Terobosan:',
+        '',
+        tglFormatted,
+        `Waktu: ${params.nama_sesi || '-'}`,
+        `Jilid: ${params.jilid}`,
+        `Hadist: ${formatHadits(params.hadits_dari)} s/d ${formatHadits(params.hadits_sampai)}`,
+        `Keterangan: ${params.keterangan || '-'}`,
+        '',
+        'Jazakumullahu khairo.'
+    ].join('\n');
+}
+
+async function sendWaOtp(env: Env, target: string, message: string): Promise<{ sent: boolean; error?: string }> {
+    const url = env.WA_OTP_GATEWAY_URL || 'https://waapi.hsblink.web.id/send-otp';
+    const token = env.WA_GATEWAY_TOKEN;
+    if (!token) return { sent: false, error: 'WA_GATEWAY_TOKEN belum dikonfigurasi' };
+
+    const rawPhone = (target || '').replace(/\D/g, '');
+    if (!rawPhone) return { sent: false, error: 'Nomor WhatsApp guru kosong' };
+    const normalized = rawPhone.startsWith('0') ? `62${rawPhone.slice(1)}` : rawPhone.startsWith('62') ? rawPhone : `62${rawPhone}`;
+
+    try {
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                target: normalized,
+                message,
+                session: 'otp'
+            })
+        });
+        const data: any = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data?.status) {
+            return { sent: false, error: data?.reason || `HTTP ${resp.status}` };
+        }
+        return { sent: true };
+    } catch (err: any) {
+        return { sent: false, error: err?.message || 'Gagal menghubungi WA OTP gateway' };
+    }
+}
+
 // POST /api/kelas/:id/terobosan
 jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
@@ -142,7 +212,7 @@ jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'gur
         resolvedPeriodeId = active?.id || null;
     }
 
-    await c.env.DB.prepare(
+    const insertRes = await c.env.DB.prepare(
         `INSERT INTO lembar_terobosan (kelas_id, periode_id, tanggal, sesi_id, guru_id, jilid, hadits_dari, hadits_sampai, keterangan)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
@@ -150,7 +220,61 @@ jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'gur
         Number(jilid) || 1, Number(hadits_dari), Number(hadits_sampai), keterangan || null
     ).run();
 
-    return successResponse(c, null, 'Lembar terobosan berhasil disimpan', 201);
+    const guruRow = await c.env.DB.prepare('SELECT nama, nomor_whatsapp FROM guru WHERE id = ?')
+        .bind(Number(guru_id)).first<{ nama: string; nomor_whatsapp: string | null }>();
+    const sesiRow = await c.env.DB.prepare('SELECT nama_sesi FROM sesi WHERE id = ?')
+        .bind(Number(sesi_id)).first<{ nama_sesi: string }>();
+
+    let waStatus: { sent: boolean; error?: string } = { sent: false, error: 'Nomor WhatsApp guru belum terdaftar' };
+    if (guruRow?.nomor_whatsapp) {
+        const msg = formatTerobosanWaMessage({
+            nama_guru: guruRow.nama,
+            tanggal,
+            nama_sesi: sesiRow?.nama_sesi || '-',
+            jilid: Number(jilid) || 1,
+            hadits_dari: Number(hadits_dari),
+            hadits_sampai: Number(hadits_sampai),
+            keterangan: keterangan || null
+        });
+        waStatus = await sendWaOtp(c.env, guruRow.nomor_whatsapp, msg);
+    }
+
+    return successResponse(c, {
+        id: insertRes.meta.last_row_id,
+        wa_sent: waStatus.sent,
+        wa_error: waStatus.error
+    }, waStatus.sent ? 'Lembar terobosan disimpan & WA terkirim ke guru' : 'Lembar terobosan disimpan', 201);
+});
+
+// POST /api/kelas/:id/terobosan/:item_id/kirim-wa
+jadwalTerobosan.post('/:id/terobosan/:item_id/kirim-wa', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const item_id = parseInt(c.req.param('item_id'));
+    const row = await c.env.DB.prepare(
+        `SELECT lt.*, g.nama as nama_guru, g.nomor_whatsapp as guru_whatsapp, s.nama_sesi
+         FROM lembar_terobosan lt
+         JOIN guru g ON lt.guru_id = g.id
+         JOIN sesi s ON lt.sesi_id = s.id
+         WHERE lt.id = ?`
+    ).bind(item_id).first<any>();
+
+    if (!row) return errorResponse(c, 'Not Found', 'Catatan terobosan tidak ditemukan', 404);
+    if (!row.guru_whatsapp) return errorResponse(c, 'Bad Request', 'Nomor WhatsApp guru belum terdaftar', 422);
+
+    const msg = formatTerobosanWaMessage({
+        nama_guru: row.nama_guru,
+        tanggal: row.tanggal,
+        nama_sesi: row.nama_sesi,
+        jilid: row.jilid,
+        hadits_dari: row.hadits_dari,
+        hadits_sampai: row.hadits_sampai,
+        keterangan: row.keterangan
+    });
+
+    const waStatus = await sendWaOtp(c.env, row.guru_whatsapp, msg);
+    if (!waStatus.sent) {
+        return errorResponse(c, 'Gateway Error', waStatus.error || 'Gagal mengirim WhatsApp', 502);
+    }
+    return successResponse(c, { wa_sent: true }, `Laporan terobosan terkirim ke ${row.nama_guru}`);
 });
 
 // DELETE /api/kelas/:id/terobosan/:item_id
