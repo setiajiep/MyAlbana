@@ -201,7 +201,7 @@ export function SantriPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
                     {santriList.map((s) => {
                         const waUrl = formatWaUrl(s.nomor_whatsapp);
-                        const initials = s.nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                        const initials = (s.nama || 'S').split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'S';
                         return (
                             <div
                                 key={s.id}
@@ -352,7 +352,7 @@ export function SantriPage() {
                                 fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 flexShrink: 0, border: '1px solid var(--border)'
                             }}>
-                                {detailModal.nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()}
+                                {(detailModal.nama || 'S').split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'S'}
                             </div>
                             <div style={{ minWidth: 0, flex: 1 }}>
                                 <div style={{ fontWeight: 700, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>

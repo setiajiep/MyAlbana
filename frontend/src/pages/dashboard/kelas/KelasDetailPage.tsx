@@ -553,10 +553,10 @@ export function KelasDetailPage() {
                                             }}
                                         >
                                             <div style={kelasDetailStyles.santriAvatar}>
-                                                {s.nama.charAt(0)}
+                                                {(s.nama || 'S').charAt(0).toUpperCase()}
                                             </div>
                                             <div style={kelasDetailStyles.santriInfo}>
-                                                <div style={kelasDetailStyles.santriName}>{s.nama}</div>
+                                                <div style={kelasDetailStyles.santriName}>{s.nama || '-'}</div>
                                                 <div style={kelasDetailStyles.santriRegion}>
                                                     <MapPin size={12} style={{ flexShrink: 0, color: 'var(--primary)' }} />
                                                     <span>{[s.desa, s.daerah].filter(Boolean).join(', ') || '-'}</span>
@@ -564,7 +564,7 @@ export function KelasDetailPage() {
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
                                                 <Badge variant={s.status === 'aktif' ? 'success' : 'error'} style={kelasDetailStyles.statusBadge}>
-                                                    {s.status.toUpperCase()}
+                                                    {String(s.status || 'aktif').toUpperCase()}
                                                 </Badge>
                                                 {isAdmin && (
                                                     <button
