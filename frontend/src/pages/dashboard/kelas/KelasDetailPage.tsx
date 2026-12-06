@@ -13,7 +13,7 @@ import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked as BookMarkedIcon,
     Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
-    Zap, Award, Calendar, Target,
+    Zap, Calendar, Target,
     FileText, Settings
 } from 'lucide-react';
 
@@ -771,69 +771,125 @@ export function KelasDetailPage() {
                                 </div>
                             ) : (
                                 progressData.kitab.map((k: any, idx: number) => {
-                                    const percent = k.total_halaman ? Math.min(100, (k.current_page || 0) / k.total_halaman * 100) : 0;
-                                    const targetPercent = k.total_halaman ? Math.min(100, (k.target_page_should || 0) / k.total_halaman * 100) : 0;
+                                    const totalHal = k.total_halaman || 0;
+                                    const currentHal = k.current_page || 0;
+                                    const targetHal = k.target_page_should || 0;
+                                    const remainingHal = Math.max(0, totalHal - currentHal);
+                                    const percent = totalHal ? Math.min(100, (currentHal / totalHal) * 100) : 0;
+                                    const targetPercent = totalHal ? Math.min(100, (targetHal / totalHal) * 100) : 0;
                                     const isBehind = percent < targetPercent - 1;
+                                    const diffPages = Math.max(0, Math.round(targetHal - currentHal));
 
                                     return (
                                         <div key={k.id} className="card" style={{
                                             ...kelasDetailStyles.materiCard,
-                                            animationDelay: `${idx * 0.1}s`
+                                            padding: '18px',
+                                            borderRadius: '18px',
+                                            background: 'var(--surface)',
+                                            border: '1px solid var(--border)',
+                                            animationDelay: `${idx * 0.05}s`
                                         }}>
-                                            <div style={kelasDetailStyles.materiHeader}>
-                                                <div style={kelasDetailStyles.materiIconWrapper}>
-                                                    <BookOpen size={24} />
-                                                </div>
-                                                <div style={kelasDetailStyles.materiInfo}>
-                                                    <h3 style={kelasDetailStyles.materiTitle}>{k.nama_kitab}</h3>
-                                                    <div style={kelasDetailStyles.materiMeta}>
-                                                        <span>Target: {k.total_halaman} Hal</span>
-                                                        <span style={kelasDetailStyles.metaDot}>•</span>
-                                                        <span style={kelasDetailStyles.materiTarget}>Sesi Ini: Hal {k.target_page_should || 0}</span>
+                                            <div style={{ ...kelasDetailStyles.materiHeader, flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 200px' }}>
+                                                    <div style={{
+                                                        ...kelasDetailStyles.materiIconWrapper,
+                                                        width: 44, height: 44, borderRadius: 12,
+                                                        background: 'var(--primary-glow)',
+                                                        color: 'var(--primary)',
+                                                        boxShadow: 'none',
+                                                        border: '1px solid var(--border)'
+                                                    }}>
+                                                        <BookOpen size={20} />
+                                                    </div>
+                                                    <div style={{ ...kelasDetailStyles.materiInfo, minWidth: 0 }}>
+                                                        <h3 style={{ ...kelasDetailStyles.materiTitle, fontSize: 16.5, wordBreak: 'break-word' }}>{k.nama_kitab}</h3>
+                                                        <div style={{ ...kelasDetailStyles.materiMeta, flexWrap: 'wrap', gap: 6 }}>
+                                                            <span>Total: {totalHal} Hal</span>
+                                                            <span style={kelasDetailStyles.metaDot}>·</span>
+                                                            <span>Sisa: {remainingHal} Hal</span>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                <div style={kelasDetailStyles.materiPercent}>
+
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto', flexShrink: 0 }}>
+                                                    {isBehind ? (
+                                                        <Badge variant="error">
+                                                            <Zap size={12} /> {diffPages > 0 ? `-${diffPages} hlm` : 'Tertinggal'}
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="success">
+                                                            <CheckCircle2 size={12} /> On Track
+                                                        </Badge>
+                                                    )}
                                                     <span style={{
-                                                        ...kelasDetailStyles.percentValue,
-                                                        color: isBehind ? '#ef4444' : 'var(--primary)'
+                                                        fontSize: 20,
+                                                        fontWeight: 800,
+                                                        color: isBehind ? '#dc2626' : 'var(--primary)'
                                                     }}>
                                                         {percent.toFixed(1)}%
                                                     </span>
-                                                    {isBehind && (
-                                                        <div style={kelasDetailStyles.behindWarning}>
-                                                            <Zap size={10} /> BEHIND
-                                                        </div>
-                                                    )}
                                                 </div>
                                             </div>
 
-                                            <div style={kelasDetailStyles.materiProgressContainer}>
-                                                <div style={kelasDetailStyles.materiProgressTrack}>
+                                            <div style={{ marginBottom: 14 }}>
+                                                <div style={{ ...kelasDetailStyles.materiProgressTrack, height: 12, background: 'var(--border-light)' }}>
                                                     <div style={{
                                                         ...kelasDetailStyles.materiProgressFill,
                                                         width: `${percent}%`,
+                                                        boxShadow: 'none',
                                                         background: isBehind
                                                             ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)'
-                                                            : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)'
+                                                            : 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)'
                                                     }} />
-                                                    <div style={{
-                                                        ...kelasDetailStyles.materiTargetMarker,
-                                                        left: `${targetPercent}%`
-                                                    }}>
-                                                        <div style={kelasDetailStyles.targetLabel}>TARGET</div>
+                                                    <div
+                                                        title={`Target ideal: Hal. ${targetHal}`}
+                                                        style={{
+                                                            ...kelasDetailStyles.materiTargetMarker,
+                                                            left: `${targetPercent}%`,
+                                                            color: 'var(--primary)'
+                                                        }}
+                                                    >
+                                                        <Target size={14} />
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div style={kelasDetailStyles.materiFooter}>
-                                                <div style={kelasDetailStyles.materiDate}>
-                                                    <Calendar size={12} />
-                                                    <span>Mulai: {k.start_date || '-'}</span>
+                                            <div style={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))',
+                                                gap: 10,
+                                                padding: '12px 14px',
+                                                borderRadius: 12,
+                                                background: 'var(--surface-hover)',
+                                                border: '1px solid var(--border-light)',
+                                                fontSize: 13
+                                            }}>
+                                                <div>
+                                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700 }}>Capaian Saat Ini</div>
+                                                    <div style={{ fontWeight: 700, color: isBehind ? '#dc2626' : 'var(--text-primary)' }}>
+                                                        Hal. {currentHal}
+                                                    </div>
                                                 </div>
-                                                <div style={kelasDetailStyles.materiCurrent}>
-                                                    <Award size={14} />
-                                                    <span>Saat ini: Halaman {k.current_page || 0}</span>
+                                                <div>
+                                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700 }}>Target Ideal</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--primary)' }}>
+                                                        Hal. {targetHal}
+                                                    </div>
                                                 </div>
+                                                <div>
+                                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700 }}>Mulai</div>
+                                                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                                        {k.start_date || '-'}
+                                                    </div>
+                                                </div>
+                                                {k.target_date && (
+                                                    <div>
+                                                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700 }}>Target Khatam</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                                            {k.target_date}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     );
