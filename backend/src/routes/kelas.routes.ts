@@ -139,32 +139,41 @@ kelas.delete('/:id/santri/:santri_id', authMiddleware, requireRole('admin'), asy
 // GET /api/kelas/:id/guru - Admin, Guru
 kelas.get('/:id/guru', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
+    const periode_id = c.req.query('periode_id');
+    let whereExtra = '';
+    const params: any[] = [id];
+
+    if (periode_id && periode_id !== 'all' && !isNaN(Number(periode_id))) {
+        whereExtra = ` AND (kg.periode_id = ? OR (kg.periode_id IS NULL AND kg.kitab_id = (SELECT kitab_id FROM kelas_kitab WHERE id = ?)))`;
+        params.push(Number(periode_id), Number(periode_id));
+    }
+
     const results = await c.env.DB.prepare(
         `SELECT kg.*, g.nama, kt.nama_kitab 
          FROM kelas_guru kg
          JOIN guru g ON kg.guru_id = g.id 
          LEFT JOIN kitab kt ON kg.kitab_id = kt.id
-         WHERE kg.kelas_id = ? 
-         ORDER BY g.nama ASC`
-    ).bind(id).all();
+         WHERE kg.kelas_id = ?${whereExtra}
+         ORDER BY kg.jilid ASC, g.nama ASC`
+    ).bind(...params).all();
     return successResponse(c, results.results);
 });
 
 // POST /api/kelas/:id/guru - Admin only
 kelas.post('/:id/guru', authMiddleware, requireRole('admin'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
-    const { guru_id, kitab_id, jilid, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id } = await c.req.json();
+    const { guru_id, kitab_id, jilid, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id, periode_id } = await c.req.json();
 
     if (!guru_id) return errorResponse(c, 'Validation Error', 'Guru wajib dipilih', 422);
 
     await c.env.DB.prepare(
         `INSERT INTO kelas_guru (
             kelas_id, guru_id, kitab_id, jilid, start_page, end_page, target_label, 
-            start_date, start_sesi_id, target_date, target_sesi_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            start_date, start_sesi_id, target_date, target_sesi_id, periode_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
         kelas_id, guru_id, kitab_id || null, jilid || null, start_page || null, end_page || null, target_label || null,
-        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null
+        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null, periode_id || null
     ).run();
 
     return successResponse(c, null, 'Target guru berhasil dikonfigurasi', 201);
@@ -343,7 +352,9 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
         : '';
 
     // Guru Progress
-    const guruWhereExtra = selectedPeriode ? ` AND kg.kitab_id = ${Number(selectedPeriode.kitab_id)}` : '';
+    const guruWhereExtra = selectedPeriode
+        ? ` AND (kg.periode_id = ${Number(selectedPeriode.id)} OR (kg.periode_id IS NULL AND kg.kitab_id = ${Number(selectedPeriode.kitab_id)}))`
+        : '';
     const guruRaw = await c.env.DB.prepare(`
         SELECT 
             kg.*, g.nama as nama_guru, kt.nama_kitab,

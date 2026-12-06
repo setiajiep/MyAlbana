@@ -33,13 +33,13 @@ export const kelasService = {
         const res = await apiClient.delete(`/api/kelas/${id}/santri/${santri_id}`);
         return res.data;
     },
-    async getGuru(id: number) {
-        const res = await apiClient.get(`/api/kelas/${id}/guru`);
+    async getGuru(id: number, params?: { periode_id?: string | number }) {
+        const res = await apiClient.get(`/api/kelas/${id}/guru`, { params });
         return res.data;
     },
     async addGuru(id: number, data: {
         guru_id: number; kitab_id?: number; jilid?: number; start_page?: number; end_page?: number; target_label?: string;
-        start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number;
+        start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number; periode_id?: number;
     }) {
         const res = await apiClient.post(`/api/kelas/${id}/guru`, data);
         return res.data;

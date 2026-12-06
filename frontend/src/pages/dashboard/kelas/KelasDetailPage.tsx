@@ -71,7 +71,7 @@ export function KelasDetailPage() {
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
         start_date: new Date().toISOString().split('T')[0], start_sesi_id: 0,
-        target_date: '', target_sesi_id: 0
+        target_date: '', target_sesi_id: 0, periode_id: 0
     });
     const [kitabForm, setKitabForm] = useState({
         kitab_id: 0, total_halaman: '', keterangan: '',
@@ -99,7 +99,7 @@ export function KelasDetailPage() {
             const [kRes, skRes, gRes, ktRes, abRes, jrRes, sRes, klRes, lrRes] = await Promise.all([
                 kelasService.getById(kelasId).catch(() => ({ data: null })),
                 kelasService.getSantri(kelasId).catch(() => ({ data: [] })),
-                kelasService.getGuru(kelasId).catch(() => ({ data: [] })),
+                kelasService.getGuru(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getKitab(kelasId).catch(() => ({ data: [] })),
                 absensiService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
                 kegiatanService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
@@ -186,7 +186,8 @@ export function KelasDetailPage() {
                 start_page: parseInt(guruForm.start_page) || 0,
                 end_page: parseInt(guruForm.end_page) || 0,
                 start_sesi_id: parseInt(guruForm.start_sesi_id as any) || 0,
-                target_sesi_id: parseInt(guruForm.target_sesi_id as any) || 0
+                target_sesi_id: parseInt(guruForm.target_sesi_id as any) || 0,
+                periode_id: parseInt(guruForm.periode_id as any) || undefined
             });
             addToast('success', 'Target guru berhasil dikonfigurasi');
             setIsGuruModalOpen(false);
@@ -337,24 +338,35 @@ export function KelasDetailPage() {
 
         const gurus = gRes.data || [];
         const kitsInClass = ktRes.data || [];
-        setLibraryKitab(libRes.data || []);
+        const libs = libRes.data || [];
+        setLibraryKitab(libs);
         setAvailableGuru(gurus);
 
-        // Reset and initialize form
+        // Prefer currently selected periode (or active periode) for auto-fill
+        const activePeriode =
+            (selectedPeriodeId && selectedPeriodeId !== 'all'
+                ? kitsInClass.find((k: any) => String(k.id) === selectedPeriodeId)
+                : null) ||
+            kitsInClass.find((k: any) => k.status !== 'arsip') ||
+            kitsInClass[0];
+
         const initialGuruId = gurus.length > 0 ? gurus[0].id : 0;
-        const initialKitabId = kitsInClass.length > 0 ? kitsInClass[0].kitab_id : 0;
+        const initialKitabId = activePeriode ? activePeriode.kitab_id : 0;
+        const kitabData = libs.find((k: any) => k.id === initialKitabId);
+        const firstJilid = kitabData?.jilid?.[0];
 
         setGuruForm({
             guru_id: initialGuruId,
             kitab_id: initialKitabId,
-            jilid: 1,
-            start_page: '1',
-            end_page: '100',
-            target_label: '',
-            start_date: new Date().toISOString().split('T')[0],
-            start_sesi_id: sesiList.length > 0 ? sesiList[0].id : 0,
-            target_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            target_sesi_id: sesiList.length > 0 ? sesiList[sesiList.length - 1].id : 0
+            jilid: firstJilid ? firstJilid.nomor_jilid : 1,
+            start_page: firstJilid ? String(firstJilid.halaman_awal) : '1',
+            end_page: firstJilid ? String(firstJilid.halaman_akhir) : '100',
+            target_label: activePeriode?.keterangan || '',
+            start_date: activePeriode?.start_date || new Date().toISOString().split('T')[0],
+            start_sesi_id: activePeriode?.start_sesi_id || (sesiList.length > 0 ? sesiList[0].id : 0),
+            target_date: activePeriode?.target_date || new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            target_sesi_id: activePeriode?.target_sesi_id || (sesiList.length > 0 ? sesiList[sesiList.length - 1].id : 0),
+            periode_id: activePeriode ? activePeriode.id : 0
         });
     };
 
