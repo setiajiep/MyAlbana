@@ -150,7 +150,7 @@ export function KelasListPage() {
                 </div>
             </div>
 
-            <div className="auto-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
+            <div className="auto-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
                 {loading ? (
                     Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className="card" style={{ height: 160, borderRadius: '24px', animation: 'pulse 1.5s infinite', background: 'white' }} />

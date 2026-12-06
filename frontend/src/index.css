@@ -53,6 +53,11 @@
   padding: 0;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--background);
@@ -99,6 +104,7 @@ button {
   display: flex;
   min-height: 100vh;
   width: 100%;
+  overflow-x: clip;
 }
 
 .main-content {
@@ -592,6 +598,16 @@ button {
 }
 
 @media (max-width: 640px) {
+  .toast-container {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+  .toast {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
   .modal-overlay {
     padding: 0;
   }
@@ -654,7 +670,7 @@ button {
 
 @media (max-width: 768px) {
   .page-container {
-    padding: 16px;
+    padding: 16px 14px calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
   }
   .card {
     padding: 16px;
@@ -666,10 +682,16 @@ button {
   }
   .btn {
     padding: 11px 18px;
+    min-height: 44px;
     width: 100%;
   }
+  .btn-sm,
+  .btn-ghost {
+    width: auto;
+  }
   .topbar {
-    padding: 0 16px;
+    padding: 0 14px;
+    height: 64px;
   }
   .grid-2-cols,
   .auto-grid {
@@ -692,6 +714,10 @@ button {
 
   /* Mobile Cards for Tables */
   .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-wrapper:has(.mobile-cards) {
     border: none;
     background: transparent;
     padding: 0;
@@ -763,7 +789,8 @@ button {
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--bottom-nav-height);
+  height: calc(var(--bottom-nav-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
   background: var(--surface);
   display: flex;
   align-items: center;
@@ -777,7 +804,10 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  min-height: 44px;
+  padding: 6px 4px;
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
@@ -1157,13 +1187,22 @@ button {
   .premium-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 20px;
-    padding: 20px;
-    border-radius: 20px;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border-radius: 18px;
   }
-  
+
+  .premium-header-content {
+    gap: 14px;
+  }
+
+  .premium-header-icon-box {
+    padding: 10px;
+  }
+
   .premium-header-title {
-    font-size: 24px;
+    font-size: 21px;
   }
 }
 

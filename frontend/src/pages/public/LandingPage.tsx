@@ -201,11 +201,6 @@ export function LandingPage() {
                 <div className="landing-container">
                     <div className="hero-grid">
                         <div>
-                            <div className="hero-badge">
-                                <span className="hero-badge-dot" />
-                                <span>Yayasan Burhan Albana Badri · SK Kemenkumham 2022</span>
-                            </div>
-
                             <h1 className="hero-headline">
                                 Membina Generus <span className="headline-accent">Alim-Faqih, Berakhlakul Karimah &amp; Mandiri</span>
                             </h1>

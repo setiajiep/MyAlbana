@@ -70,8 +70,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                         }
                     }}
                     className="btn-ghost"
+                    aria-label="Toggle Menu"
                     style={{ 
-                        width: '38px', height: '38px', borderRadius: '10px', 
+                        width: '44px', height: '44px', borderRadius: '10px', 
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         background: 'var(--surface-hover)'
                     }}
@@ -97,7 +98,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onMenuClick, onCollapseToggle })
                     {notifOpen && (
                         <div className="card animate-fade-in" style={{
                             position: 'absolute', top: '100%', right: -10, marginTop: '8px',
-                            width: '300px', padding: 0, zIndex: 110, overflow: 'hidden'
+                            width: 'min(300px, calc(100vw - 24px))', padding: 0, zIndex: 110, overflow: 'hidden'
                         }}>
                             <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <h4 style={{ fontSize: '14px', fontWeight: 600 }}>Notifikasi</h4>

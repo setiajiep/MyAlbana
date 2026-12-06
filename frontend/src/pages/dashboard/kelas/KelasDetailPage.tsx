@@ -1694,7 +1694,7 @@ const kelasDetailStyles: any = {
     },
     hubGrid: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
         gap: '20px',
         padding: '24px 8px'
     },
@@ -1869,7 +1869,7 @@ const kelasDetailStyles: any = {
     },
     progresGrid: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
         gap: '16px'
     },
     progresItemCard: {
@@ -2457,7 +2457,7 @@ const kelasDetailStyles: any = {
     },
     liburRutinList: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
         gap: '12px'
     },
     liburRutinCard: {

@@ -234,7 +234,7 @@ export function RegisterPage() {
                                     <input type="email" className="form-input" style={{ borderRadius: 14, padding: '14px 18px' }} value={form.email} onChange={update('email')} required placeholder="email@contoh.com" />
                                 </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                                <div className="grid-2-cols">
                                     <div className="form-group">
                                         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 800, color: '#475569', marginBottom: 8 }}>
                                             <Lock size={14} color="var(--primary)" /> PASSWORD

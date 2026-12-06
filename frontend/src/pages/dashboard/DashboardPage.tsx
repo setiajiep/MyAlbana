@@ -96,11 +96,11 @@ export function DashboardPage() {
             </div>
 
             {/* Stats Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '32px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px', marginBottom: '28px' }}>
                 {renderStatCards()}
             </div>
 
-            <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '32px', alignItems: 'start' }}>
+            <div className="dashboard-grid">
                 {/* Main Content Area */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
                     
