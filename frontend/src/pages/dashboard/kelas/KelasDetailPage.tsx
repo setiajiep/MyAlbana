@@ -65,6 +65,7 @@ export function KelasDetailPage() {
     const [detailSantri, setDetailSantri] = useState<any>(null);
     const [progresFilter, setProgresFilter] = useState<'all' | 'ontrack' | 'behind'>('all');
     const [materiFilter, setMateriFilter] = useState<'all' | 'active' | 'ontrack' | 'behind'>('all');
+    const [kitabTabFilter, setKitabTabFilter] = useState<'all' | 'aktif' | 'arsip'>('all');
     const [expandedAbsensi, setExpandedAbsensi] = useState<Record<string, boolean>>({});
 
     const [guruForm, setGuruForm] = useState({
@@ -1248,81 +1249,189 @@ export function KelasDetailPage() {
                     )}
 
                     {/* KITAB SECTION */}
-                    {activeTab === 'kitab' && (
+                    {activeTab === 'kitab' && (() => {
+                        const formatDateId = (iso?: string) => {
+                            if (!iso) return '-';
+                            const d = new Date(iso + 'T00:00:00');
+                            if (isNaN(d.getTime())) return iso;
+                            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                        };
+
+                        const aktifCount = kitabInKelas.filter(k => k.status !== 'arsip').length;
+                        const arsipCount = kitabInKelas.filter(k => k.status === 'arsip').length;
+                        const filteredKurikulum = kitabInKelas.filter(k => {
+                            if (kitabTabFilter === 'aktif') return k.status !== 'arsip';
+                            if (kitabTabFilter === 'arsip') return k.status === 'arsip';
+                            return true;
+                        });
+
+                        return (
                         <div style={kelasDetailStyles.sectionContent}>
-                            <div style={kelasDetailStyles.sectionActionBar}>
-                                <h3 style={kelasDetailStyles.sectionSubtitle}>Kurikulum Kelas</h3>
-                                {isAdmin && (
-                                    <button className="btn btn-primary" onClick={openKitabModal} style={kelasDetailStyles.addButton}>
-                                        <Plus size={18} /> Tambah Kitab
-                                    </button>
-                                )}
-                            </div>
-                            <div style={kelasDetailStyles.kitabGrid}>
-                                {kitabInKelas.length === 0 ? (
-                                    <div className="card" style={kelasDetailStyles.emptyState}>
-                                        <BookOpen size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
-                                        <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada materi pelajaran.</p>
+                            <div className="card" style={{ ...kelasDetailStyles.progresCard, padding: '20px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.progresTitle}>Kurikulum &amp; Periode Pengajian</h3>
+                                        <p style={kelasDetailStyles.progresDescription}>Kelola daftar kitab, tahun periode, dan status aktif atau arsip</p>
                                     </div>
-                                ) : (
-                                    kitabInKelas.map((k: any, idx: number) => (
-                                        <div key={k.id} className="card" style={{
-                                            ...kelasDetailStyles.kitabCard,
-                                            animationDelay: `${idx * 0.05}s`
-                                        }}>
-                                            <div style={kelasDetailStyles.kitabHeader}>
-                                                <div style={kelasDetailStyles.kitabIconWrapper}>
-                                                    <BookOpen size={22} />
-                                                </div>
-                                                <div style={kelasDetailStyles.kitabInfo}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                                        <div style={kelasDetailStyles.kitabName}>{k.nama_kitab}</div>
-                                                        <Badge variant={k.status === 'arsip' ? 'warning' : 'success'}>
-                                                            {k.tahun || (k.start_date ? k.start_date.slice(0, 4) : '-')} · {k.status === 'arsip' ? 'Arsip' : 'Aktif'}
-                                                        </Badge>
+                                    {isAdmin && (
+                                        <button className="btn btn-primary" onClick={openKitabModal} style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}>
+                                            <Plus size={18} /> Tambah Kitab
+                                        </button>
+                                    )}
+                                </div>
+
+                                {kitabInKelas.length > 0 && (
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+                                        {[
+                                            { id: 'all' as const, label: `Semua (${kitabInKelas.length})` },
+                                            { id: 'aktif' as const, label: `Aktif (${aktifCount})` },
+                                            { id: 'arsip' as const, label: `Arsip (${arsipCount})` },
+                                        ].map(f => {
+                                            const active = kitabTabFilter === f.id;
+                                            return (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setKitabTabFilter(f.id)}
+                                                    style={{
+                                                        padding: '8px 14px',
+                                                        minHeight: 44,
+                                                        borderRadius: 999,
+                                                        fontSize: 12.5,
+                                                        fontWeight: active ? 700 : 600,
+                                                        background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                                        color: active ? 'var(--ivory)' : 'var(--text-secondary)',
+                                                        border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                                        transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
+                                    {filteredKurikulum.length === 0 ? (
+                                        <div style={kelasDetailStyles.emptyState}>
+                                            <BookOpen size={44} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                            <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>
+                                                {kitabInKelas.length === 0 ? 'Belum ada materi pelajaran.' : 'Tidak ada materi pada filter ini.'}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        filteredKurikulum.map((k: any, idx: number) => {
+                                            const isArsip = k.status === 'arsip';
+                                            const yr = k.tahun || (k.start_date ? k.start_date.slice(0, 4) : '-');
+                                            return (
+                                            <div key={k.id} style={{
+                                                padding: '18px',
+                                                borderRadius: '18px',
+                                                background: isArsip ? 'var(--surface-hover)' : 'var(--surface)',
+                                                border: isArsip ? '1px solid var(--border-light)' : '1.5px solid var(--primary)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 14,
+                                                animationDelay: `${idx * 0.05}s`
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                                        <div style={{
+                                                            width: 42, height: 42, borderRadius: 12,
+                                                            background: isArsip ? 'var(--surface)' : 'var(--primary-glow)',
+                                                            color: isArsip ? 'var(--text-muted)' : 'var(--primary)',
+                                                            border: '1px solid var(--border)',
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                                                        }}>
+                                                            <BookOpen size={20} />
+                                                        </div>
+                                                        <div style={{ minWidth: 0 }}>
+                                                            <div style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                                                                {k.nama_kitab}
+                                                            </div>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                                                                <Badge variant={isArsip ? 'warning' : 'success'}>
+                                                                    {yr} · {isArsip ? 'Arsip' : 'Aktif'}
+                                                                </Badge>
+                                                                {k.keterangan && (
+                                                                    <span style={{
+                                                                        fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)',
+                                                                        background: 'var(--surface)', border: '1px solid var(--border-light)',
+                                                                        padding: '2px 8px', borderRadius: 999
+                                                                    }}>
+                                                                        {k.keterangan}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
+
+                                                <div style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                                    gap: 8,
+                                                    padding: '10px 12px',
+                                                    borderRadius: 12,
+                                                    background: isArsip ? 'var(--surface)' : 'var(--surface-hover)',
+                                                    border: '1px solid var(--border-light)',
+                                                    fontSize: 12.5
+                                                }}>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Volume</div>
+                                                        <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>
+                                                            {(k.total_halaman || 0).toLocaleString('id-ID')} hal
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Mulai</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                                            {formatDateId(k.start_date)}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Target</div>
+                                                        <div style={{ fontWeight: 700, color: isArsip ? 'var(--text-secondary)' : 'var(--primary)' }}>
+                                                            {formatDateId(k.target_date)}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
                                                 {isAdmin && (
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingTop: 4 }}>
                                                         <button
+                                                            type="button"
                                                             className="btn btn-ghost btn-sm"
                                                             onClick={() => handleToggleKitabStatus(k.id, k.status)}
-                                                            style={{ fontSize: 12, fontWeight: 700, minHeight: 36 }}
+                                                            style={{
+                                                                fontSize: 12, fontWeight: 700, minHeight: 38, padding: '6px 12px',
+                                                                borderRadius: 10, border: '1px solid var(--border)', background: 'var(--surface)'
+                                                            }}
                                                         >
-                                                            {k.status === 'arsip' ? 'Aktifkan' : 'Arsipkan'}
+                                                            {isArsip ? 'Aktifkan Periode' : 'Arsipkan'}
                                                         </button>
                                                         <button
+                                                            type="button"
                                                             className="btn btn-ghost"
                                                             onClick={() => handleDeleteKitab(k.id)}
-                                                            style={kelasDetailStyles.deleteButton}
+                                                            aria-label="Hapus kitab"
+                                                            style={{ ...kelasDetailStyles.deleteButton, minHeight: 38, minWidth: 38 }}
                                                         >
-                                                            <Trash2 size={18} />
+                                                            <Trash2 size={17} />
                                                         </button>
                                                     </div>
                                                 )}
                                             </div>
-
-                                            <div style={kelasDetailStyles.kitabStats}>
-                                                <div style={kelasDetailStyles.kitabStatBox}>
-                                                    <div style={kelasDetailStyles.kitabStatLabel}>VOLUME</div>
-                                                    <div style={kelasDetailStyles.kitabStatValue}>{k.total_halaman} Halaman</div>
-                                                </div>
-                                                <div style={kelasDetailStyles.kitabStatBoxTarget}>
-                                                    <div style={kelasDetailStyles.kitabStatLabelTarget}>TARGET KHATAM</div>
-                                                    <div style={kelasDetailStyles.kitabStatValueTarget}>{k.target_date}</div>
-                                                </div>
-                                            </div>
-
-                                            <div style={kelasDetailStyles.kitabFooter}>
-                                                <Calendar size={12} />
-                                                <span>Mulai diajarkan: {k.start_date}</span>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
+                                            );
+                                        })
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {/* SESI & KALENDER SECTION */}
                     {activeTab === 'sesi_kalender' && (() => {
