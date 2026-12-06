@@ -66,7 +66,8 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
             wali: santri.wali && santri.wali !== '-' ? santri.wali : '',
             nomor_whatsapp: santri.nomor_whatsapp && santri.nomor_whatsapp !== '-' ? santri.nomor_whatsapp : '',
             no_hp_santri: santri.no_hp_santri || '',
-            no_hp_wali: santri.no_hp_wali || ''
+            no_hp_wali: santri.no_hp_wali || '',
+            rfid_uid: santri.rfid_uid || ''
         });
     }, [santri]);
 
@@ -268,9 +269,15 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                                 <input type="number" className="form-input" value={profil.jumlah_saudara || ''} onChange={e => setP('jumlah_saudara', e.target.value)} />
                             </div>
                         </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label">Bahasa Makna (pisahkan koma)</label>
-                            <input type="text" className="form-input" placeholder="Indonesia, Jawa" value={profil.bahasa_makna_text || ''} onChange={e => setP('bahasa_makna_text', e.target.value)} />
+                        <div className="grid-2-cols">
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label">Bahasa Makna (pisahkan koma)</label>
+                                <input type="text" className="form-input" placeholder="Indonesia, Jawa" value={profil.bahasa_makna_text || ''} onChange={e => setP('bahasa_makna_text', e.target.value)} />
+                            </div>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label">RFID Card UID</label>
+                                <input type="text" className="form-input" placeholder="Tap kartu RFID / ketik UID" value={form.rfid_uid || ''} onChange={e => setForm((p: any) => ({ ...p, rfid_uid: e.target.value }))} />
+                            </div>
                         </div>
                     </div>
                 )}

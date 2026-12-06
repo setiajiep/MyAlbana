@@ -62,24 +62,27 @@ santri.get('/:id', authMiddleware, async (c) => {
 santri.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const body = await c.req.json();
-    const { nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, no_hp_santri, no_hp_wali, profil_lengkap } = body;
+    const { nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, no_hp_santri, no_hp_wali, profil_lengkap, rfid_uid } = body;
 
-    const existing = await c.env.DB.prepare('SELECT id, profil_lengkap, no_hp_santri, no_hp_wali FROM santri WHERE id = ?')
-        .bind(id).first<{ id: number; profil_lengkap?: string; no_hp_santri?: string; no_hp_wali?: string }>();
+    const existing = await c.env.DB.prepare('SELECT id, profil_lengkap, no_hp_santri, no_hp_wali, rfid_uid FROM santri WHERE id = ?')
+        .bind(id).first<{ id: number; profil_lengkap?: string; no_hp_santri?: string; no_hp_wali?: string; rfid_uid?: string }>();
     if (!existing) return errorResponse(c, 'Not Found', 'Santri tidak ditemukan', 404);
 
     const nextProfil = profil_lengkap !== undefined
         ? (typeof profil_lengkap === 'string' ? profil_lengkap : JSON.stringify(profil_lengkap))
         : (existing.profil_lengkap ?? null);
+    const nextRfid = rfid_uid !== undefined
+        ? (String(rfid_uid).trim() || null)
+        : (existing.rfid_uid ?? null);
 
     await c.env.DB.prepare(
-        `UPDATE santri SET nama=?, tanggal_lahir=?, alamat=?, daerah=?, desa=?, kelompok=?, wali=?, nomor_whatsapp=?, no_hp_santri=?, no_hp_wali=?, profil_lengkap=?, updated_at=datetime('now') WHERE id=?`
+        `UPDATE santri SET nama=?, tanggal_lahir=?, alamat=?, daerah=?, desa=?, kelompok=?, wali=?, nomor_whatsapp=?, no_hp_santri=?, no_hp_wali=?, profil_lengkap=?, rfid_uid=?, updated_at=datetime('now') WHERE id=?`
     ).bind(
         nama, tanggal_lahir || '-', alamat || '-', daerah || '-', desa || '-', kelompok || '-', wali || '-',
         nomor_whatsapp || '-',
         no_hp_santri !== undefined ? no_hp_santri : (existing.no_hp_santri ?? null),
         no_hp_wali !== undefined ? no_hp_wali : (existing.no_hp_wali ?? null),
-        nextProfil, id
+        nextProfil, nextRfid, id
     ).run();
 
     const updated = await c.env.DB.prepare('SELECT s.*, u.email FROM santri s LEFT JOIN users u ON s.user_id = u.id WHERE s.id = ?').bind(id).first();

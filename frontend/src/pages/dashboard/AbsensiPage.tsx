@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { absensiService } from '../../services/services';
 import { kelasService } from '../../services/kelasService';
 import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
-import { statusLabel } from '../../components/ui/Badge';
+import { Badge, statusLabel } from '../../components/ui/Badge';
+import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2 } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -17,7 +18,7 @@ export function AbsensiPage() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const [tab, setTab] = useState<'input' | 'rekap'>(user?.role === 'santri' ? 'rekap' : 'input');
+    const [tab, setTab] = useState<'input' | 'rfid' | 'rekap'>(user?.role === 'santri' ? 'rekap' : 'input');
     const { toasts, addToast, removeToast } = useToast();
 
     // Data lists
@@ -39,6 +40,33 @@ export function AbsensiPage() {
     const [rekap, setRekap] = useState<RekapAbsensi[]>([]);
     const [bulan, setBulan] = useState(new Date().toISOString().substring(0, 7));
     const [rekapLoading, setRekapLoading] = useState(false);
+
+    // RFID state
+    const rfidInputRef = useRef<HTMLInputElement | null>(null);
+    const [rfidUid, setRfidUid] = useState('');
+    const [rfidScanning, setRfidScanning] = useState(false);
+    const [lastTapped, setLastTapped] = useState<{ santri: any; time: string } | null>(null);
+    const [rfidLogs, setRfidLogs] = useState<Array<{ santri: any; time: string }>>([]);
+    const [unregisteredUid, setUnregisteredUid] = useState<string | null>(null);
+    const [pairSantriId, setPairSantriId] = useState<number>(0);
+    const [pairing, setPairing] = useState(false);
+
+    const playBeep = (ok = true) => {
+        try {
+            const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = ok ? 880 : 300;
+            gain.gain.value = 0.08;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + (ok ? 0.12 : 0.25));
+        } catch { }
+    };
 
 
 
@@ -96,7 +124,100 @@ export function AbsensiPage() {
     };
 
     useEffect(() => { if (kelasId) fetchSantriInKelas(); }, [kelasId]);
+    useEffect(() => {
+        if (!kelasId || !sesiId || !tanggal || santriList.length === 0) return;
+        absensiService.getAll({ kelas_id: kelasId, sesi_id: sesiId, tanggal, limit: 200 })
+            .then((res) => {
+                const existing = res?.data || [];
+                if (existing.length === 0) return;
+                setRecords(prev => {
+                    const next = { ...prev };
+                    existing.forEach((a: any) => {
+                        if (next[a.santri_id]) {
+                            next[a.santri_id] = { status: a.status, catatan: next[a.santri_id].catatan || '' };
+                        }
+                    });
+                    return next;
+                });
+            })
+            .catch(() => { });
+    }, [kelasId, sesiId, tanggal, santriList.length]);
     useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, bulan, kelasId]);
+    useEffect(() => {
+        if (tab === 'rfid') {
+            setTimeout(() => rfidInputRef.current?.focus(), 80);
+        }
+    }, [tab]);
+
+    const handleRfidSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const uid = rfidUid.trim();
+        if (!uid || !kelasId || !sesiId || !tanggal) return;
+        setRfidScanning(true);
+        setUnregisteredUid(null);
+        try {
+            const res = await absensiService.rfidTap({
+                rfid_uid: uid,
+                kelas_id: kelasId,
+                sesi_id: sesiId,
+                tanggal,
+                status: 'hadir'
+            });
+            const santri = res?.data?.santri;
+            const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            playBeep(true);
+            setLastTapped({ santri, time: nowStr });
+            setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);
+            if (santri?.id) {
+                setRecords(prev => ({
+                    ...prev,
+                    [santri.id]: { status: 'hadir', catatan: prev[santri.id]?.catatan || '' }
+                }));
+            }
+            addToast('success', `${santri?.nama || 'Santri'} tercatat hadir`);
+            setRfidUid('');
+        } catch (err: any) {
+            playBeep(false);
+            if (err?.response?.status === 404) {
+                setUnregisteredUid(uid);
+                if (!pairSantriId && santriList.length > 0) setPairSantriId(santriList[0].id);
+            }
+            addToast('error', err?.response?.data?.message || 'Gagal membaca kartu RFID');
+            setRfidUid('');
+        } finally {
+            setRfidScanning(false);
+            setTimeout(() => rfidInputRef.current?.focus(), 60);
+        }
+    };
+
+    const handlePairAndTap = async () => {
+        if (!unregisteredUid || !pairSantriId) return;
+        setPairing(true);
+        try {
+            await absensiService.pairRfid(pairSantriId, unregisteredUid);
+            addToast('success', 'Kartu RFID berhasil dipasangkan');
+            const uid = unregisteredUid;
+            setUnregisteredUid(null);
+            await fetchSantriInKelas();
+            const res = await absensiService.rfidTap({
+                rfid_uid: uid,
+                kelas_id: kelasId,
+                sesi_id: sesiId,
+                tanggal,
+                status: 'hadir'
+            });
+            const santri = res?.data?.santri;
+            const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            playBeep(true);
+            setLastTapped({ santri, time: nowStr });
+            setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);
+        } catch (err: any) {
+            addToast('error', err?.response?.data?.message || 'Gagal memasangkan kartu RFID');
+        } finally {
+            setPairing(false);
+            setTimeout(() => rfidInputRef.current?.focus(), 60);
+        }
+    };
 
     const handleSave = async () => {
         const recordsArr = Object.entries(records).map(([santri_id, r]) => ({
@@ -135,25 +256,46 @@ export function AbsensiPage() {
                     border: '1px solid var(--border)'
                 }}>
                     {canInput && (
-                        <button
-                            type="button"
-                            onClick={() => setTab('input')}
-                            style={{
-                                padding: '8px 16px',
-                                minHeight: 38,
-                                borderRadius: 10,
-                                fontSize: 13.5,
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 7,
-                                background: tab === 'input' ? 'var(--primary)' : 'transparent',
-                                color: tab === 'input' ? 'var(--ivory)' : 'var(--text-secondary)',
-                                transition: 'var(--transition)'
-                            }}
-                        >
-                            <ClipboardList size={16} /> Input
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setTab('input')}
+                                style={{
+                                    padding: '8px 14px',
+                                    minHeight: 38,
+                                    borderRadius: 10,
+                                    fontSize: 13.5,
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 7,
+                                    background: tab === 'input' ? 'var(--primary)' : 'transparent',
+                                    color: tab === 'input' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                    transition: 'var(--transition)'
+                                }}
+                            >
+                                <ClipboardList size={16} /> Input
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTab('rfid')}
+                                style={{
+                                    padding: '8px 14px',
+                                    minHeight: 38,
+                                    borderRadius: 10,
+                                    fontSize: 13.5,
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 7,
+                                    background: tab === 'rfid' ? 'var(--primary)' : 'transparent',
+                                    color: tab === 'rfid' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                    transition: 'var(--transition)'
+                                }}
+                            >
+                                <Wifi size={16} /> Scan RFID
+                            </button>
+                        </>
                     )}
                     <button
                         type="button"
@@ -211,7 +353,7 @@ export function AbsensiPage() {
                             {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi} ({s.jam_mulai} - {s.jam_selesai})</option>)}
                         </select>
                     </div>
-                    {tab === 'input' ? (
+                    {(tab === 'input' || tab === 'rfid') ? (
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <CalendarDays size={14} style={{ color: 'var(--primary)' }} /> Tanggal
@@ -227,7 +369,133 @@ export function AbsensiPage() {
                 </div>
             </div>
 
-            {tab === 'input' ? (
+            {tab === 'rfid' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div style={{
+                                width: 42, height: 42, borderRadius: 12,
+                                background: 'var(--primary-glow)', color: 'var(--primary)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}>
+                                <Wifi size={20} />
+                            </div>
+                            <div>
+                                <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>Mode Tap Kartu RFID</div>
+                                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                                    Arahkan kursor ke kolom di bawah lalu tap kartu RFID (otomatis simpan sebagai Hadir).
+                                </div>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handleRfidSubmit} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            <input
+                                ref={rfidInputRef}
+                                type="text"
+                                className="form-input"
+                                placeholder="Tap kartu RFID atau ketik UID lalu tekan Enter..."
+                                value={rfidUid}
+                                onChange={e => setRfidUid(e.target.value)}
+                                disabled={rfidScanning}
+                                autoFocus
+                                style={{ flex: '1 1 240px', minHeight: 46, fontSize: 15, fontWeight: 700, letterSpacing: '0.03em' }}
+                            />
+                            <button type="submit" className="btn btn-primary" disabled={rfidScanning || !rfidUid.trim()} style={{ minHeight: 46, padding: '0 20px' }}>
+                                <Check size={16} /> {rfidScanning ? 'Memproses...' : 'Catat Hadir'}
+                            </button>
+                        </form>
+
+                        {unregisteredUid && (
+                            <div style={{
+                                padding: '14px',
+                                borderRadius: 12,
+                                background: 'var(--surface-hover)',
+                                border: '1px solid var(--border)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 10
+                            }}>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--danger, #dc2626)' }}>
+                                    Kartu RFID "{unregisteredUid}" belum terdaftar. Pasangkan ke santri:
+                                </div>
+                                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                                    <select
+                                        className="form-input"
+                                        style={{ flex: '1 1 220px', minHeight: 42 }}
+                                        value={pairSantriId}
+                                        onChange={e => setPairSantriId(Number(e.target.value))}
+                                    >
+                                        {santriList.map(s => (
+                                            <option key={s.id} value={s.id}>{s.nama}</option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm"
+                                        disabled={pairing || !pairSantriId}
+                                        onClick={handlePairAndTap}
+                                        style={{ minHeight: 42, padding: '0 14px' }}
+                                    >
+                                        <Link2 size={15} /> {pairing ? 'Menyimpan...' : 'Pasangkan & Absenkan'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {lastTapped && (
+                        <div className="card" style={{
+                            padding: '16px',
+                            border: '1.5px solid var(--primary)',
+                            background: 'var(--primary-glow)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 14,
+                            flexWrap: 'wrap'
+                        }}>
+                            <SantriAvatar santri={lastTapped.santri} size={60} borderRadius={14} objectFit="contain" objectPosition="center" />
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--primary)' }}>BERHASIL TAP · {lastTapped.time}</div>
+                                <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-primary)' }}>{lastTapped.santri?.nama}</div>
+                                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                                    {[lastTapped.santri?.desa, lastTapped.santri?.daerah].filter(Boolean).join(', ') || '-'}
+                                </div>
+                            </div>
+                            <Badge variant="success">HADIR</Badge>
+                        </div>
+                    )}
+
+                    {rfidLogs.length > 0 && (
+                        <div className="card" style={{ padding: '16px' }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 12, color: 'var(--text-primary)' }}>
+                                Riwayat Tap Sesi Ini ({rfidLogs.length})
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {rfidLogs.map((item, idx) => (
+                                    <div key={`${item.santri?.id}-${idx}`} style={{
+                                        padding: '10px 12px',
+                                        borderRadius: 10,
+                                        background: 'var(--surface-hover)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 10
+                                    }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                            <SantriAvatar santri={item.santri} size={36} borderRadius={10} />
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>{item.santri?.nama}</div>
+                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.time}</div>
+                                            </div>
+                                        </div>
+                                        <Badge variant="success">HADIR</Badge>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            ) : tab === 'input' ? (
                 <>
                     <div className="card" style={{ padding: '16px 18px', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
@@ -292,7 +560,6 @@ export function AbsensiPage() {
                                     const currentStatus = records[s.id]?.status || 'hadir';
                                     const currentNote = records[s.id]?.catatan || '';
                                     const showNote = !!openNotes[s.id] || currentStatus !== 'hadir' || !!currentNote;
-                                    const initials = (s.nama || 'S').split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'S';
                                     const activeStyleMap: Record<AbsenStatus, { bg: string; color: string; border: string }> = {
                                         hadir: { bg: '#059669', color: '#fdfefd', border: '#059669' },
                                         izin: { bg: '#d97706', color: '#fdfefd', border: '#d97706' },
@@ -304,17 +571,16 @@ export function AbsensiPage() {
                                         <div key={s.id} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-                                                    <div style={{
-                                                        width: 38, height: 38, borderRadius: 10,
-                                                        background: 'var(--primary-glow)', color: 'var(--primary)',
-                                                        fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-                                                    }}>
-                                                        {initials}
-                                                    </div>
+                                                    <SantriAvatar santri={s} size={40} borderRadius={10} />
                                                     <div style={{ minWidth: 0, flex: 1 }}>
                                                         <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
                                                             {i + 1}. {s.nama}
                                                         </div>
+                                                        {(s as any).rfid_uid && (
+                                                            <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600, marginTop: 2 }}>
+                                                                RFID: {(s as any).rfid_uid}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <button

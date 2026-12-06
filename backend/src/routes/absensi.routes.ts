@@ -111,4 +111,56 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) =>
     return successResponse(c, results.results);
 });
 
+// POST /api/absensi/rfid-tap - Record attendance via RFID card UID
+absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const { rfid_uid, kelas_id, sesi_id, tanggal, status = 'hadir' } = await c.req.json();
+    const cleanUid = String(rfid_uid || '').trim();
+
+    if (!cleanUid || !kelas_id || !sesi_id || !tanggal) {
+        return errorResponse(c, 'Validation Error', 'RFID UID, kelas, sesi, dan tanggal wajib diisi', 422);
+    }
+
+    const santri = await c.env.DB.prepare(
+        'SELECT id, nama, daerah, desa, profil_lengkap, rfid_uid FROM santri WHERE TRIM(LOWER(rfid_uid)) = TRIM(LOWER(?))'
+    ).bind(cleanUid).first<any>();
+
+    if (!santri) {
+        return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
+    }
+
+    await c.env.DB.prepare(
+        'INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status) VALUES (?, ?, ?, ?, ?)'
+    ).bind(santri.id, Number(kelas_id), Number(sesi_id), tanggal, status).run();
+
+    return successResponse(c, {
+        santri,
+        status,
+        tanggal,
+        sesi_id: Number(sesi_id),
+        kelas_id: Number(kelas_id),
+        tapped_at: new Date().toISOString()
+    }, `${santri.nama} tercatat ${status}`);
+});
+
+// POST /api/absensi/pair-rfid - Quick pair RFID UID to a santri
+absensi.post('/pair-rfid', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const { santri_id, rfid_uid } = await c.req.json();
+    const cleanUid = String(rfid_uid || '').trim();
+    if (!santri_id || !cleanUid) {
+        return errorResponse(c, 'Validation Error', 'santri_id dan rfid_uid wajib diisi', 422);
+    }
+
+    const conflict = await c.env.DB.prepare(
+        'SELECT id, nama FROM santri WHERE TRIM(LOWER(rfid_uid)) = TRIM(LOWER(?)) AND id != ?'
+    ).bind(cleanUid, Number(santri_id)).first<{ id: number; nama: string }>();
+    if (conflict) {
+        return errorResponse(c, 'Conflict', `Kartu RFID sudah dipakai oleh ${conflict.nama}`, 409);
+    }
+
+    await c.env.DB.prepare('UPDATE santri SET rfid_uid = ?, updated_at = datetime("now") WHERE id = ?')
+        .bind(cleanUid, Number(santri_id)).run();
+
+    return successResponse(c, { santri_id: Number(santri_id), rfid_uid: cleanUid }, 'Kartu RFID berhasil dipasangkan');
+});
+
 export default absensi;

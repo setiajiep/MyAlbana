@@ -96,6 +96,14 @@ export const absensiService = {
         const res = await apiClient.get('/api/absensi/rekap', { params });
         return res.data.data;
     },
+    async rfidTap(data: { rfid_uid: string; kelas_id: number; sesi_id: number; tanggal: string; status?: 'hadir' | 'izin' | 'sakit' | 'alfa' }) {
+        const res = await apiClient.post('/api/absensi/rfid-tap', data);
+        return res.data;
+    },
+    async pairRfid(santri_id: number, rfid_uid: string) {
+        const res = await apiClient.post('/api/absensi/pair-rfid', { santri_id, rfid_uid });
+        return res.data;
+    },
 };
 
 export const jurnalService = {
