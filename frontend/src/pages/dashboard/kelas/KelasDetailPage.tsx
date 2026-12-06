@@ -1296,42 +1296,43 @@ export function KelasDetailPage() {
                                             <div style={{ ...kelasDetailStyles.jurnalHeader, flexWrap: 'wrap', gap: 10 }}>
                                                 <div style={kelasDetailStyles.jurnalDateSection}>
                                                     <div style={kelasDetailStyles.jurnalDateIcon}>
-                                                        <Calendar size={18} />
+                                                        <Calendar size={17} />
                                                     </div>
                                                     <div>
                                                         <div style={kelasDetailStyles.jurnalDateText}>
                                                             {new Date(j.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                         </div>
                                                         <div style={kelasDetailStyles.jurnalSesi}>
-                                                            <Clock size={12} /> Sesi: {j.nama_sesi}
+                                                            <Clock size={12} /> {j.nama_sesi || '-'}
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div style={kelasDetailStyles.jurnalHalaman}>
-                                                    <BookOpen size={14} />
-                                                    <span>Hal. {j.halaman}</span>
+                                                <Badge variant="success">Hal. {j.halaman}</Badge>
+                                            </div>
+
+                                            <div style={{
+                                                padding: '12px 14px',
+                                                borderRadius: 12,
+                                                background: 'var(--surface-hover)',
+                                                border: '1px solid var(--border-light)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 6
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
+                                                    <BookOpen size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                                    <span>{j.nama_kitab || '-'}{j.jilid ? ` · Jilid ${j.jilid}` : ''}</span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500 }}>
+                                                    <GraduationCap size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                                    <span>{j.nama_guru || '-'}</span>
                                                 </div>
                                             </div>
-                                            <div style={kelasDetailStyles.jurnalGrid}>
-                                                <div style={kelasDetailStyles.jurnalInfo}>
-                                                    <div style={kelasDetailStyles.jurnalLabel}>GURU</div>
-                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_guru || '-'}</div>
-                                                </div>
-                                                <div style={kelasDetailStyles.jurnalInfo}>
-                                                    <div style={kelasDetailStyles.jurnalLabel}>KITAB</div>
-                                                    <div style={kelasDetailStyles.jurnalValue}>
-                                                        {j.nama_kitab || '-'}{j.jilid ? ` · Jilid ${j.jilid}` : ''}
-                                                    </div>
-                                                </div>
-                                            </div>
+
                                             {j.catatan && (
                                                 <div style={{
-                                                    marginTop: 12,
-                                                    padding: '10px 12px',
-                                                    borderRadius: 10,
-                                                    background: 'var(--surface-hover)',
-                                                    border: '1px solid var(--border-light)',
-                                                    fontSize: 13,
+                                                    marginTop: 10,
+                                                    fontSize: 12.5,
                                                     color: 'var(--text-secondary)',
                                                     lineHeight: 1.45
                                                 }}>
@@ -2805,17 +2806,21 @@ const kelasDetailStyles: any = {
     },
     // Jurnal Styles
     jurnalList: {
-        display: 'flex',
-        flexDirection: 'column' as const,
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
         gap: '14px'
     },
     jurnalCard: {
-        padding: '20px',
-        borderRadius: '20px',
-        border: '1px solid var(--border-light)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        animation: 'slideInUp 0.4s ease forwards',
+        padding: '18px',
+        borderRadius: '18px',
+        border: '1px solid var(--border)',
+        background: 'var(--surface)',
+        boxShadow: 'var(--shadow-sm)',
+        display: 'flex',
+        flexDirection: 'column' as const,
+        height: '100%',
+        transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+        animation: 'slideInUp 0.35s ease forwards',
         opacity: 0
     },
     jurnalHeader: {
