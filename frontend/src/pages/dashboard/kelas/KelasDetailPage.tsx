@@ -494,6 +494,8 @@ export function KelasDetailPage() {
                              activeTab === 'progres_guru' ? 'Progres Capaian Guru' :
                              activeTab === 'progres_materi' ? 'Progres Materi Kitab' :
                              activeTab === 'sesi_kalender' ? 'Sesi & Kalender Akademik' :
+                             activeTab === 'guru' ? 'Pengaturan Guru' :
+                             activeTab === 'kitab' ? 'Materi Pengajian' :
                              activeTab.replace('_', ' ')}
                         </h2>
                     </div>
@@ -902,7 +904,7 @@ export function KelasDetailPage() {
                     {activeTab === 'guru' && (
                         <div style={kelasDetailStyles.sectionContent}>
                             <div style={kelasDetailStyles.sectionActionBar}>
-                                <h3 style={kelasDetailStyles.sectionSubtitle}>Penugasan Guru</h3>
+                                <p style={kelasDetailStyles.sectionDescription}>{guruInKelas.length} penugasan guru aktif</p>
                                 {isAdmin && (
                                     <button className="btn btn-primary" onClick={openGuruModal} style={kelasDetailStyles.addButton}>
                                         <Plus size={18} /> Atur Target
@@ -916,52 +918,69 @@ export function KelasDetailPage() {
                                         <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru.</p>
                                     </div>
                                 ) : (
-                                    guruInKelas.map((g: any, idx: number) => (
+                                    guruInKelas.map((g: any, idx: number) => {
+                                        const totalHlm = Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1);
+                                        return (
                                         <div key={g.id} className="card" style={{
                                             ...kelasDetailStyles.guruCard,
-                                            animationDelay: `${idx * 0.05}s`
+                                            animationDelay: `${idx * 0.04}s`
                                         }}>
-                                            <div style={kelasDetailStyles.guruHeader}>
-                                                <div style={kelasDetailStyles.guruAvatar}>
-                                                    <GraduationCap size={22} />
-                                                </div>
-                                                <div style={kelasDetailStyles.guruInfo}>
-                                                    <div style={kelasDetailStyles.guruName}>{g.nama}</div>
-                                                    <div style={kelasDetailStyles.guruKitab}>
-                                                        <BookOpen size={12} /> {g.nama_kitab || '-'}
+                                            <div style={{ ...kelasDetailStyles.guruHeader, gap: 10 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                                    <div style={kelasDetailStyles.guruAvatar}>
+                                                        <GraduationCap size={20} />
+                                                    </div>
+                                                    <div style={{ ...kelasDetailStyles.guruInfo, marginLeft: 0, minWidth: 0 }}>
+                                                        <div style={{ ...kelasDetailStyles.guruName, wordBreak: 'break-word' }}>{g.nama}</div>
+                                                        <div style={{ ...kelasDetailStyles.guruKitab, flexWrap: 'wrap' }}>
+                                                            <BookOpen size={12} style={{ flexShrink: 0 }} />
+                                                            <span>{g.nama_kitab || '-'}{g.jilid ? ` · Jilid ${g.jilid}` : ''}</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 {isAdmin && (
                                                     <button
-                                                        className="btn btn-ghost"
+                                                        type="button"
+                                                        className="btn btn-ghost btn-sm"
                                                         onClick={() => handleDeleteGuru(g.id)}
-                                                        style={kelasDetailStyles.deleteButton}
+                                                        title="Hapus penugasan"
+                                                        aria-label={`Hapus target ${g.nama}`}
+                                                        style={{
+                                                            width: 44, height: 44, padding: 0, borderRadius: 10,
+                                                            background: '#fef2f2', color: '#dc2626', flexShrink: 0
+                                                        }}
                                                     >
-                                                        <Trash2 size={18} />
+                                                        <Trash2 size={16} />
                                                     </button>
                                                 )}
                                             </div>
 
                                             <div style={kelasDetailStyles.guruTargetBox}>
-                                                <div style={kelasDetailStyles.targetLabelSmall}>TARGET MATERI</div>
-                                                <div style={kelasDetailStyles.targetPages}>Halaman {g.start_page} - {g.end_page}</div>
-                                                <div style={{ marginTop: 8 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                                                    <span style={{ ...kelasDetailStyles.targetLabelSmall, marginBottom: 0 }}>Target Materi</span>
                                                     <Badge variant="info">{g.target_label || 'Pelajaran Umum'}</Badge>
+                                                </div>
+                                                <div style={{ ...kelasDetailStyles.targetPages, marginBottom: 0, fontSize: 15 }}>
+                                                    Hal. {g.start_page}–{g.end_page}{' '}
+                                                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                                        ({totalHlm} hlm)
+                                                    </span>
                                                 </div>
                                             </div>
 
-                                            <div style={kelasDetailStyles.guruDates}>
+                                            <div style={{ ...kelasDetailStyles.guruDates, flexWrap: 'wrap', gap: 10 }}>
                                                 <div style={kelasDetailStyles.dateItem}>
                                                     <span style={kelasDetailStyles.dateLabel}>Mulai</span>
-                                                    <span style={kelasDetailStyles.dateValue}>{g.start_date}</span>
+                                                    <span style={kelasDetailStyles.dateValue}>{g.start_date || '-'}</span>
                                                 </div>
                                                 <div style={kelasDetailStyles.dateItemTarget}>
-                                                    <span style={kelasDetailStyles.dateLabel}>Selesai</span>
-                                                    <span style={kelasDetailStyles.dateValueTarget}>{g.target_date}</span>
+                                                    <span style={kelasDetailStyles.dateLabel}>Target Selesai</span>
+                                                    <span style={kelasDetailStyles.dateValueTarget}>{g.target_date || '-'}</span>
                                                 </div>
                                             </div>
                                         </div>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </div>
                         </div>
@@ -2417,35 +2436,38 @@ const kelasDetailStyles: any = {
     // Guru Styles
     guruGrid: {
         display: 'grid',
-        gridTemplateColumns: '1fr',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
         gap: '14px'
     },
     guruCard: {
-        padding: '22px',
-        borderRadius: '22px',
-        border: '1px solid var(--border-light)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        animation: 'slideInUp 0.4s ease forwards',
+        padding: '18px',
+        borderRadius: '18px',
+        border: '1px solid var(--border)',
+        background: 'var(--surface)',
+        boxShadow: 'var(--shadow-sm)',
+        display: 'flex',
+        flexDirection: 'column' as const,
+        height: '100%',
+        transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+        animation: 'slideInUp 0.35s ease forwards',
         opacity: 0
     },
     guruHeader: {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'flex-start',
-        marginBottom: '16px'
+        marginBottom: '14px'
     },
     guruAvatar: {
         width: '44px',
         height: '44px',
         borderRadius: '12px',
-        background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%)',
-        color: 'white',
+        background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)',
+        color: 'var(--ivory)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        flexShrink: 0,
-        boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+        flexShrink: 0
     },
     guruInfo: {
         flex: 1,
@@ -2472,9 +2494,10 @@ const kelasDetailStyles: any = {
         transition: 'all 0.2s ease'
     },
     guruTargetBox: {
-        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
-        padding: '16px',
-        borderRadius: '14px',
+        background: 'var(--surface-hover)',
+        border: '1px solid var(--border-light)',
+        padding: '14px',
+        borderRadius: '12px',
         marginBottom: '14px'
     },
     targetLabelSmall: {
