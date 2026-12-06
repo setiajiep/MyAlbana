@@ -9,6 +9,7 @@ interface SendEmailParams {
     content: string;
     fromEmail?: string;
     fromName?: string;
+    apiKey?: string;
 }
 
 export async function sendEmail({
@@ -17,13 +18,16 @@ export async function sendEmail({
     subject,
     content,
     fromEmail = 'admin@ponpesburhanalbana.web.id',
-    fromName = 'MyAlbana Support'
+    fromName = 'MyAlbana Support',
+    apiKey
 }: SendEmailParams) {
     try {
+        const envApiKey = (globalThis as { process?: { env?: { RESEND_API_KEY?: string } } }).process?.env?.RESEND_API_KEY;
+        const resolvedApiKey = apiKey || envApiKey || 're_placeholder_resend_key';
         const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer ${process?.env?.RESEND_API_KEY || 're_placeholder_resend_key'}`,
+                'Authorization': `Bearer ${resolvedApiKey}`,
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
