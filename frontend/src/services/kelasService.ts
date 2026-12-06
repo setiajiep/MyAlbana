@@ -73,5 +73,34 @@ export const kelasService = {
     async getProgress(id: number, params?: { periode_id?: string | number }) {
         const res = await apiClient.get(`/api/kelas/${id}/progress`, { params });
         return res.data;
+    },
+    async getJadwalMengajar(id: number, params?: { periode_id?: string | number; guru_id?: string | number }) {
+        const res = await apiClient.get(`/api/kelas/${id}/jadwal-mengajar`, { params });
+        return res.data;
+    },
+    async addJadwalMengajar(id: number, data: {
+        periode_id?: number; tanggal: string; sesi_id: number; guru_id: number; target_halaman?: number; catatan?: string;
+    }) {
+        const res = await apiClient.post(`/api/kelas/${id}/jadwal-mengajar`, data);
+        return res.data;
+    },
+    async deleteJadwalMengajar(id: number, item_id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/jadwal-mengajar/${item_id}`);
+        return res.data;
+    },
+    async getTerobosan(id: number, params?: { periode_id?: string | number; guru_id?: string | number }) {
+        const res = await apiClient.get(`/api/kelas/${id}/terobosan`, { params });
+        return res.data;
+    },
+    async addTerobosan(id: number, data: {
+        periode_id?: number; tanggal: string; sesi_id: number; guru_id?: number; jilid: number;
+        hadits_dari: number; hadits_sampai: number; keterangan?: string;
+    }) {
+        const res = await apiClient.post(`/api/kelas/${id}/terobosan`, data);
+        return res.data;
+    },
+    async deleteTerobosan(id: number, item_id: number) {
+        const res = await apiClient.delete(`/api/kelas/${id}/terobosan/${item_id}`);
+        return res.data;
     }
 };

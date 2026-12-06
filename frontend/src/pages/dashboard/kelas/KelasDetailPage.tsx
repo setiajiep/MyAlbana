@@ -21,7 +21,7 @@ import {
 import { sesiService } from '../../../services/sesiService';
 import { kalenderService, liburRutinService } from '../../../services/kalenderService';
 
-type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender';
+type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender' | 'jadwal_mengajar' | 'terobosan';
 
 export function KelasDetailPage() {
     const { id: paramId } = useParams();
@@ -46,6 +46,15 @@ export function KelasDetailPage() {
     const [sesiList, setSesiList] = useState<any[]>([]);
     const [kalenderList, setKalenderList] = useState<any[]>([]);
     const [liburRutinList, setLiburRutinList] = useState<any[]>([]);
+    const [jadwalMengajarList, setJadwalMengajarList] = useState<any[]>([]);
+    const [terobosanList, setTerobosanList] = useState<any[]>([]);
+    const [jadwalFilter, setJadwalFilter] = useState<'upcoming' | 'all'>('upcoming');
+    const [jadwalSearch, setJadwalSearch] = useState('');
+    const [terobosanSearch, setTerobosanSearch] = useState('');
+    const [isJadwalModalOpen, setIsJadwalModalOpen] = useState(false);
+    const [isTerobosanModalOpen, setIsTerobosanModalOpen] = useState(false);
+    const [jadwalForm, setJadwalForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, target_halaman: '4.36', catatan: '' });
+    const [terobosanForm, setTerobosanForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, jilid: '1', hadits_dari: '', hadits_sampai: '', keterangan: '' });
 
     // Modals & Forms
     const [isSantriModalOpen, setIsSantriModalOpen] = useState(false);
@@ -96,7 +105,7 @@ export function KelasDetailPage() {
                 setSelectedPeriodeId(resolvedPeriodeId);
             }
 
-            const [kRes, skRes, gRes, ktRes, abRes, jrRes, sRes, klRes, lrRes] = await Promise.all([
+            const [kRes, skRes, gRes, ktRes, abRes, jrRes, sRes, klRes, lrRes, jmRes, tbRes] = await Promise.all([
                 kelasService.getById(kelasId).catch(() => ({ data: null })),
                 kelasService.getSantri(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
                 kelasService.getGuru(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
@@ -105,7 +114,9 @@ export function KelasDetailPage() {
                 kegiatanService.getAll({ kelas_id: String(kelasId), ...(resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : {}), limit: 10 }).catch(() => ({ data: [] })),
                 sesiService.getAll().catch(() => ({ data: [] })),
                 kalenderService.getAll().catch(() => ({ data: [] })),
-                liburRutinService.getAll().catch(() => ({ data: [] }))
+                liburRutinService.getAll().catch(() => ({ data: [] })),
+                kelasService.getJadwalMengajar(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] })),
+                kelasService.getTerobosan(kelasId, resolvedPeriodeId ? { periode_id: resolvedPeriodeId } : undefined).catch(() => ({ data: [] }))
             ]);
 
             setKelasData(kRes?.data || null);
@@ -118,10 +129,14 @@ export function KelasDetailPage() {
             setSesiList(sRes?.data || []);
             setKalenderList(klRes?.data || []);
             setLiburRutinList(lrRes?.data || []);
+            setJadwalMengajarList(jmRes?.data || []);
+            setTerobosanList(tbRes?.data || []);
 
             if (sRes?.data && sRes.data.length > 0) {
                 setGuruForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
                 setKitabForm(f => ({ ...f, start_sesi_id: sRes.data[0].id, target_sesi_id: sRes.data[sRes.data.length - 1].id }));
+                setJadwalForm(f => ({ ...f, sesi_id: f.sesi_id || sRes.data[0].id }));
+                setTerobosanForm(f => ({ ...f, sesi_id: f.sesi_id || sRes.data[0].id }));
             }
         } catch (err: any) {
             addToast('error', 'Gagal memuat detail kelas: ' + (err.message || 'Error Unknown'));
@@ -320,6 +335,67 @@ export function KelasDetailPage() {
             addToast('success', 'Materi dihapus');
             fetchData();
         } catch { addToast('error', 'Gagal menghapus'); }
+    };
+
+    const handleAddJadwal = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
+            await kelasService.addJadwalMengajar(kelasId, {
+                periode_id: pid,
+                tanggal: jadwalForm.tanggal,
+                sesi_id: Number(jadwalForm.sesi_id),
+                guru_id: Number(jadwalForm.guru_id),
+                target_halaman: parseFloat(jadwalForm.target_halaman) || 0,
+                catatan: jadwalForm.catatan || undefined
+            });
+            addToast('success', 'Jadwal mengajar berhasil disimpan');
+            setIsJadwalModalOpen(false);
+            await fetchData();
+        } catch { addToast('error', 'Gagal menyimpan jadwal mengajar'); }
+        finally { setSubmitting(false); }
+    };
+
+    const handleDeleteJadwal = async (itemId: number) => {
+        if (!confirm('Hapus jadwal mengajar ini?')) return;
+        try {
+            await kelasService.deleteJadwalMengajar(kelasId, itemId);
+            addToast('success', 'Jadwal mengajar dihapus');
+            fetchData();
+        } catch { addToast('error', 'Gagal menghapus jadwal'); }
+    };
+
+    const handleAddTerobosan = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
+            await kelasService.addTerobosan(kelasId, {
+                periode_id: pid,
+                tanggal: terobosanForm.tanggal,
+                sesi_id: Number(terobosanForm.sesi_id),
+                guru_id: Number(terobosanForm.guru_id) || undefined,
+                jilid: Number(terobosanForm.jilid) || 1,
+                hadits_dari: Number(terobosanForm.hadits_dari),
+                hadits_sampai: Number(terobosanForm.hadits_sampai),
+                keterangan: terobosanForm.keterangan || undefined
+            });
+            addToast('success', 'Lembar terobosan berhasil disimpan');
+            setIsTerobosanModalOpen(false);
+            setTerobosanForm(f => ({ ...f, hadits_dari: '', hadits_sampai: '', keterangan: '' }));
+            await fetchData();
+        } catch { addToast('error', 'Gagal menyimpan lembar terobosan'); }
+        finally { setSubmitting(false); }
+    };
+
+    const handleDeleteTerobosan = async (itemId: number) => {
+        if (!confirm('Hapus catatan terobosan ini?')) return;
+        try {
+            await kelasService.deleteTerobosan(kelasId, itemId);
+            addToast('success', 'Catatan terobosan dihapus');
+            fetchData();
+        } catch { addToast('error', 'Gagal menghapus terobosan'); }
     };
 
     // Modal Helpers
@@ -569,6 +645,24 @@ export function KelasDetailPage() {
                             />
                         </>
                     )}
+                    <HubCardPremium
+                        icon={<Calendar size={24} />}
+                        glowColor="rgba(99, 102, 241, 0.4)"
+                        iconBg="linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)"
+                        title="Jadwal Mengajar"
+                        badge={jadwalMengajarList.length > 0 ? `${jadwalMengajarList.length}` : undefined}
+                        footerText="Lihat Jadwal"
+                        onClick={() => setActiveTab('jadwal_mengajar')}
+                    />
+                    <HubCardPremium
+                        icon={<BookMarkedIcon size={24} />}
+                        glowColor="rgba(245, 158, 11, 0.4)"
+                        iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
+                        title="Lembar Terobosan"
+                        badge={terobosanList.length > 0 ? `${terobosanList.length}` : undefined}
+                        footerText="Lihat Terobosan"
+                        onClick={() => setActiveTab('terobosan')}
+                    />
                     </div>
                 </div>
             ) : (
@@ -584,6 +678,8 @@ export function KelasDetailPage() {
                             {activeTab === 'kitab' && <BookOpen size={22} />}
                             {activeTab === 'sesi_kalender' && <Clock size={22} />}
                             {activeTab === 'progres_materi' && <TrendingUp size={22} />}
+                            {activeTab === 'jadwal_mengajar' && <Calendar size={22} />}
+                            {activeTab === 'terobosan' && <BookMarkedIcon size={22} />}
                         </div>
                         <h2 style={kelasDetailStyles.sectionTitle}>
                             {activeTab === 'santri' ? 'Daftar Santri' :
@@ -592,6 +688,8 @@ export function KelasDetailPage() {
                              activeTab === 'sesi_kalender' ? 'Sesi & Kalender Akademik' :
                              activeTab === 'guru' ? 'Pengaturan Guru' :
                              activeTab === 'kitab' ? 'Materi Pengajian' :
+                             activeTab === 'jadwal_mengajar' ? 'Jadwal Mengajar' :
+                             activeTab === 'terobosan' ? 'Lembar Terobosan' :
                              activeTab.replace('_', ' ')}
                         </h2>
                     </div>
@@ -1750,6 +1848,281 @@ export function KelasDetailPage() {
                         );
                     })()}
 
+                    {/* JADWAL MENGAJAR SECTION */}
+                    {activeTab === 'jadwal_mengajar' && (() => {
+                        const todayIso = new Date().toISOString().split('T')[0];
+                        const formatDateId = (iso?: string) => {
+                            if (!iso) return '-';
+                            const d = new Date(iso + 'T00:00:00');
+                            if (isNaN(d.getTime())) return iso;
+                            return d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+                        };
+
+                        const q = jadwalSearch.trim().toLowerCase();
+                        const filtered = jadwalMengajarList.filter((j: any) => {
+                            if (jadwalFilter === 'upcoming' && j.tanggal < todayIso) return false;
+                            if (q && !j.nama_guru?.toLowerCase().includes(q) && !j.nama_sesi?.toLowerCase().includes(q) && !j.tanggal?.includes(q)) return false;
+                            return true;
+                        });
+
+                        const grouped = filtered.reduce((acc: Record<string, any[]>, item: any) => {
+                            if (!acc[item.tanggal]) acc[item.tanggal] = [];
+                            acc[item.tanggal].push(item);
+                            return acc;
+                        }, {});
+                        const dateKeys = Object.keys(grouped).sort((a, b) => jadwalFilter === 'upcoming' ? a.localeCompare(b) : b.localeCompare(a));
+
+                        return (
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div className="card" style={{ ...kelasDetailStyles.progresCard, padding: '20px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.progresTitle}>Jadwal Mengajar Dewan Guru</h3>
+                                        <p style={kelasDetailStyles.progresDescription}>Jadwal pengajian harian per sesi dan target halaman</p>
+                                    </div>
+                                    {isAdmin && (
+                                        <button
+                                            className="btn btn-primary"
+                                            style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}
+                                            onClick={async () => {
+                                                const gRes = await guruService.getAll().catch(() => ({ data: [] }));
+                                                setAvailableGuru(gRes.data || []);
+                                                setJadwalForm(f => ({
+                                                    ...f,
+                                                    guru_id: f.guru_id || gRes.data?.[0]?.id || 0,
+                                                    sesi_id: f.sesi_id || sesiList[0]?.id || 0
+                                                }));
+                                                setIsJadwalModalOpen(true);
+                                            }}
+                                        >
+                                            <Plus size={18} /> Tambah Jadwal
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                        {[
+                                            { id: 'upcoming' as const, label: 'Hari Ini & Mendatang' },
+                                            { id: 'all' as const, label: `Semua (${jadwalMengajarList.length})` }
+                                        ].map(f => {
+                                            const active = jadwalFilter === f.id;
+                                            return (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setJadwalFilter(f.id)}
+                                                    style={{
+                                                        padding: '8px 14px',
+                                                        minHeight: 40,
+                                                        borderRadius: 999,
+                                                        fontSize: 12.5,
+                                                        fontWeight: active ? 700 : 600,
+                                                        background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                                        color: active ? 'var(--ivory)' : 'var(--text-secondary)',
+                                                        border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <input
+                                        type="search"
+                                        className="form-input"
+                                        placeholder="Cari guru, sesi, atau tanggal..."
+                                        value={jadwalSearch}
+                                        onChange={e => setJadwalSearch(e.target.value)}
+                                        style={{ maxWidth: 260, minHeight: 40 }}
+                                    />
+                                </div>
+
+                                {dateKeys.length === 0 ? (
+                                    <div style={kelasDetailStyles.emptyState}>
+                                        <Calendar size={44} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                        <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>Belum ada jadwal mengajar untuk filter ini.</p>
+                                    </div>
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                        {dateKeys.slice(0, 60).map((tgl) => {
+                                            const isToday = tgl === todayIso;
+                                            return (
+                                            <div key={tgl} style={{
+                                                padding: '14px 16px',
+                                                borderRadius: 16,
+                                                background: isToday ? 'var(--primary-glow)' : 'var(--surface-hover)',
+                                                border: isToday ? '1.5px solid var(--primary)' : '1px solid var(--border-light)'
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                                                    <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                                                        {formatDateId(tgl)}
+                                                    </div>
+                                                    {isToday && <Badge variant="success">Hari Ini</Badge>}
+                                                </div>
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 8 }}>
+                                                    {grouped[tgl].map((item: any) => (
+                                                        <div key={item.id} style={{
+                                                            padding: '10px 12px',
+                                                            borderRadius: 12,
+                                                            background: 'var(--surface)',
+                                                            border: '1px solid var(--border)',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'space-between',
+                                                            gap: 8
+                                                        }}>
+                                                            <div style={{ minWidth: 0 }}>
+                                                                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)' }}>{item.nama_sesi}</div>
+                                                                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{item.nama_guru}</div>
+                                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                                                                    Target: {item.target_halaman} hal
+                                                                </div>
+                                                            </div>
+                                                            {isAdmin && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-ghost btn-sm"
+                                                                    onClick={() => handleDeleteJadwal(item.id)}
+                                                                    aria-label="Hapus jadwal"
+                                                                    style={{ width: 34, height: 34, padding: 0, color: 'var(--danger)' }}
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        );
+                    })()}
+
+                    {/* LEMBAR TEROBOSAN SECTION */}
+                    {activeTab === 'terobosan' && (() => {
+                        const formatDateId = (iso?: string) => {
+                            if (!iso) return '-';
+                            const d = new Date(iso + 'T00:00:00');
+                            if (isNaN(d.getTime())) return iso;
+                            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                        };
+
+                        const q = terobosanSearch.trim().toLowerCase();
+                        const filtered = terobosanList.filter((t: any) =>
+                            !q ||
+                            t.nama_guru?.toLowerCase().includes(q) ||
+                            t.keterangan?.toLowerCase().includes(q) ||
+                            String(t.hadits_dari).includes(q) ||
+                            String(t.hadits_sampai).includes(q)
+                        );
+
+                        return (
+                        <div style={kelasDetailStyles.sectionContent}>
+                            <div className="card" style={{ ...kelasDetailStyles.progresCard, padding: '20px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                                    <div>
+                                        <h3 style={kelasDetailStyles.progresTitle}>Lembar Terobosan Hadits</h3>
+                                        <p style={kelasDetailStyles.progresDescription}>Catatan capaian nomor hadits per jilid dan sesi pengajian</p>
+                                    </div>
+                                    {(isAdmin || isGuru) && (
+                                        <button
+                                            className="btn btn-primary"
+                                            style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}
+                                            onClick={async () => {
+                                                const gRes = await guruService.getAll().catch(() => ({ data: [] }));
+                                                setAvailableGuru(gRes.data || []);
+                                                setTerobosanForm(f => ({
+                                                    ...f,
+                                                    guru_id: f.guru_id || gRes.data?.[0]?.id || 0,
+                                                    sesi_id: f.sesi_id || sesiList[0]?.id || 0
+                                                }));
+                                                setIsTerobosanModalOpen(true);
+                                            }}
+                                        >
+                                            <Plus size={18} /> Catat Terobosan
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div style={{ marginBottom: 16 }}>
+                                    <input
+                                        type="search"
+                                        className="form-input"
+                                        placeholder="Cari guru, nomor hadits, atau keterangan bab..."
+                                        value={terobosanSearch}
+                                        onChange={e => setTerobosanSearch(e.target.value)}
+                                    />
+                                </div>
+
+                                {filtered.length === 0 ? (
+                                    <div style={kelasDetailStyles.emptyState}>
+                                        <BookMarkedIcon size={44} color="var(--text-muted)" style={{ opacity: 0.3 }} />
+                                        <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>Belum ada catatan lembar terobosan pada periode ini.</p>
+                                    </div>
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                        {filtered.map((t: any) => (
+                                            <div key={t.id} style={{
+                                                padding: '16px',
+                                                borderRadius: 16,
+                                                background: 'var(--surface-hover)',
+                                                border: '1px solid var(--border-light)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 10
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                                                        <Badge variant="success">Jilid {t.jilid}</Badge>
+                                                        <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{t.nama_guru}</span>
+                                                        <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                                                            {formatDateId(t.tanggal)} · {t.nama_sesi}
+                                                        </span>
+                                                    </div>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                        <Badge variant="info">
+                                                            Hadits {t.hadits_dari} – {t.hadits_sampai}
+                                                        </Badge>
+                                                        {(isAdmin || isGuru) && (
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-ghost btn-sm"
+                                                                onClick={() => handleDeleteTerobosan(t.id)}
+                                                                aria-label="Hapus terobosan"
+                                                                style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                {t.keterangan && (
+                                                    <div style={{
+                                                        fontSize: 13,
+                                                        color: 'var(--text-secondary)',
+                                                        padding: '8px 12px',
+                                                        borderRadius: 10,
+                                                        background: 'var(--surface)',
+                                                        border: '1px solid var(--border-light)'
+                                                    }}>
+                                                        {t.keterangan}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        );
+                    })()}
+
                     {/* ABSENSI SECTION */}
                     {activeTab === 'absensi' && (
                         <div style={kelasDetailStyles.sectionContent}>
@@ -2295,6 +2668,106 @@ export function KelasDetailPage() {
                     </div>
                 </form>
             </Modal>
+            <Modal
+                isOpen={isJadwalModalOpen}
+                onClose={() => setIsJadwalModalOpen(false)}
+                title="Tambah Jadwal Mengajar"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsJadwalModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddJadwal as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Jadwal
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleAddJadwal} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Tanggal</label>
+                            <input type="date" className="form-input" value={jadwalForm.tanggal} onChange={e => setJadwalForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi</label>
+                            <select className="form-input" value={jadwalForm.sesi_id} onChange={e => setJadwalForm(f => ({ ...f, sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Dewan Guru</label>
+                            <select className="form-input" value={jadwalForm.guru_id} onChange={e => setJadwalForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
+                                {availableGuru.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Target Halaman</label>
+                            <input type="number" step="0.01" className="form-input" value={jadwalForm.target_halaman} onChange={e => setJadwalForm(f => ({ ...f, target_halaman: e.target.value }))} required />
+                        </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Catatan (Opsional)</label>
+                        <input className="form-input" value={jadwalForm.catatan} onChange={e => setJadwalForm(f => ({ ...f, catatan: e.target.value }))} placeholder="Catatan sesi" />
+                    </div>
+                </form>
+            </Modal>
+
+            <Modal
+                isOpen={isTerobosanModalOpen}
+                onClose={() => setIsTerobosanModalOpen(false)}
+                title="Catat Lembar Terobosan"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsTerobosanModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleAddTerobosan as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Terobosan
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleAddTerobosan} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Tanggal</label>
+                            <input type="date" className="form-input" value={terobosanForm.tanggal} onChange={e => setTerobosanForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi</label>
+                            <select className="form-input" value={terobosanForm.sesi_id} onChange={e => setTerobosanForm(f => ({ ...f, sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Dewan Guru</label>
+                            <select className="form-input" value={terobosanForm.guru_id} onChange={e => setTerobosanForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
+                                {availableGuru.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Jilid</label>
+                            <input type="number" min="1" className="form-input" value={terobosanForm.jilid} onChange={e => setTerobosanForm(f => ({ ...f, jilid: e.target.value }))} required />
+                        </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Dari Hadits No.</label>
+                            <input type="number" className="form-input" value={terobosanForm.hadits_dari} onChange={e => setTerobosanForm(f => ({ ...f, hadits_dari: e.target.value }))} placeholder="1394" required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sampai Hadits No.</label>
+                            <input type="number" className="form-input" value={terobosanForm.hadits_sampai} onChange={e => setTerobosanForm(f => ({ ...f, hadits_sampai: e.target.value }))} placeholder="1415" required />
+                        </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Keterangan / Bab</label>
+                        <textarea className="form-input" rows={2} value={terobosanForm.keterangan} onChange={e => setTerobosanForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Nama bab / hadits" />
+                    </div>
+                </form>
+            </Modal>
+
             <SantriDetailModal
                 santri={detailSantri}
                 onClose={() => setDetailSantri(null)}

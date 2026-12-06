@@ -21,6 +21,7 @@ import kalenderRoutes from './routes/kalender.routes';
 import liburRutinRoutes from './routes/libur_rutin.routes';
 import targetHarianRoutes from './routes/target_harian.routes';
 import uploadRoutes from './routes/upload.routes';
+import jadwalTerobosanRoutes from './routes/jadwal_terobosan.routes';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -38,7 +39,7 @@ app.use('*', cors({
         ) return origin;
         return 'https://myalbana.pages.dev';
     },
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
 }));
@@ -57,6 +58,7 @@ app.route('/api/landing', landingRoutes);
 app.route('/api/dashboard', dashboardRoutes);
 app.route('/api/users', userRoutes);
 app.route('/api/kelas', kelasRoutes);
+app.route('/api/kelas', jadwalTerobosanRoutes);
 app.route('/api/sesi', sesiRoutes);
 app.route('/api/kegiatan', kegiatanRoutes);
 app.route('/api/alumni', alumniRoutes);
