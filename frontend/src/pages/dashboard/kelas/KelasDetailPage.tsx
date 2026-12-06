@@ -61,6 +61,7 @@ export function KelasDetailPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [santriSearch, setSantriSearch] = useState('');
     const [detailSantri, setDetailSantri] = useState<any>(null);
+    const [progresFilter, setProgresFilter] = useState<'all' | 'ontrack' | 'behind'>('all');
 
     const [guruForm, setGuruForm] = useState({
         guru_id: 0, kitab_id: 0, jilid: 1, start_page: '', end_page: '', target_label: '',
@@ -593,13 +594,34 @@ export function KelasDetailPage() {
                     )}
 
                     {/* PROGRES GURU SECTION */}
-                    {activeTab === 'progres_guru' && (
+                    {activeTab === 'progres_guru' && (() => {
+                        const enriched = progressData.guru.map((g: any) => {
+                            const start = g.start_page || 0;
+                            const end = g.end_page || 0;
+                            const last = g.last_page ?? start;
+                            const targetShould = g.target_page_should ?? start;
+                            const totalRange = end - start;
+                            const rawPercent = totalRange > 0 ? ((last - start) / totalRange) * 100 : 0;
+                            const targetPercent = totalRange > 0 ? ((targetShould - start) / totalRange) * 100 : 0;
+                            const percent = Math.min(100, Math.max(0, rawPercent));
+                            const tPercent = Math.min(100, Math.max(0, targetPercent));
+                            const isBehind = percent < tPercent - 2;
+                            const diffPages = Math.max(0, Math.round(targetShould - last));
+                            return { ...g, last, targetShould, percent, tPercent, isBehind, diffPages };
+                        });
+                        const onTrackCount = enriched.filter((g: any) => !g.isBehind).length;
+                        const behindCount = enriched.filter((g: any) => g.isBehind).length;
+                        const filteredGuru = enriched.filter((g: any) =>
+                            progresFilter === 'all' ? true : progresFilter === 'ontrack' ? !g.isBehind : g.isBehind
+                        );
+
+                        return (
                         <div style={kelasDetailStyles.sectionContent}>
-                            <div className="card" style={kelasDetailStyles.progresCard}>
+                            <div className="card" style={{ ...kelasDetailStyles.progresCard, padding: '20px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
                                 <div style={kelasDetailStyles.progresHeader}>
                                     <div>
                                         <h3 style={kelasDetailStyles.progresTitle}>Capaian Pengajaran</h3>
-                                        <p style={kelasDetailStyles.progresDescription}>Monitor real-time progress pengajaran guru</p>
+                                        <p style={kelasDetailStyles.progresDescription}>Monitor progres pengajaran guru dibanding target harian</p>
                                     </div>
                                     {progressData.current_sesi && (
                                         <div style={kelasDetailStyles.sesiBadge}>
@@ -608,90 +630,135 @@ export function KelasDetailPage() {
                                         </div>
                                     )}
                                 </div>
+
+                                {enriched.length > 0 && (
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                            {[
+                                                { id: 'all' as const, label: `Semua (${enriched.length})` },
+                                                { id: 'ontrack' as const, label: `On Track (${onTrackCount})` },
+                                                { id: 'behind' as const, label: `Tertinggal (${behindCount})` },
+                                            ].map(f => {
+                                                const active = progresFilter === f.id;
+                                                return (
+                                                    <button
+                                                        key={f.id}
+                                                        type="button"
+                                                        onClick={() => setProgresFilter(f.id)}
+                                                        style={{
+                                                            padding: '7px 14px',
+                                                            minHeight: 38,
+                                                            borderRadius: 999,
+                                                            fontSize: 12.5,
+                                                            fontWeight: active ? 700 : 600,
+                                                            background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                                            color: active ? 'var(--ivory)' : 'var(--text-secondary)',
+                                                            border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                                            transition: 'var(--transition)'
+                                                        }}
+                                                    >
+                                                        {f.label}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div style={kelasDetailStyles.progresGrid}>
-                                    {progressData.guru.length === 0 ? (
-                                        <p style={kelasDetailStyles.emptyText}>Belum ada data progres guru.</p>
+                                    {filteredGuru.length === 0 ? (
+                                        <p style={kelasDetailStyles.emptyText}>
+                                            {enriched.length === 0 ? 'Belum ada data progres guru.' : 'Tidak ada guru pada filter ini.'}
+                                        </p>
                                     ) : (
-                                        progressData.guru.map((g: any, idx: number) => {
-                                            const totalRange = (g.end_page || 0) - (g.start_page || 0);
-                                            const rawPercent = totalRange > 0 ? ((g.last_page || g.start_page) - g.start_page) / totalRange * 100 : 0;
-                                            const targetPercent = totalRange > 0 ? ((g.target_page_should || g.start_page) - g.start_page) / totalRange * 100 : 0;
-                                            const percent = Math.min(100, Math.max(0, rawPercent));
-                                            const tPercent = Math.min(100, Math.max(0, targetPercent));
-                                            const isBehind = percent < tPercent - 2;
-
-                                            return (
-                                                <div key={g.id} className="card" style={{
-                                                    ...kelasDetailStyles.progresItemCard,
-                                                    animationDelay: `${idx * 0.1}s`
-                                                }}>
-                                                    <div style={kelasDetailStyles.progresItemHeader}>
-                                                        <div style={kelasDetailStyles.progresTeacherInfo}>
-                                                            <div style={kelasDetailStyles.teacherAvatar}>
-                                                                <GraduationCap size={20} />
-                                                            </div>
-                                                            <div>
-                                                                <div style={kelasDetailStyles.teacherName}>{g.nama_guru}</div>
-                                                                <div style={kelasDetailStyles.teacherKitab}>{g.nama_kitab || 'Materi'} {g.jilid ? `- Jilid ${g.jilid}` : ''}</div>
+                                        filteredGuru.map((g: any, idx: number) => (
+                                            <div key={g.id} className="card" style={{
+                                                ...kelasDetailStyles.progresItemCard,
+                                                padding: '18px',
+                                                borderRadius: '18px',
+                                                background: 'var(--surface)',
+                                                border: '1px solid var(--border)',
+                                                animationDelay: `${idx * 0.06}s`
+                                            }}>
+                                                <div style={{ ...kelasDetailStyles.progresItemHeader, flexWrap: 'wrap', gap: 10 }}>
+                                                    <div style={{ ...kelasDetailStyles.progresTeacherInfo, minWidth: 0, flex: '1 1 180px' }}>
+                                                        <div style={{ ...kelasDetailStyles.teacherAvatar, flexShrink: 0 }}>
+                                                            <GraduationCap size={20} />
+                                                        </div>
+                                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                                            <div style={{ ...kelasDetailStyles.teacherName, wordBreak: 'break-word' }}>{g.nama_guru}</div>
+                                                            <div style={{ ...kelasDetailStyles.teacherKitab, wordBreak: 'break-word' }}>
+                                                                {g.nama_kitab || 'Materi'}{g.jilid ? ` · Jilid ${g.jilid}` : ''}
                                                             </div>
                                                         </div>
-                                                        {isBehind && (
-                                                            <Badge variant="error" style={kelasDetailStyles.behindBadge}>
-                                                                <Zap size={12} /> Slow
-                                                            </Badge>
-                                                        )}
                                                     </div>
+                                                    {g.isBehind ? (
+                                                        <Badge variant="error" style={kelasDetailStyles.behindBadge}>
+                                                            <Zap size={12} /> {g.diffPages > 0 ? `-${g.diffPages} hlm` : 'Tertinggal'}
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="success" style={kelasDetailStyles.behindBadge}>
+                                                            <CheckCircle2 size={12} /> On Track
+                                                        </Badge>
+                                                    )}
+                                                </div>
 
-                                                    <div style={kelasDetailStyles.pageRange}>
-                                                        Hal {g.start_page} - {g.end_page}
-                                                    </div>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 12.5 }}>
+                                                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                                        Rentang: Hal. {g.start_page}–{g.end_page}
+                                                    </span>
+                                                    <span style={{ fontWeight: 800, color: g.isBehind ? '#dc2626' : 'var(--primary)' }}>
+                                                        {Math.round(g.percent)}%
+                                                    </span>
+                                                </div>
 
-                                                    <div style={kelasDetailStyles.progressTrackContainer}>
-                                                        <div style={kelasDetailStyles.progressTrack}>
-                                                            <div style={{
-                                                                ...kelasDetailStyles.progressFill,
-                                                                width: `${percent}%`,
-                                                                background: isBehind
-                                                                    ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)'
-                                                                    : 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)',
-                                                                boxShadow: isBehind
-                                                                    ? '0 0 20px rgba(239, 68, 68, 0.4)'
-                                                                    : '0 0 20px rgba(22, 163, 74, 0.4)'
-                                                            }} />
-                                                            <div style={{
+                                                <div style={kelasDetailStyles.progressTrackContainer}>
+                                                    <div style={kelasDetailStyles.progressTrack}>
+                                                        <div style={{
+                                                            ...kelasDetailStyles.progressFill,
+                                                            width: `${g.percent}%`,
+                                                            background: g.isBehind
+                                                                ? 'linear-gradient(90deg, #ef4444 0%, #f87171 100%)'
+                                                                : 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)',
+                                                            boxShadow: 'none'
+                                                        }} />
+                                                        <div
+                                                            title={`Target saat ini: Hal. ${g.targetShould}`}
+                                                            style={{
                                                                 ...kelasDetailStyles.targetMarker,
-                                                                left: `${tPercent}%`
-                                                            }}>
-                                                                <Target size={14} />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div style={kelasDetailStyles.progressStats}>
-                                                        <div style={kelasDetailStyles.statReal}>
-                                                            <span style={kelasDetailStyles.statLabel}>RIIL</span>
-                                                            <span style={{
-                                                                ...kelasDetailStyles.statValue,
-                                                                color: isBehind ? '#ef4444' : 'var(--text-primary)'
-                                                            }}>
-                                                                Hal {g.last_page || g.start_page}
-                                                            </span>
-                                                        </div>
-                                                        <div style={kelasDetailStyles.statTarget}>
-                                                            <span style={kelasDetailStyles.statLabel}>TARGET</span>
-                                                            <span style={kelasDetailStyles.statValueTarget}>
-                                                                Hal {g.target_page_should || g.start_page}
-                                                            </span>
+                                                                left: `${g.tPercent}%`
+                                                            }}
+                                                        >
+                                                            <Target size={14} />
                                                         </div>
                                                     </div>
                                                 </div>
-                                            );
-                                        })
+
+                                                <div style={kelasDetailStyles.progressStats}>
+                                                    <div style={kelasDetailStyles.statReal}>
+                                                        <span style={kelasDetailStyles.statLabel}>Capaian Riil</span>
+                                                        <span style={{
+                                                            ...kelasDetailStyles.statValue,
+                                                            color: g.isBehind ? '#dc2626' : 'var(--text-primary)'
+                                                        }}>
+                                                            Hal. {g.last}
+                                                        </span>
+                                                    </div>
+                                                    <div style={kelasDetailStyles.statTarget}>
+                                                        <span style={kelasDetailStyles.statLabel}>Target Ideal</span>
+                                                        <span style={kelasDetailStyles.statValueTarget}>
+                                                            Hal. {g.targetShould}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
                                     )}
                                 </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {/* PROGRES MATERI SECTION */}
                     {activeTab === 'progres_materi' && (
