@@ -32,11 +32,34 @@ const parseProfil = (raw: unknown): Record<string, any> => {
     return {};
 };
 
-const FieldRow: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
+const formatValue = (v: unknown): string => {
+    if (v === null || v === undefined || v === '') return '-';
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (Array.isArray(v)) {
+        const items = v.flatMap((item) => {
+            if (item && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length === 1 && 's' in item) {
+                return [];
+            }
+            const str = formatValue(item);
+            return str === '-' ? [] : [str];
+        });
+        return items.length > 0 ? items.join(', ') : '-';
+    }
+    if (typeof v === 'object') {
+        if ('s' in (v as Record<string, unknown>) && Object.keys(v as object).length === 1) return '-';
+        return Object.values(v as Record<string, unknown>)
+            .map(formatValue)
+            .filter((s) => s !== '-')
+            .join(', ') || '-';
+    }
+    return '-';
+};
+
+const FieldRow: React.FC<{ label: string; value?: unknown }> = ({ label, value }) => (
     <div>
         <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 700 }}>{label}</div>
         <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
-            {value || '-'}
+            {React.isValidElement(value) ? value : formatValue(value)}
         </div>
     </div>
 );
