@@ -1271,13 +1271,15 @@ export function KelasDetailPage() {
                         <div style={kelasDetailStyles.sectionContent}>
                             <div style={kelasDetailStyles.sectionActionBar}>
                                 <h3 style={kelasDetailStyles.sectionSubtitle}>Jurnal Pengajian</h3>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={() => navigate(`/dashboard/jurnal?kelas_id=${kelasId}&action=create`)}
-                                    style={kelasDetailStyles.addButton}
-                                >
-                                    <BookMarkedIcon size={18} /> Buat Jurnal
-                                </button>
+                                {(isAdmin || isGuru) && (
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={() => navigate(`/dashboard/jurnal?kelas_id=${kelasId}&action=create`)}
+                                        style={kelasDetailStyles.addButton}
+                                    >
+                                        <BookMarkedIcon size={18} /> Buat Jurnal
+                                    </button>
+                                )}
                             </div>
                             {jurnalHistory.length === 0 ? (
                                 <div className="card" style={kelasDetailStyles.emptyState}>
@@ -1289,9 +1291,9 @@ export function KelasDetailPage() {
                                     {jurnalHistory.map((j: any, idx: number) => (
                                         <div key={j.id} className="card" style={{
                                             ...kelasDetailStyles.jurnalCard,
-                                            animationDelay: `${idx * 0.05}s`
+                                            animationDelay: `${idx * 0.04}s`
                                         }}>
-                                            <div style={kelasDetailStyles.jurnalHeader}>
+                                            <div style={{ ...kelasDetailStyles.jurnalHeader, flexWrap: 'wrap', gap: 10 }}>
                                                 <div style={kelasDetailStyles.jurnalDateSection}>
                                                     <div style={kelasDetailStyles.jurnalDateIcon}>
                                                         <Calendar size={18} />
@@ -1313,13 +1315,29 @@ export function KelasDetailPage() {
                                             <div style={kelasDetailStyles.jurnalGrid}>
                                                 <div style={kelasDetailStyles.jurnalInfo}>
                                                     <div style={kelasDetailStyles.jurnalLabel}>GURU</div>
-                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_guru}</div>
+                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_guru || '-'}</div>
                                                 </div>
                                                 <div style={kelasDetailStyles.jurnalInfo}>
                                                     <div style={kelasDetailStyles.jurnalLabel}>KITAB</div>
-                                                    <div style={kelasDetailStyles.jurnalValue}>{j.nama_kitab}</div>
+                                                    <div style={kelasDetailStyles.jurnalValue}>
+                                                        {j.nama_kitab || '-'}{j.jilid ? ` · Jilid ${j.jilid}` : ''}
+                                                    </div>
                                                 </div>
                                             </div>
+                                            {j.catatan && (
+                                                <div style={{
+                                                    marginTop: 12,
+                                                    padding: '10px 12px',
+                                                    borderRadius: 10,
+                                                    background: 'var(--surface-hover)',
+                                                    border: '1px solid var(--border-light)',
+                                                    fontSize: 13,
+                                                    color: 'var(--text-secondary)',
+                                                    lineHeight: 1.45
+                                                }}>
+                                                    {j.catatan}
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

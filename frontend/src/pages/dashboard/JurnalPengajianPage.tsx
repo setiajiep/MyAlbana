@@ -9,7 +9,7 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
-import { Plus, BookMarked, Landmark, ArrowLeft } from 'lucide-react';
+import { Plus, BookMarked, Landmark, ArrowLeft, Search, Calendar, Clock, BookOpen, GraduationCap } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export function JurnalPengajianPage() {
@@ -31,6 +31,7 @@ export function JurnalPengajianPage() {
 
     // Filter & Form state
     const [filterKelas, setFilterKelas] = useState<number>(initialKelas);
+    const [search, setSearch] = useState('');
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
         kelas_id: initialKelas,
@@ -64,9 +65,10 @@ export function JurnalPengajianPage() {
                     sesiService.getAll(),
                     guruService.getAll()
                 ]);
+                const activeSesi = (sRes.data || []).filter((s: any) => s.aktif);
                 setKitabList(kRes.data || []);
                 setKelasList(klRes.data || []);
-                setSesiList(sRes.data.filter((s: any) => s.aktif));
+                setSesiList(activeSesi);
                 setGuruList(gRes.data || []);
 
                 if (klRes.data.length > 0) {
@@ -78,7 +80,7 @@ export function JurnalPengajianPage() {
                         setForm(f => ({ ...f, kelas_id: klRes.data[0].id }));
                     }
                 }
-                if (sRes.data.length > 0) setForm(f => ({ ...f, sesi_id: sRes.data[0].id }));
+                if (activeSesi.length > 0) setForm(f => ({ ...f, sesi_id: activeSesi[0].id }));
                 if (kRes.data.length > 0) setForm(f => ({ ...f, kitab_id: kRes.data[0].id }));
                 if (user?.role === 'admin' && gRes.data.length > 0) setForm(f => ({ ...f, guru_id: gRes.data[0].id }));
             } catch { }
@@ -133,59 +135,105 @@ export function JurnalPengajianPage() {
                 )}
             </div>
 
-            <div className="card" style={{ padding: '20px 24px', marginBottom: 32, border: '1px solid var(--border-light)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div style={{ background: 'var(--primary-glow)', padding: 8, borderRadius: 10, color: 'var(--primary)' }}>
-                        <Landmark size={20} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 4, display: 'block' }}>Filter Kelas</label>
-                        <select className="form-input" style={{ maxWidth: 300, background: '#f8fafc', border: '1px solid var(--border-light)', height: 44 }} value={filterKelas} onChange={e => setFilterKelas(parseInt(e.target.value))}>
+            <div className="card" style={{ padding: '14px 16px', marginBottom: 20, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
+                    <Search size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                        type="search"
+                        className="form-input"
+                        placeholder="Cari guru, kitab, atau catatan..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        style={{ paddingLeft: 40, background: 'var(--surface-hover)', width: '100%' }}
+                    />
+                </div>
+                {kelasList.length > 1 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 1 240px' }}>
+                        <Landmark size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                        <select className="form-input" style={{ background: 'var(--surface-hover)', minHeight: 42 }} value={filterKelas} onChange={e => setFilterKelas(parseInt(e.target.value))}>
                             <option value={0}>Semua Kelas</option>
                             {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
                         </select>
                     </div>
-                </div>
+                )}
             </div>
 
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="table-wrapper">
-                    <table className="data-table mobile-cards">
-                        <thead>
-                            <tr style={{ background: '#f8fafc' }}>
-                                <th>Tanggal & Sesi</th>
-                                <th>Kelas</th>
-                                <th>Guru</th>
-                                <th>Kitab</th>
-                                <th>Progres</th>
-                                <th>Catatan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>Memuat data...</td></tr>
-                            ) : list.length === 0 ? (
-                                <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40 }}><EmptyState message="Belum ada data jurnal." /></td></tr>
-                            ) : list.map(k => (
-                                <tr key={k.id}>
-                                    <td data-label="Tanggal & Sesi">
-                                        <div style={{ fontWeight: 600 }}>{new Date(k.tanggal).toLocaleDateString('id-ID')}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700 }}>{k.nama_sesi}</div>
-                                    </td>
-                                    <td data-label="Kelas"><span style={{ fontWeight: 600 }}>{k.nama_kelas}</span></td>
-                                    <td data-label="Guru">{k.nama_guru}</td>
-                                    <td data-label="Kitab">
-                                        <div style={{ fontWeight: 600, color: 'var(--primary)' }}>{k.nama_kitab}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Jilid {k.jilid}</div>
-                                    </td>
-                                    <td data-label="Progres"><Badge variant="success">Hal. {k.halaman}</Badge></td>
-                                    <td data-label="Catatan" style={{ fontSize: 13, color: 'var(--text-secondary)', fontStyle: 'italic' }}>{k.catatan || '-'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+            {loading ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="card" style={{ height: 150, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    ))}
                 </div>
-            </div>
+            ) : list.filter(k =>
+                !search.trim() ||
+                (k.nama_guru || '').toLowerCase().includes(search.toLowerCase()) ||
+                (k.nama_kitab || '').toLowerCase().includes(search.toLowerCase()) ||
+                (k.catatan || '').toLowerCase().includes(search.toLowerCase())
+            ).length === 0 ? (
+                <div className="card" style={{ padding: '48px 16px' }}>
+                    <EmptyState message={search ? 'Tidak ada jurnal yang cocok dengan pencarian.' : 'Belum ada data jurnal.'} />
+                </div>
+            ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
+                    {list
+                        .filter(k =>
+                            !search.trim() ||
+                            (k.nama_guru || '').toLowerCase().includes(search.toLowerCase()) ||
+                            (k.nama_kitab || '').toLowerCase().includes(search.toLowerCase()) ||
+                            (k.catatan || '').toLowerCase().includes(search.toLowerCase())
+                        )
+                        .map(k => (
+                        <div key={k.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                    <div style={{
+                                        width: 38, height: 38, borderRadius: 10,
+                                        background: 'var(--primary-glow)', color: 'var(--primary)',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                                    }}>
+                                        <Calendar size={17} />
+                                    </div>
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)' }}>
+                                            {new Date(k.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        </div>
+                                        <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                                            <Clock size={11} /> {k.nama_sesi || '-'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <Badge variant="success">Hal. {k.halaman}</Badge>
+                            </div>
+
+                            <div style={{
+                                padding: '10px 12px',
+                                borderRadius: 12,
+                                background: 'var(--surface-hover)',
+                                border: '1px solid var(--border-light)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 6,
+                                fontSize: 13
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--text-primary)' }}>
+                                    <BookOpen size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                    <span>{k.nama_kitab || '-'} · Jilid {k.jilid || 1}</span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                                    <GraduationCap size={14} style={{ flexShrink: 0 }} />
+                                    <span>{k.nama_guru || '-'}</span>
+                                </div>
+                            </div>
+
+                            {k.catatan && (
+                                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                                    {k.catatan}
+                                </p>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
 
 
             <Modal
