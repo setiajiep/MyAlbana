@@ -6,7 +6,10 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8787';
 interface SantriAvatarProps {
     santri: any;
     size?: number;
+    width?: number | string;
+    height?: number | string;
     borderRadius?: number;
+    objectPosition?: string;
 }
 
 export function resolveMediaUrl(raw?: string | null): string | null {
@@ -54,20 +57,25 @@ export function resolveSantriPhotoUrl(santri: any): string | null {
 export const SantriAvatar: React.FC<SantriAvatarProps> = ({
     santri,
     size = 52,
-    borderRadius = 14
+    width,
+    height,
+    borderRadius = 14,
+    objectPosition = 'top center'
 }) => {
     const [imgError, setImgError] = useState(false);
     const photoUrl = resolveSantriPhotoUrl(santri);
+    const resolvedW = width ?? size;
+    const resolvedH = height ?? size;
 
     return (
         <div
             style={{
-                width: size,
-                height: size,
+                width: resolvedW,
+                height: resolvedH,
                 borderRadius,
                 background: 'var(--primary-glow)',
                 color: 'var(--primary)',
-                border: '1px solid var(--border)',
+                border: borderRadius === 0 ? 'none' : '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -84,11 +92,12 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
                         width: '100%',
                         height: '100%',
                         objectFit: 'cover',
+                        objectPosition,
                         display: 'block'
                     }}
                 />
             ) : (
-                <User size={Math.round(size * 0.46)} strokeWidth={2} />
+                <User size={Math.round((typeof size === 'number' ? size : 52) * 0.46)} strokeWidth={1.8} />
             )}
         </div>
     );

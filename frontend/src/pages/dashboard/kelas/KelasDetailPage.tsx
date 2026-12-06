@@ -715,16 +715,21 @@ export function KelasDetailPage() {
                                 />
                             </div>
 
-                            <div style={kelasDetailStyles.santriGrid}>
+                            <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 265px), 1fr))',
+                                gap: 16
+                            }}>
                                 {santriInKelas.filter((s: any) =>
                                     !santriSearch.trim() ||
                                     s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
-                                    s.daerah?.toLowerCase().includes(santriSearch.toLowerCase())
+                                    s.daerah?.toLowerCase().includes(santriSearch.toLowerCase()) ||
+                                    s.desa?.toLowerCase().includes(santriSearch.toLowerCase())
                                 ).length === 0 ? (
-                                    <div className="card" style={kelasDetailStyles.emptyState}>
+                                    <div className="card" style={{ ...kelasDetailStyles.emptyState, gridColumn: '1 / -1' }}>
                                         <Users size={48} color="var(--text-muted)" style={{ opacity: 0.3 }} />
                                         <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>
-                                            {santriSearch ? 'Santri tidak ditemukan.' : 'Belum ada santri di kelas ini.'}
+                                            {santriSearch ? 'Santri tidak ditemukan.' : 'Belum ada santri di periode ini.'}
                                         </p>
                                     </div>
                                 ) : (
@@ -749,6 +754,7 @@ export function KelasDetailPage() {
                                             const ttl = [p.tempat_lahir, tglLahir].filter(Boolean).join(', ') || '-';
                                             const kontak = s.no_hp_santri || (s.nomor_whatsapp && s.nomor_whatsapp !== '-' ? s.nomor_whatsapp : '') || s.no_hp_wali || '-';
                                             const wali = s.wali && s.wali !== '-' ? s.wali : (p.nama_ayah || p.nama_ibu || '-');
+                                            const hasBerkas = Boolean(p.berkas_ktp_url || p.berkas_kk_url || p.berkas_lain_url);
 
                                             return (
                                         <div
@@ -756,38 +762,32 @@ export function KelasDetailPage() {
                                             className="card"
                                             onClick={() => setDetailSantri(s)}
                                             style={{
-                                                padding: '16px',
+                                                padding: 0,
                                                 borderRadius: '18px',
                                                 background: 'var(--surface)',
                                                 border: '1px solid var(--border)',
                                                 display: 'flex',
                                                 flexDirection: 'column',
-                                                gap: 12,
+                                                overflow: 'hidden',
                                                 cursor: 'pointer',
-                                                animationDelay: `${idx * 0.04}s`
+                                                animationDelay: `${idx * 0.03}s`
                                             }}
                                         >
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
-                                                    <SantriAvatar santri={s} size={52} borderRadius={14} />
-                                                    <div style={{ minWidth: 0, flex: 1 }}>
-                                                        <div style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
-                                                            {s.nama || '-'}
-                                                        </div>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                                                            <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'}>
-                                                                {String(s.status || 'aktif').toUpperCase()}
-                                                            </Badge>
-                                                            {p.nama_panggilan && (
-                                                                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
-                                                                    ({p.nama_panggilan})
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </div>
+                                            {/* Photo Header Banner */}
+                                            <div style={{ position: 'relative', width: '100%', height: 196, background: 'var(--surface-hover)', overflow: 'hidden' }}>
+                                                <SantriAvatar santri={s} size={110} width="100%" height="100%" borderRadius={0} objectPosition="top center" />
+
+                                                <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                                    <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'}>
+                                                        {String(s.status || 'aktif').toUpperCase()}
+                                                    </Badge>
+                                                    {hasBerkas && (
+                                                        <Badge variant="neutral">Berkas R2</Badge>
+                                                    )}
                                                 </div>
+
                                                 {isAdmin && (
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                                    <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 }}>
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
@@ -797,13 +797,13 @@ export function KelasDetailPage() {
                                                             title="Edit data & berkas santri"
                                                             aria-label={`Edit ${s.nama}`}
                                                             style={{
-                                                                width: 40, height: 40, borderRadius: 10,
+                                                                width: 36, height: 36, borderRadius: 10,
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                background: 'var(--surface-hover)', color: 'var(--primary)',
-                                                                border: '1px solid var(--border-light)', flexShrink: 0
+                                                                background: 'var(--surface)', color: 'var(--primary)',
+                                                                border: '1px solid var(--border)', boxShadow: 'var(--shadow-xs)'
                                                             }}
                                                         >
-                                                            <Edit size={16} />
+                                                            <Edit size={15} />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -814,40 +814,54 @@ export function KelasDetailPage() {
                                                             title="Keluarkan dari periode ini"
                                                             aria-label={`Keluarkan ${s.nama} dari periode`}
                                                             style={{
-                                                                width: 40, height: 40, borderRadius: 10,
+                                                                width: 36, height: 36, borderRadius: 10,
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                background: 'var(--surface-hover)', color: 'var(--danger)',
-                                                                border: '1px solid var(--border-light)', flexShrink: 0
+                                                                background: 'var(--surface)', color: 'var(--danger)',
+                                                                border: '1px solid var(--border)', boxShadow: 'var(--shadow-xs)'
                                                             }}
                                                         >
-                                                            <Trash2 size={16} />
+                                                            <Trash2 size={15} />
                                                         </button>
                                                     </div>
                                                 )}
                                             </div>
 
-                                            <div style={{
-                                                display: 'grid',
-                                                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
-                                                gap: 8,
-                                                padding: '10px 12px',
-                                                borderRadius: 12,
-                                                background: 'var(--surface-hover)',
-                                                border: '1px solid var(--border-light)',
-                                                fontSize: 12.5
-                                            }}>
+                                            {/* Card Body */}
+                                            <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
                                                 <div>
-                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Asal Daerah</div>
-                                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{asal}</div>
+                                                    <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
+                                                        {s.nama || '-'}
+                                                    </div>
+                                                    {p.nama_panggilan && (
+                                                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginTop: 2 }}>
+                                                            Panggilan: {p.nama_panggilan}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <div>
-                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>TTL</div>
-                                                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>{ttl}</div>
-                                                </div>
-                                                <div>
-                                                    <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Wali / Kontak</div>
-                                                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>
-                                                        {wali !== '-' ? wali : kontak}
+
+                                                <div style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                                    gap: 8,
+                                                    padding: '10px 12px',
+                                                    borderRadius: 12,
+                                                    background: 'var(--surface-hover)',
+                                                    border: '1px solid var(--border-light)',
+                                                    fontSize: 12
+                                                }}>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Asal Daerah</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{asal}</div>
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>Wali</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>{wali}</div>
+                                                    </div>
+                                                    <div style={{ gridColumn: '1 / -1' }}>
+                                                        <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>TTL &amp; Kontak</div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)', wordBreak: 'break-word' }}>
+                                                            {ttl}{kontak !== '-' ? ` · ${kontak}` : ''}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>

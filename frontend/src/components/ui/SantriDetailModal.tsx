@@ -116,8 +116,8 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <SantriAvatar santri={santri} size={56} borderRadius={14} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                    <SantriAvatar santri={santri} size={76} borderRadius={18} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
                             {santri.nama}
