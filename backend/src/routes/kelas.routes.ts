@@ -330,12 +330,16 @@ kelas.get('/:id/progress', authMiddleware, async (c) => {
         return { ...kg, target_page_should: targetPage };
     }));
 
-    // Kitab Progress
+    // Kitab Progress (sum max page reached per jilid)
     const kitabRaw = await c.env.DB.prepare(`
         SELECT 
             kk.*, kt.nama_kitab,
-            (SELECT MAX(CAST(halaman AS INTEGER)) FROM kegiatan 
-             WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id) as current_page
+            (SELECT COALESCE(SUM(max_hal), 0) FROM (
+                SELECT MAX(CAST(halaman AS INTEGER)) as max_hal
+                FROM kegiatan
+                WHERE kelas_id = kk.kelas_id AND kitab_id = kk.kitab_id
+                GROUP BY jilid
+            )) as current_page
         FROM kelas_kitab kk
         JOIN kitab kt ON kk.kitab_id = kt.id
         WHERE kk.kelas_id = ?
