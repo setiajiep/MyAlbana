@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings,
     BookText, Landmark, History, FileText,
-    ChevronDown, ChevronRight
+    ChevronDown, ChevronRight, X
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -19,21 +19,24 @@ interface NavItem {
     icon: React.ComponentType<{ size: number }>;
     label: string;
     roles: string[];
+    section: 'Utama' | 'Akademik' | 'Administrasi';
     submenu?: NavItem[];
 }
 
 const navItems: NavItem[] = [
-    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin', 'guru', 'santri'] },
-    { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'] },
-    { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'] },
-    { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'] },
-    { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'] },
-    { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'] },
-    { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'] },
-    { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'] },
-    { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'] },
-    { to: '/dashboard/landing', icon: BookText, label: 'Konten Landing', roles: ['admin'] },
+    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
+    { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'], section: 'Akademik' },
+    { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'], section: 'Akademik' },
+    { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'], section: 'Administrasi' },
+    { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'], section: 'Administrasi' },
+    { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'], section: 'Administrasi' },
+    { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'], section: 'Administrasi' },
+    { to: '/dashboard/landing', icon: BookText, label: 'Konten Landing', roles: ['admin'], section: 'Administrasi' },
 ];
+
+const SECTIONS: Array<NavItem['section']> = ['Utama', 'Akademik', 'Administrasi'];
 
 export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) => {
     const { user } = useAuth();
@@ -68,104 +71,137 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
         }
     };
 
+    const userInitials = (user?.nama || user?.username || 'MA')
+        .split(' ')
+        .slice(0, 2)
+        .map(part => part[0]?.toUpperCase() || '')
+        .join('');
+
     return (
         <>
             <aside className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
-                <div className="sidebar-header" style={{ height: '72px', borderBottom: 'none' }}>
-                    <div className="sidebar-logo" style={{ gap: '12px' }}>
-                        <div style={{ 
-                            background: 'var(--primary-glow)', 
-                            padding: '8px', 
-                            borderRadius: '12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 4px 12px rgba(22, 163, 74, 0.1)'
-                        }}>
-                            <img src="/LOGO.png" alt="MyAlbana Logo" style={{ width: '32px', height: '32px', borderRadius: '6px' }} />
+                <div className="sidebar-header">
+                    <div className="sidebar-logo">
+                        <div className="sidebar-logo-mark">
+                            <img src="/LOGO.png" alt="MyAlbana Logo" />
                         </div>
-                        <span style={{ fontWeight: 800, fontSize: '20px', letterSpacing: '-0.02em', color: 'var(--primary)' }}>MyAlbana</span>
+                        <div className="sidebar-brand-text">
+                            <span className="sidebar-brand-name">MyAlbana</span>
+                            <span className="sidebar-brand-sub">Burhan Albana</span>
+                        </div>
                     </div>
+                    <button
+                        type="button"
+                        className="sidebar-close-btn"
+                        aria-label="Tutup Menu"
+                        onClick={() => setOpen(false)}
+                    >
+                        <X size={20} />
+                    </button>
                 </div>
 
                 <div className="sidebar-menu-wrapper">
                     <nav className="sidebar-menu">
-                        {filteredNavItems.map((item) => {
-                            const Icon = item.icon;
-                            const hasSubmenu = item.submenu && filterSubmenuItems(item.submenu).length > 0;
-                            const isExpanded = isMenuExpanded(item.to);
-                            const label = (item.to === '/dashboard/pengajuan' && user?.role === 'santri')
-                                ? 'Ajukan Re-Santri'
-                                : item.label;
-
-                            if (hasSubmenu) {
-                                return (
-                                    <div key={item.to} className="menu-group">
-                                        <button
-                                            className={`sidebar-item menu-toggle ${isExpanded ? 'expanded' : ''}`}
-                                            onClick={() => toggleMenu(item.to)}
-                                        >
-                                            <div className="item-left">
-                                                <div className="item-icon">
-                                                    <Icon size={20} />
-                                                </div>
-                                                <span className="item-label">{label}</span>
-                                            </div>
-                                            <div className="item-chevron">
-                                                {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                            </div>
-                                        </button>
-
-                                        {isExpanded && (
-                                            <div className="submenu-container expanded">
-                                                {filterSubmenuItems(item.submenu).map((subItem) => {
-                                                    const SubIcon = subItem.icon;
-                                                    return (
-                                                        <NavLink
-                                                            key={subItem.to}
-                                                            to={subItem.to}
-                                                            end={subItem.to === '/dashboard/kelas'}
-                                                            className={({ isActive }) => `submenu-item ${isActive ? 'active' : ''}`}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleNavClick(false);
-                                                            }}
-                                                        >
-                                                            <div className="submenu-icon">
-                                                                <SubIcon size={18} />
-                                                            </div>
-                                                            <span className="submenu-label">{subItem.label}</span>
-                                                        </NavLink>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            }
+                        {SECTIONS.map((section) => {
+                            const sectionItems = filteredNavItems.filter(item => item.section === section);
+                            if (sectionItems.length === 0) return null;
 
                             return (
-                                <NavLink
-                                    key={item.to}
-                                    to={item.to}
-                                    end={item.to === '/dashboard'}
-                                    className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
-                                    onClick={() => handleNavClick(false)}
-                                >
-                                    <div className="item-left">
-                                        <div className="item-icon">
-                                            <Icon size={20} />
-                                        </div>
-                                        <span className="item-label">{label}</span>
-                                    </div>
-                                </NavLink>
+                                <div key={section} className="sidebar-section">
+                                    <div className="sidebar-section-label">{section}</div>
+                                    {sectionItems.map((item) => {
+                                        const Icon = item.icon;
+                                        const hasSubmenu = item.submenu && filterSubmenuItems(item.submenu).length > 0;
+                                        const isExpanded = isMenuExpanded(item.to);
+                                        const label = (item.to === '/dashboard/pengajuan' && user?.role === 'santri')
+                                            ? 'Ajukan Re-Santri'
+                                            : item.label;
+
+                                        if (hasSubmenu) {
+                                            return (
+                                                <div key={item.to} className="menu-group">
+                                                    <button
+                                                        type="button"
+                                                        title={collapsed ? label : undefined}
+                                                        className={`sidebar-item menu-toggle ${isExpanded ? 'expanded' : ''}`}
+                                                        onClick={() => toggleMenu(item.to)}
+                                                    >
+                                                        <div className="item-left">
+                                                            <div className="item-icon">
+                                                                <Icon size={20} />
+                                                            </div>
+                                                            <span className="item-label">{label}</span>
+                                                        </div>
+                                                        <div className="item-chevron">
+                                                            {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                        </div>
+                                                    </button>
+
+                                                    {isExpanded && (
+                                                        <div className="submenu-container expanded">
+                                                            {filterSubmenuItems(item.submenu).map((subItem) => {
+                                                                const SubIcon = subItem.icon;
+                                                                return (
+                                                                    <NavLink
+                                                                        key={subItem.to}
+                                                                        to={subItem.to}
+                                                                        end={subItem.to === '/dashboard/kelas'}
+                                                                        className={({ isActive }) => `submenu-item ${isActive ? 'active' : ''}`}
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleNavClick(false);
+                                                                        }}
+                                                                    >
+                                                                        <div className="submenu-icon">
+                                                                            <SubIcon size={18} />
+                                                                        </div>
+                                                                        <span className="submenu-label">{subItem.label}</span>
+                                                                    </NavLink>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        return (
+                                            <NavLink
+                                                key={item.to}
+                                                to={item.to}
+                                                title={collapsed ? label : undefined}
+                                                end={item.to === '/dashboard'}
+                                                className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
+                                                onClick={() => handleNavClick(false)}
+                                            >
+                                                <div className="item-left">
+                                                    <div className="item-icon">
+                                                        <Icon size={20} />
+                                                    </div>
+                                                    <span className="item-label">{label}</span>
+                                                </div>
+                                            </NavLink>
+                                        );
+                                    })}
+                                </div>
                             );
                         })}
                     </nav>
                 </div>
 
                 <div className="sidebar-footer">
-                    <span className="version-badge">v2.0.4</span>
+                    <NavLink
+                        to="/dashboard/profile"
+                        className="sidebar-user-card"
+                        title={collapsed ? (user?.nama || user?.username || 'Profil') : undefined}
+                        onClick={() => handleNavClick(false)}
+                    >
+                        <div className="sidebar-user-avatar">{userInitials}</div>
+                        <div className="sidebar-user-info">
+                            <span className="sidebar-user-name">{user?.nama || user?.username || 'Pengguna'}</span>
+                            <span className="sidebar-user-role">{user?.role || 'santri'} · v2.0.4</span>
+                        </div>
+                    </NavLink>
                 </div>
             </aside>
 
@@ -202,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
                     overflow: hidden;
                     padding: 0 0 0 20px;
                     margin: 0 8px;
-                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                    transition: max-height 0.25s ease, padding 0.25s ease;
                 }
 
                 .submenu-container.expanded {
