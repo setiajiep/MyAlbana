@@ -149,141 +149,142 @@ export function KitabPage() {
                 </div>
             </div>
 
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="table-wrapper">
-                    <table className="data-table mobile-cards">
-                        <thead>
-                            <tr style={{ background: 'var(--surface-hover)' }}>
-                                <th style={{ width: 40, textAlign: 'center' }}></th>
-                                <th>Nama Kitab</th>
-                                <th>Struktur Jilid</th>
-                                {isAdmin && <th style={{ textAlign: 'right', paddingRight: 24 }}>Aksi</th>}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
-                                        <td data-label="Expand"></td>
-                                        <td data-label="Nama Kitab"><div style={{ height: 16, background: 'var(--border-light)', borderRadius: 4 }} /></td>
-                                        <td data-label="Struktur Jilid"><div style={{ height: 16, background: 'var(--border-light)', borderRadius: 4 }} /></td>
-                                        {isAdmin && <td data-label="Aksi"><div style={{ height: 16, background: 'var(--border-light)', borderRadius: 4 }} /></td>}
-                                    </tr>
-                                ))
-                            ) : list.length === 0 ? (
-                                <tr>
-                                    <td colSpan={isAdmin ? 4 : 3} style={{ padding: '60px 0' }}>
-                                        <EmptyState message="Tidak ada kitab yang ditemukan dalam referensi." />
-                                    </td>
-                                </tr>
-                            ) : list.map(k => {
-                                const totalHalaman = (k.jilid || []).reduce((acc, j) => acc + Math.max(0, j.halaman_akhir - j.halaman_awal + 1), 0);
-                                return (
-                                <React.Fragment key={k.id}>
-                                    <tr 
-                                        className={expanded.includes(k.id) ? 'is-expanded' : ''} 
-                                        style={{ transition: 'background-color 0.15s ease' }}
-                                    >
-                                        <td data-label="" style={{ textAlign: 'center' }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleExpand(k.id)}
-                                                aria-label={expanded.includes(k.id) ? 'Tutup Rincian Jilid' : 'Lihat Rincian Jilid'}
-                                                style={{ 
-                                                    background: 'none', border: 'none', cursor: 'pointer', 
-                                                    color: 'var(--text-muted)', display: 'flex', alignItems: 'center', 
-                                                    justifyContent: 'center', width: '100%', minHeight: 44, 
-                                                    borderRadius: 8, transition: 'var(--transition)',
-                                                    ...(expanded.includes(k.id) ? { background: 'var(--primary-glow)', color: 'var(--primary)' } : {}) 
-                                                }}
-                                            >
-                                                {expanded.includes(k.id) ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                                <span className="show-on-mobile" style={{ fontSize: 13, fontWeight: 700, marginLeft: 10 }}>
-                                                    {expanded.includes(k.id) ? 'Tutup Rincian Jilid' : 'Lihat Rincian Jilid'}
-                                                </span>
-                                            </button>
-                                        </td>
-                                        <td data-label="Nama Kitab">
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                                <div style={{
-                                                    width: 40, height: 40, borderRadius: 12,
-                                                    background: 'var(--primary-glow)',
-                                                    color: 'var(--primary)',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                                                    border: '1px solid var(--border)'
-                                                }}>
-                                                    <BookOpen size={18} />
-                                                </div>
-                                                <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', textAlign: 'left' }}>{k.nama_kitab}</span>
-                                            </div>
-                                        </td>
-                                        <td data-label="Struktur Jilid">
-                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--surface-hover)', color: 'var(--text-secondary)', borderRadius: 8, fontSize: 13, fontWeight: 700, border: '1px solid var(--border-light)' }}>
-                                                <Layers size={14} style={{ color: 'var(--primary)' }} /> {k.jumlah_jilid} Jilid{totalHalaman > 0 ? ` · ${totalHalaman} Hlm` : ''}
-                                            </div>
-                                        </td>
-                                        {isAdmin && (
-                                            <td data-label="Aksi">
-                                                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                                                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(k)} title="Edit Kitab" aria-label={`Edit ${k.nama_kitab}`} style={{ width: 44, height: 44, padding: 0, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
-                                                        <Edit size={16} />
-                                                    </button>
-                                                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleteTarget(k)} title="Hapus Kitab" aria-label={`Hapus ${k.nama_kitab}`} style={{ width: 44, height: 44, padding: 0, color: '#dc2626', background: '#fef2f2', border: '1px solid #fecaca' }}>
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        )}
-                                    </tr>
-                                    {expanded.includes(k.id) && k.jilid && k.jilid.length > 0 && (
-                                        <tr className="expanded-row">
-                                            <td colSpan={isAdmin ? 4 : 3} className="expanded-td full-width-td">
-                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 12, paddingBottom: 8 }}>
-                                                    {k.jilid.map(j => (
-                                                        <div key={j.id} className="card" style={{
-                                                            padding: '14px', background: 'var(--surface)', borderRadius: 14,
-                                                            border: '1px solid var(--border)', fontSize: 13, boxShadow: 'var(--shadow-xs)',
-                                                            display: 'flex', alignItems: 'center', gap: 14, margin: 0, width: '100%'
-                                                        }}>
-                                                            <div style={{ 
-                                                                width: 38, height: 38, borderRadius: 10, 
-                                                                background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)', 
-                                                                color: 'var(--ivory)',
-                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                fontSize: 14, fontWeight: 800, flexShrink: 0
-                                                            }}>
-                                                                {j.nomor_jilid}
-                                                            </div>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 14, marginBottom: 4 }}>Jilid {j.nomor_jilid}</div>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                                                    <div style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 5, background: 'var(--surface-hover)', padding: '2px 8px', borderRadius: 6, border: '1px solid var(--border-light)' }}>
-                                                                        <BookOpen size={12} /> Hal. {j.halaman_awal}–{j.halaman_akhir}
-                                                                    </div>
-                                                                    <div style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 800 }}>
-                                                                        {j.halaman_akhir - j.halaman_awal + 1} Hlm
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </React.Fragment>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-
-                {totalPages > 1 && (
-                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-light)', background: 'var(--surface)' }}>
-                        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {loading ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="card" style={{ height: 84, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    ))
+                ) : list.length === 0 ? (
+                    <div className="card" style={{ padding: '48px 16px' }}>
+                        <EmptyState message="Tidak ada kitab yang ditemukan dalam referensi." />
                     </div>
-                )}
+                ) : list.map(k => {
+                    const isExpanded = expanded.includes(k.id);
+                    const totalHalaman = (k.jilid || []).reduce((acc, j) => acc + Math.max(0, j.halaman_akhir - j.halaman_awal + 1), 0);
+                    return (
+                        <div key={k.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                            <div style={{
+                                padding: '16px 18px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 12,
+                                flexWrap: 'wrap'
+                            }}>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleExpand(k.id)}
+                                    aria-expanded={isExpanded}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 12,
+                                        flex: 1,
+                                        minWidth: 200,
+                                        textAlign: 'left',
+                                        padding: 0,
+                                        background: 'transparent'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: 42, height: 42, borderRadius: 12,
+                                        background: 'var(--primary-glow)',
+                                        color: 'var(--primary)',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                        border: '1px solid var(--border)'
+                                    }}>
+                                        <BookOpen size={18} />
+                                    </div>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 15.5, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                                            {k.nama_kitab}
+                                        </div>
+                                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                            <Layers size={13} style={{ color: 'var(--primary)' }} />
+                                            <span>{k.jumlah_jilid} Jilid{totalHalaman > 0 ? ` · ${totalHalaman} Hlm` : ''}</span>
+                                        </div>
+                                    </div>
+                                </button>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleExpand(k.id)}
+                                        className="btn btn-ghost btn-sm"
+                                        aria-label={isExpanded ? 'Tutup Rincian Jilid' : 'Lihat Rincian Jilid'}
+                                        style={{
+                                            minHeight: 44,
+                                            padding: '0 12px',
+                                            borderRadius: 10,
+                                            background: isExpanded ? 'var(--primary-glow)' : 'var(--surface-hover)',
+                                            color: isExpanded ? 'var(--primary)' : 'var(--text-secondary)',
+                                            border: '1px solid var(--border-light)'
+                                        }}
+                                    >
+                                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                        <span style={{ fontSize: 12.5, fontWeight: 600 }}>Jilid</span>
+                                    </button>
+                                    {isAdmin && (
+                                        <>
+                                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(k)} title="Edit Kitab" aria-label={`Edit ${k.nama_kitab}`} style={{ width: 44, height: 44, padding: 0, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                                                <Edit size={16} />
+                                            </button>
+                                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleteTarget(k)} title="Hapus Kitab" aria-label={`Hapus ${k.nama_kitab}`} style={{ width: 44, height: 44, padding: 0, color: '#dc2626', background: '#fef2f2', border: '1px solid #fecaca' }}>
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {isExpanded && k.jilid && k.jilid.length > 0 && (
+                                <div style={{
+                                    padding: '14px 18px 18px',
+                                    borderTop: '1px solid var(--border-light)',
+                                    background: 'var(--surface-hover)'
+                                }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+                                        {k.jilid.map(j => (
+                                            <div key={j.id} className="card" style={{
+                                                padding: '14px', background: 'var(--surface)', borderRadius: 12,
+                                                border: '1px solid var(--border)', fontSize: 13, boxShadow: 'none',
+                                                display: 'flex', alignItems: 'center', gap: 12, margin: 0, width: '100%'
+                                            }}>
+                                                <div style={{ 
+                                                    width: 36, height: 36, borderRadius: 10, 
+                                                    background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)', 
+                                                    color: 'var(--ivory)',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                    fontSize: 13.5, fontWeight: 800, flexShrink: 0
+                                                }}>
+                                                    {j.nomor_jilid}
+                                                </div>
+                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 13.5, marginBottom: 2 }}>Jilid {j.nomor_jilid}</div>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                                        <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                                                            Hal. {j.halaman_awal}–{j.halaman_akhir}
+                                                        </span>
+                                                        <span style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 700 }}>
+                                                            ({j.halaman_akhir - j.halaman_awal + 1} Hlm)
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
+
+            {totalPages > 1 && (
+                <div className="card" style={{ padding: '14px 18px', marginTop: 16 }}>
+                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                </div>
+            )}
 
             {/* Modal */}
             <Modal

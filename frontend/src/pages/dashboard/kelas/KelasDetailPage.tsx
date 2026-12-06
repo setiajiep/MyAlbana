@@ -1595,18 +1595,18 @@ function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, b
     return (
         <div className="hub-card" onClick={onClick} style={hubCardStyles.card}>
             <div style={{ ...hubCardStyles.glowEffect, background: glowColor }} data-glow />
-            {badge && (
-                <div style={hubCardStyles.badge}>
-                    <Badge variant="info">{badge}</Badge>
-                </div>
-            )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', position: 'relative', zIndex: 1 }}>
                 <div style={{ ...hubCardStyles.iconWrapper, background: iconBg }}>
                     <div style={hubCardStyles.iconGlow}>{icon}</div>
                 </div>
                 <div style={hubCardStyles.content}>
                     <h3 style={hubCardStyles.title}>{title}</h3>
                 </div>
+                {badge && (
+                    <div style={hubCardStyles.badge}>
+                        <Badge variant="info">{badge}</Badge>
+                    </div>
+                )}
             </div>
             <div style={hubCardStyles.footer}>
                 <span>{footerText}</span>
@@ -2701,19 +2701,19 @@ const kelasDetailStyles: any = {
 
 const hubCardStyles: any = {
     card: {
-        padding: '20px',
-        background: 'rgba(255, 255, 255, 0.8)',
-        backdropFilter: 'blur(12px)',
-        borderRadius: '24px',
-        border: '1px solid rgba(226, 232, 240, 0.8)',
+        padding: '18px',
+        background: 'var(--surface)',
+        borderRadius: '18px',
+        border: '1px solid var(--border)',
         cursor: 'pointer',
-        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
         display: 'flex',
         flexDirection: 'column' as const,
-        gap: '12px',
+        gap: '14px',
         position: 'relative' as const,
         overflow: 'hidden' as const,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
+        boxShadow: 'var(--shadow-sm)',
+        height: '100%'
     },
     glowEffect: {
         position: 'absolute' as const,
@@ -2727,46 +2727,49 @@ const hubCardStyles: any = {
         pointerEvents: 'none' as const
     },
     badge: {
-        position: 'absolute' as const,
-        top: '14px',
-        right: '14px',
-        zIndex: 10
+        flexShrink: 0,
+        marginLeft: 'auto'
     },
     iconWrapper: {
-        width: '48px',
-        height: '48px',
-        borderRadius: '14px',
+        width: '44px',
+        height: '44px',
+        borderRadius: '12px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-        boxShadow: '0 8px 16px rgba(0,0,0,0.1)'
+        transition: 'transform 0.2s ease',
+        boxShadow: 'var(--shadow-xs)'
     },
     iconGlow: {
-        color: 'white',
-        filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5))'
+        color: 'var(--ivory)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
     },
     content: {
-        flex: 1
+        flex: 1,
+        minWidth: 0
     },
     title: {
-        fontSize: '16px',
-        fontWeight: 800,
+        fontSize: '15.5px',
+        fontWeight: 700,
         color: 'var(--text-primary)',
         marginBottom: '0',
-        lineHeight: 1.2
+        lineHeight: 1.3
     },
     footer: {
         marginTop: 'auto',
-        paddingTop: '16px',
+        paddingTop: '12px',
         borderTop: '1px solid var(--border-light)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         color: 'var(--primary)',
         fontWeight: 700,
-        fontSize: '14px'
+        fontSize: '13.5px',
+        position: 'relative' as const,
+        zIndex: 1
     }
 };
 
