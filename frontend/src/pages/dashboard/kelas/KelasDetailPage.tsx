@@ -754,7 +754,6 @@ export function KelasDetailPage() {
                                             const ttl = [p.tempat_lahir, tglLahir].filter(Boolean).join(', ') || '-';
                                             const kontak = s.no_hp_santri || (s.nomor_whatsapp && s.nomor_whatsapp !== '-' ? s.nomor_whatsapp : '') || s.no_hp_wali || '-';
                                             const wali = s.wali && s.wali !== '-' ? s.wali : (p.nama_ayah || p.nama_ibu || '-');
-                                            const hasBerkas = Boolean(p.berkas_ktp_url || p.berkas_kk_url || p.berkas_lain_url);
 
                                             return (
                                         <div
@@ -781,9 +780,6 @@ export function KelasDetailPage() {
                                                     <Badge variant={s.status === 'aktif' ? 'success' : s.status === 'lulus' ? 'info' : 'error'}>
                                                         {String(s.status || 'aktif').toUpperCase()}
                                                     </Badge>
-                                                    {hasBerkas && (
-                                                        <Badge variant="neutral">Berkas R2</Badge>
-                                                    )}
                                                 </div>
 
                                                 {isAdmin && (
