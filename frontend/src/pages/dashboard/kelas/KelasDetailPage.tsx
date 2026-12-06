@@ -365,51 +365,16 @@ export function KelasDetailPage() {
         <div className="page-content animate-fade-in" style={kelasDetailStyles.pageContent}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-            {/* Back to Menu + Quick Tab Switcher (only shown inside sub-tabs) */}
+            {/* Back to Menu Button (only shown inside sub-tabs) */}
             {activeTab !== 'overview' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <button
-                            className="btn btn-ghost"
-                            onClick={() => setActiveTab('overview')}
-                            style={kelasDetailStyles.backButton}
-                        >
-                            <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
-                        </button>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
-                        {[
-                            { id: 'santri' as TabType, label: 'Santri', show: true },
-                            { id: 'progres_guru' as TabType, label: 'Progres', show: true },
-                            { id: 'absensi' as TabType, label: 'Absensi', show: true },
-                            { id: 'jurnal' as TabType, label: 'Jurnal', show: true },
-                            { id: 'progres_materi' as TabType, label: 'Materi', show: true },
-                            { id: 'guru' as TabType, label: 'Guru', show: isAdmin },
-                            { id: 'kitab' as TabType, label: 'Kitab', show: isAdmin },
-                            { id: 'sesi_kalender' as TabType, label: 'Sesi & Kalender', show: isAdmin || isGuru },
-                        ].filter(t => t.show).map(t => (
-                            <button
-                                key={t.id}
-                                type="button"
-                                onClick={() => setActiveTab(t.id)}
-                                style={{
-                                    padding: '8px 14px',
-                                    minHeight: 40,
-                                    borderRadius: 999,
-                                    fontSize: 13,
-                                    fontWeight: activeTab === t.id ? 700 : 600,
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: 0,
-                                    background: activeTab === t.id ? 'var(--primary)' : 'var(--surface)',
-                                    color: activeTab === t.id ? 'var(--ivory)' : 'var(--text-secondary)',
-                                    border: `1px solid ${activeTab === t.id ? 'var(--primary)' : 'var(--border)'}`,
-                                    transition: 'var(--transition)'
-                                }}
-                            >
-                                {t.label}
-                            </button>
-                        ))}
-                    </div>
+                <div style={kelasDetailStyles.backButtonContainer}>
+                    <button
+                        className="btn btn-ghost"
+                        onClick={() => setActiveTab('overview')}
+                        style={kelasDetailStyles.backButton}
+                    >
+                        <ArrowLeft size={20} /> <span style={kelasDetailStyles.backButtonText}>Kembali ke Menu</span>
+                    </button>
                 </div>
             )}
 
@@ -522,7 +487,8 @@ export function KelasDetailPage() {
                             {activeTab === 'progres_materi' && <TrendingUp size={22} />}
                         </div>
                         <h2 style={kelasDetailStyles.sectionTitle}>
-                            {activeTab === 'progres_guru' ? 'Progres Capaian Guru' :
+                            {activeTab === 'santri' ? 'Daftar Santri' :
+                             activeTab === 'progres_guru' ? 'Progres Capaian Guru' :
                              activeTab === 'progres_materi' ? 'Progres Materi Kitab' :
                              activeTab === 'sesi_kalender' ? 'Sesi & Kalender Akademik' :
                              activeTab.replace('_', ' ')}
@@ -532,11 +498,8 @@ export function KelasDetailPage() {
                     {/* SANTRI SECTION */}
                     {activeTab === 'santri' && (
                         <div style={kelasDetailStyles.sectionContent}>
-                            <div style={kelasDetailStyles.sectionActionBar}>
-                                <div>
-                                    <h3 style={kelasDetailStyles.sectionSubtitle}>Daftar Santri</h3>
-                                    <p style={kelasDetailStyles.sectionDescription}>{santriInKelas.length} santri aktif</p>
-                                </div>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+                                <p style={kelasDetailStyles.sectionDescription}>{santriInKelas.length} santri aktif</p>
                                 {isAdmin && (
                                     <button
                                         className="btn btn-primary"
