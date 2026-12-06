@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { dashboardService } from '../../services/services';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
@@ -8,10 +9,12 @@ import { AnalyticsChart } from '../../components/ui/AnalyticsChart';
 import {
     Users, GraduationCap, BookOpen, UserCheck,
     Clock, FileCheck, ClipboardList, CheckCircle,
-    XCircle, FileText, Stethoscope, BarChart3
+    XCircle, FileText, Stethoscope, BarChart3,
+    Landmark, ArrowRight, Calendar
 } from 'lucide-react';
 
 export function DashboardPage() {
+    const navigate = useNavigate();
     const { user } = useAuth();
     const role = user?.role?.toLowerCase();
     const isAdmin = role === 'admin';
@@ -77,15 +80,63 @@ export function DashboardPage() {
         return null;
     };
 
+    const todayLabel = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+
+    const firstName = (user?.name || 'Santri').split(' ')[0];
+
+    const quickActions = isAdmin
+        ? [
+            { label: 'Validasi Santri', to: '/dashboard/validasi', icon: UserCheck },
+            { label: 'Data Santri', to: '/dashboard/santri', icon: Users },
+            { label: 'Kelola Kelas', to: '/dashboard/kelas', icon: Landmark },
+            { label: 'Daftar Kitab', to: '/dashboard/kitab', icon: BookOpen },
+        ]
+        : isGuru
+        ? [
+            { label: 'Kelas & Jurnal', to: '/dashboard/kelas', icon: Landmark },
+            { label: 'Data Santri', to: '/dashboard/santri', icon: Users },
+            { label: 'Daftar Kitab', to: '/dashboard/kitab', icon: BookOpen },
+        ]
+        : [
+            { label: 'Kelas Saya', to: '/dashboard/kelas', icon: Landmark },
+            { label: 'Daftar Kitab', to: '/dashboard/kitab', icon: BookOpen },
+            { label: 'Ajukan Re-Santri', to: '/dashboard/pengajuan', icon: FileText },
+        ];
+
+    const renderSantriAttendanceSummary = () => {
+        const rekap = stats.rekap_absensi || { hadir: 0, izin: 0, sakit: 0, alfa: 0 };
+        const total = (rekap.hadir || 0) + (rekap.izin || 0) + (rekap.sakit || 0) + (rekap.alfa || 0);
+        const pct = total > 0 ? Math.round(((rekap.hadir || 0) / total) * 100) : 0;
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>Persentase Hadir</span>
+                    <span style={{ fontSize: '16px', fontWeight: 800, color: 'var(--primary)' }}>{pct}%</span>
+                </div>
+                <div style={{ width: '100%', height: '8px', background: 'var(--border-light)', borderRadius: '100px', overflow: 'hidden' }}>
+                    <div style={{ width: `${pct}%`, height: '100%', background: 'var(--primary)', borderRadius: '100px' }} />
+                </div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Total {total} sesi tercatat
+                </span>
+            </div>
+        );
+    };
+
     return (
-        <div className="animate-fade-in" style={{ padding: '0 4px' }}>
+        <div className="animate-fade-in">
             <div className="premium-header">
                 <div className="premium-header-content">
                     <div className="premium-header-icon-box">
-                        <BarChart3 size={28} />
+                        <BarChart3 size={26} />
                     </div>
                     <div className="premium-header-text">
-                        <h1 className="premium-header-title">{getGreeting()}, {user?.name.split(' ')[0]}</h1>
+                        <h1 className="premium-header-title">{getGreeting()}, {firstName}</h1>
                         <p className="premium-header-subtitle">
                              {user?.role === 'admin' ? 'Monitoring operasional pesantren secara real-time.' : 
                               user?.role === 'guru' ? 'Pantau progres pengajaran dan target harian Anda.' :
@@ -93,45 +144,50 @@ export function DashboardPage() {
                         </p>
                     </div>
                 </div>
+                <div className="premium-header-badge">
+                    <Calendar size={14} style={{ color: 'var(--primary)' }} />
+                    <span>{todayLabel}</span>
+                </div>
             </div>
 
             {/* Stats Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px', marginBottom: '28px' }}>
+            <div className="stats-grid-4">
                 {renderStatCards()}
             </div>
 
             <div className="dashboard-grid">
                 {/* Main Content Area */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                     
                     {/* Activity Feed */}
                     <Card 
                         title="Aktivitas Terbaru" 
                         subtitle={user?.role === 'admin' ? "Laporan pengajaran terbaru dari seluruh kelas" : "Riwayat pengajaran terakhir Anda"}
                     >
-                        <div style={{ padding: '8px 0' }}>
+                        <div style={{ padding: '4px 0' }}>
                             {stats.recent_activities?.length > 0 ? (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                     {stats.recent_activities.map((act: any) => (
-                                        <div key={act.id} style={{ display: 'flex', gap: '16px', padding: '16px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #f1f5f9' }}>
-                                            <div style={{ padding: '10px', background: 'white', borderRadius: '12px', color: 'var(--primary)', boxShadow: 'var(--shadow-xs)' }}>
-                                                <BookOpen size={20} />
+                                        <div key={act.id} style={{ display: 'flex', gap: '14px', padding: '14px', background: 'var(--surface-hover)', borderRadius: '14px', border: '1px solid var(--border-light)', alignItems: 'flex-start' }}>
+                                            <div style={{ padding: '10px', background: 'var(--surface)', borderRadius: '10px', color: 'var(--primary)', boxShadow: 'var(--shadow-xs)', flexShrink: 0 }}>
+                                                <BookOpen size={18} />
                                             </div>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                                    <span style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{act.nama_kelas}</span>
-                                                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>{new Date(act.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                                                    <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{act.nama_kelas}</span>
+                                                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', flexShrink: 0 }}>{new Date(act.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
                                                 </div>
-                                                <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-secondary)' }}>
-                                                    {user?.role === 'admin' && <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{act.guru_nama}</span>} Menyampaikan materi <span style={{ fontWeight: 700 }}>{act.nama_kitab}</span> sampai hal. {act.halaman}
+                                                <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                                                    {user?.role === 'admin' && <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{act.guru_nama} </span>}
+                                                    Menyampaikan materi <span style={{ fontWeight: 700 }}>{act.nama_kitab}</span> sampai hal. {act.halaman}
                                                 </p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-                                    <Clock size={40} style={{ opacity: 0.1, marginBottom: '16px' }} />
+                                <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
+                                    <Clock size={36} style={{ opacity: 0.2, marginBottom: '12px' }} />
                                     <p style={{ fontSize: '14px', fontWeight: 500 }}>Belum ada aktivitas pengajaran tercatat hari ini.</p>
                                 </div>
                             )}
@@ -145,73 +201,99 @@ export function DashboardPage() {
                 </div>
 
                 {/* Sidebar area */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                     
                     {/* Ongoing Session Box */}
                     <div className="card" style={{ 
                         padding: '24px', 
-                        background: 'linear-gradient(135deg, var(--primary) 0%, #059669 100%)', 
-                        color: 'white',
-                        borderRadius: '24px',
-                        boxShadow: '0 20px 40px rgba(22, 163, 74, 0.2)',
+                        background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)', 
+                        color: 'var(--ivory)',
+                        borderRadius: '20px',
+                        boxShadow: 'var(--shadow-md)',
+                        border: 'none',
                         position: 'relative',
                         overflow: 'hidden'
                     }}>
-                        <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.1 }}>
+                        <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.12 }}>
                             <Clock size={120} />
                         </div>
                         <div style={{ position: 'relative', zIndex: 1 }}>
-                            <div style={{ fontSize: '11px', fontWeight: 800, background: 'rgba(255,255,255,0.2)', width: 'fit-content', padding: '4px 12px', borderRadius: '100px', marginBottom: '16px', letterSpacing: '1px' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 700, background: 'rgba(255,255,255,0.2)', width: 'fit-content', padding: '4px 12px', borderRadius: '100px', marginBottom: '14px', letterSpacing: '0.06em' }}>
                                 SESI SEKARANG
                             </div>
                             {stats.current_session ? (
                                 <>
-                                    <h2 style={{ fontSize: '32px', fontWeight: 900, margin: '0 0 8px 0' }}>{stats.current_session.nama_sesi}</h2>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.9, fontSize: '14px', fontWeight: 600 }}>
+                                    <h2 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--ivory)' }}>{stats.current_session.nama_sesi}</h2>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.95, fontSize: '14px', fontWeight: 600 }}>
                                         <Clock size={16} /> {stats.current_session.jam_mulai} - {stats.current_session.jam_selesai}
                                     </div>
                                 </>
                             ) : (
                                 <>
-                                    <h2 style={{ fontSize: '24px', fontWeight: 900, margin: '0 0 8px 0' }}>Waktu Istirahat</h2>
-                                    <p style={{ margin: 0, opacity: 0.8, fontSize: '14px' }}>Tidak ada sesi pengajaran aktif saat ini.</p>
+                                    <h2 style={{ fontSize: '22px', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--ivory)' }}>Waktu Istirahat</h2>
+                                    <p style={{ margin: 0, opacity: 0.9, fontSize: '14px' }}>Tidak ada sesi pengajaran aktif saat ini.</p>
                                 </>
                             )}
                         </div>
                     </div>
 
                     {/* Quick Access / Segment Targets */}
-                    <Card title="Target Segmen Kita">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            {user?.role === 'guru' && stats.my_classes?.length > 0 ? (
+                    <Card title={isGuru ? 'Target Segmen Kita' : isSantri ? 'Ringkasan Kehadiran' : 'Aksi Cepat'}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                            {isGuru && stats.my_classes?.length > 0 ? (
                                 stats.my_classes.map((cls: any) => (
-                                    <div key={cls.id} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    <div key={cls.id} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-primary)' }}>{cls.nama_kelas}</span>
+                                            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{cls.nama_kelas}</span>
                                             <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-glow)', padding: '2px 8px', borderRadius: '100px' }}>
                                                 Hal. {cls.end_page}
                                             </span>
                                         </div>
-                                        <div style={{ width: '100%', height: '8px', background: '#f1f5f9', borderRadius: '100px', overflow: 'hidden' }}>
+                                        <div style={{ width: '100%', height: '8px', background: 'var(--border-light)', borderRadius: '100px', overflow: 'hidden' }}>
                                             <div style={{ width: '75%', height: '100%', background: 'var(--primary)', borderRadius: '100px' }} />
                                         </div>
-                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>
                                             Materi: {cls.nama_kitab || 'Belum diatur'}
                                         </div>
                                     </div>
                                 ))
-                            ) : isAdmin ? (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    <button onClick={() => window.location.href='/dashboard/santri'} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: '12px', color: 'var(--text-primary)', fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>
-                                        <UserCheck size={18} /> Verifikasi Santri Baru
-                                    </button>
-                                    <button onClick={() => window.location.href='/dashboard/absensi'} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: '12px', color: 'var(--text-primary)', fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>
-                                        <ClipboardList size={18} /> Rekap Absensi Global
-                                    </button>
-                                </div>
+                            ) : isSantri ? (
+                                renderSantriAttendanceSummary()
                             ) : (
-                                <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-muted)', fontSize: '13px' }}>
-                                    Tidak ada target segmen aktif.
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {quickActions.map((act) => {
+                                        const ActionIcon = act.icon;
+                                        return (
+                                            <button
+                                                key={act.to}
+                                                type="button"
+                                                onClick={() => navigate(act.to)}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: '12px',
+                                                    padding: '12px 14px',
+                                                    minHeight: '44px',
+                                                    background: 'var(--surface-hover)',
+                                                    border: '1px solid var(--border-light)',
+                                                    borderRadius: '12px',
+                                                    color: 'var(--text-primary)',
+                                                    fontWeight: 600,
+                                                    fontSize: '13.5px',
+                                                    cursor: 'pointer',
+                                                    textAlign: 'left',
+                                                    transition: 'var(--transition)'
+                                                }}
+                                            >
+                                                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                    <ActionIcon size={17} style={{ color: 'var(--primary)' }} />
+                                                    {act.label}
+                                                </span>
+                                                <ArrowRight size={15} style={{ color: 'var(--text-muted)' }} />
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>

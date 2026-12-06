@@ -71,10 +71,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
         }
     };
 
-    const userInitials = (user?.nama || user?.username || 'MA')
+    const userInitials = (user?.name || user?.email || 'MA')
         .split(' ')
         .slice(0, 2)
-        .map(part => part[0]?.toUpperCase() || '')
+        .map((part: string) => part[0]?.toUpperCase() || '')
         .join('');
 
     return (
@@ -193,12 +193,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
                     <NavLink
                         to="/dashboard/profile"
                         className="sidebar-user-card"
-                        title={collapsed ? (user?.nama || user?.username || 'Profil') : undefined}
+                        title={collapsed ? (user?.name || user?.email || 'Profil') : undefined}
                         onClick={() => handleNavClick(false)}
                     >
                         <div className="sidebar-user-avatar">{userInitials}</div>
                         <div className="sidebar-user-info">
-                            <span className="sidebar-user-name">{user?.nama || user?.username || 'Pengguna'}</span>
+                            <span className="sidebar-user-name">{user?.name || user?.email || 'Pengguna'}</span>
                             <span className="sidebar-user-role">{user?.role || 'santri'} · v2.0.4</span>
                         </div>
                     </NavLink>
