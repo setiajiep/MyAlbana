@@ -97,8 +97,9 @@ kelas.get('/:id/santri', authMiddleware, async (c) => {
     }
 
     const results = await c.env.DB.prepare(
-        `SELECT s.id, s.nama, s.daerah, ks.status, ks.created_at as bergabung_pada 
+        `SELECT s.*, u.email, ks.status, ks.created_at as bergabung_pada 
          FROM santri s 
+         LEFT JOIN users u ON s.user_id = u.id
          JOIN kelas_santri ks ON s.id = ks.santri_id 
          WHERE ks.kelas_id = ? 
          ORDER BY s.nama ASC`
