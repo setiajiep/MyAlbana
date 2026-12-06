@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
-import { Modal, ConfirmDialog } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { SantriDetailModal } from '../../components/ui/SantriDetailModal';
+import { SantriEditModal } from '../../components/ui/SantriEditModal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -35,8 +36,6 @@ export function SantriPage() {
     const [deleteConfirm, setDeleteConfirm] = useState<Santri | null>(null);
     const [permanentDelete, setPermanentDelete] = useState<Santri | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
-    const [editForm, setEditForm] = useState<Partial<Santri>>({});
-    const [editLoading, setEditLoading] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
 
     const debouncedSearch = useDebounce(search, 400);
@@ -93,29 +92,8 @@ export function SantriPage() {
         }
     };
 
-    const handleEdit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editModal) return;
-        setEditLoading(true);
-        try {
-            await santriService.update(editModal.id, editForm);
-            addToast('success', 'Data santri berhasil diperbarui');
-            setEditModal(null);
-            fetchData();
-        } catch {
-            addToast('error', 'Gagal memperbarui data');
-        } finally {
-            setEditLoading(false);
-        }
-    };
-
     const openEdit = (s: Santri) => {
         setEditModal(s);
-        setEditForm({
-            nama: s.nama, tanggal_lahir: s.tanggal_lahir, alamat: s.alamat,
-            daerah: s.daerah, desa: s.desa, kelompok: s.kelompok || '',
-            wali: s.wali, nomor_whatsapp: s.nomor_whatsapp,
-        });
     };
 
     return (
@@ -327,102 +305,15 @@ export function SantriPage() {
                 onEdit={isAdmin ? openEdit : undefined}
             />
 
-            {/* Edit Modal */}
-            <Modal
-                isOpen={!!editModal}
+            <SantriEditModal
+                santri={editModal}
                 onClose={() => setEditModal(null)}
-                title="Edit Profil Santri"
-                size="md"
-                footer={
-                    <>
-                        <button className="btn btn-ghost btn-md" onClick={() => setEditModal(null)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleEdit as unknown as React.MouseEventHandler<HTMLButtonElement>} disabled={editLoading}>
-                            {editLoading ? <span className="spinner" /> : 'Simpan Perubahan'}
-                        </button>
-                    </>
-                }
-            >
-                <form onSubmit={handleEdit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontWeight: 600 }}>Nama Lengkap</label>
-                        <input
-                            required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                            value={editForm.nama || ''}
-                            onChange={e => setEditForm(prev => ({ ...prev, nama: e.target.value }))}
-                        />
-                    </div>
-
-                    <div className="grid-2-cols">
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Kelompok</label>
-                            <input
-                                type="text" className="form-input" placeholder="A, B, Ula..." style={{ background: '#f8fafc' }}
-                                value={editForm.kelompok || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, kelompok: e.target.value }))}
-                            />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Tanggal Lahir</label>
-                            <input
-                                required type="date" className="form-input" style={{ background: '#f8fafc' }}
-                                value={editForm.tanggal_lahir?.toString().split('T')[0] || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, tanggal_lahir: e.target.value as any }))}
-                            />
-                        </div>
-                    </div>
-
-                    <div style={{ height: 1, background: 'var(--border-light)', margin: '4px 0' }} />
-
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Informasi Alamat & Wali</div>
-
-                    <div className="grid-2-cols">
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Daerah Asal</label>
-                            <input
-                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                                value={editForm.daerah || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, daerah: e.target.value }))}
-                            />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Desa</label>
-                            <input
-                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                                value={editForm.desa || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, desa: e.target.value }))}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontWeight: 600 }}>Alamat Lengkap</label>
-                        <input
-                            required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                            value={editForm.alamat || ''}
-                            onChange={e => setEditForm(prev => ({ ...prev, alamat: e.target.value }))}
-                        />
-                    </div>
-
-                    <div className="grid-2-cols">
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Nama Wali</label>
-                            <input
-                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                                value={editForm.wali || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, wali: e.target.value }))}
-                            />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ fontWeight: 600 }}>Nomor WhatsApp</label>
-                            <input
-                                required type="text" className="form-input" style={{ background: '#f8fafc' }}
-                                value={editForm.nomor_whatsapp || ''}
-                                onChange={e => setEditForm(prev => ({ ...prev, nomor_whatsapp: e.target.value }))}
-                            />
-                        </div>
-                    </div>
-                </form>
-            </Modal>
+                onSaved={() => {
+                    addToast('success', 'Data & berkas santri berhasil diperbarui');
+                    fetchData();
+                }}
+                onError={(msg) => addToast('error', msg)}
+            />
 
             {/* Delete Confirm */}
             <ConfirmDialog

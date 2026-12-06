@@ -11,7 +11,7 @@ export const authService = {
         nama: string; tanggal_lahir: string; alamat: string; daerah: string;
         desa: string; kelompok?: string; wali: string; email: string;
         password: string; no_hp_santri: string; no_hp_wali: string;
-        nomor_whatsapp?: string;
+        nomor_whatsapp?: string; profil_lengkap?: Record<string, any>;
     }) {
         const res = await apiClient.post('/api/auth/register', data);
         return res.data;

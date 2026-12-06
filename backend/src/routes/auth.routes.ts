@@ -21,7 +21,7 @@ auth.post('/register', async (c) => {
         const body = await c.req.json();
         const {
             nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, email, password,
-            no_hp_santri, no_hp_wali, nomor_whatsapp
+            no_hp_santri, no_hp_wali, nomor_whatsapp, profil_lengkap
         } = body;
 
         const finalWali = no_hp_wali || nomor_whatsapp;
@@ -53,12 +53,16 @@ auth.post('/register', async (c) => {
             createdUserId = userResult.id;
 
             // 2. Create santri record
+            const nextProfil = profil_lengkap !== undefined
+                ? (typeof profil_lengkap === 'string' ? profil_lengkap : JSON.stringify(profil_lengkap))
+                : null;
+
             const santriResult = await c.env.DB.prepare(
-                `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, no_hp_santri, no_hp_wali, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+                `INSERT INTO santri (user_id, nama, tanggal_lahir, alamat, daerah, desa, kelompok, wali, nomor_whatsapp, no_hp_santri, no_hp_wali, profil_lengkap, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
             ).bind(
                 createdUserId, nama, tanggal_lahir, alamat, daerah, desa, kelompok || null,
-                wali, finalWali, no_hp_santri || null, no_hp_wali || null, 'pending'
+                wali, finalWali, no_hp_santri || null, no_hp_wali || null, nextProfil, 'pending'
             ).first<{ id: number }>();
 
             return successResponse(c, { user_id: createdUserId, santri_id: santriResult?.id },
