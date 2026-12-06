@@ -13,7 +13,7 @@ import {
     ArrowLeft, Users, Plus, MapPin, CheckCircle2,
     GraduationCap, BookOpen, ClipboardList, BookMarked as BookMarkedIcon,
     Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
-    Sparkles, Zap, Award, Calendar, Target,
+    Zap, Award, Calendar, Target,
     FileText, Settings
 } from 'lucide-react';
 
@@ -416,34 +416,6 @@ export function KelasDetailPage() {
             {/* Overview Hub (Grid of Cards with Glowing Icons) */}
             {activeTab === 'overview' ? (
                 <div className="animate-fade-in">
-                    {/* Stunning Glassmorphism Header */}
-                    <div style={kelasDetailStyles.headerCard}>
-                        <div style={kelasDetailStyles.headerGlowEffect} />
-                        <div style={kelasDetailStyles.headerFloatingShape} />
-                        <div style={kelasDetailStyles.headerContent}>
-                            <div style={kelasDetailStyles.headerBadge}>
-                                <div style={kelasDetailStyles.badgeDot} />
-                                <Sparkles size={12} color="#6ee7b7" />
-                                KELAS PONPES BURHAN ALBANA
-                            </div>
-                            <h1 style={kelasDetailStyles.headerTitle}>{kelasData?.nama_kelas}</h1>
-                            <div style={kelasDetailStyles.headerStats}>
-                                <div style={kelasDetailStyles.headerStat}>
-                                    <MapPin size={16} />
-                                    <span>{kelasData?.gedung || '-'}</span>
-                                </div>
-                                <div style={kelasDetailStyles.headerStat}>
-                                    <Users size={14} />
-                                    <span>{santriInKelas.length} Santri</span>
-                                </div>
-                                <div style={kelasDetailStyles.headerStat}>
-                                    <BookOpen size={14} />
-                                    <span>{kitabInKelas.length} Kitab</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <div className="hub-grid" style={kelasDetailStyles.hubGrid}>
                     <HubCardPremium
                         icon={<Users size={28} />}
