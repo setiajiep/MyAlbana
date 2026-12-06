@@ -5,7 +5,7 @@ import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Badge, statusLabel } from '../../components/ui/Badge';
+import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2 } from 'lucide-react';
@@ -31,7 +31,7 @@ export function AbsensiPage() {
     const [tanggal, setTanggal] = useState(new Date().toISOString().split('T')[0]);
     const [sesiId, setSesiId] = useState<number>(0);
     const [kelasId, setKelasId] = useState<number>(parseInt(searchParams.get('kelas_id') || '0'));
-    const [records, setRecords] = useState<Record<number, { status: AbsenStatus; catatan: string }>>({});
+    const [records, setRecords] = useState<Record<number, { status: AbsenStatus; catatan: string; code?: 'H' | 'HT' | 'I' | 'S' | 'A' }>>({});
     const [saving, setSaving] = useState(false);
     const [santriSearch, setSantriSearch] = useState('');
     const [openNotes, setOpenNotes] = useState<Record<number, boolean>>({});
@@ -453,7 +453,7 @@ export function AbsensiPage() {
                             gap: 14,
                             flexWrap: 'wrap'
                         }}>
-                            <SantriAvatar santri={lastTapped.santri} size={60} borderRadius={14} objectFit="contain" objectPosition="center" />
+                            <SantriAvatar santri={lastTapped.santri} width={76} height={96} size={76} borderRadius={14} objectFit="contain" objectPosition="center" />
                             <div style={{ minWidth: 0, flex: 1 }}>
                                 <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--primary)' }}>BERHASIL TAP · {lastTapped.time}</div>
                                 <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-primary)' }}>{lastTapped.santri?.nama}</div>
@@ -501,15 +501,21 @@ export function AbsensiPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                                 <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}>Set Semua:</span>
-                                {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(s => (
+                                {([
+                                    { code: 'H', status: 'hadir' as AbsenStatus, label: 'Hadir' },
+                                    { code: 'I', status: 'izin' as AbsenStatus, label: 'Izin' },
+                                    { code: 'S', status: 'sakit' as AbsenStatus, label: 'Sakit' },
+                                    { code: 'A', status: 'alfa' as AbsenStatus, label: 'Alfa' },
+                                ]).map(item => (
                                     <button
-                                        key={s}
+                                        key={item.code}
                                         type="button"
                                         className="btn btn-secondary btn-sm"
-                                        onClick={() => setAll(s)}
-                                        style={{ minHeight: 38, padding: '6px 12px', textTransform: 'capitalize' }}
+                                        title={`Set semua ${item.label}`}
+                                        onClick={() => setAll(item.status)}
+                                        style={{ minHeight: 36, minWidth: 40, padding: '6px 12px', fontWeight: 800 }}
                                     >
-                                        {statusLabel(s)}
+                                        {item.code}
                                     </button>
                                 ))}
                             </div>
@@ -520,17 +526,19 @@ export function AbsensiPage() {
 
                         {santriList.length > 0 && (() => {
                             const vals = Object.values(records);
-                            const h = vals.filter(v => v.status === 'hadir').length;
+                            const h = vals.filter(v => v.status === 'hadir' && v.code !== 'HT').length;
+                            const ht = vals.filter(v => v.code === 'HT').length;
                             const iz = vals.filter(v => v.status === 'izin').length;
                             const sk = vals.filter(v => v.status === 'sakit').length;
                             const al = vals.filter(v => v.status === 'alfa').length;
                             return (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid var(--border-light)' }}>
-                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 700 }}>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>Hadir: {h}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>Izin: {iz}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>Sakit: {sk}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>Alfa: {al}</span>
+                                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 12, fontWeight: 700 }}>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>H: {h}</span>
+                                        {ht > 0 && <span style={{ padding: '4px 10px', borderRadius: 999, background: '#ccfbf1', color: '#115e59' }}>HT: {ht}</span>}
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>I: {iz}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>S: {sk}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>A: {al}</span>
                                     </div>
                                     <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 300 }}>
                                         <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -559,25 +567,32 @@ export function AbsensiPage() {
                                 .map((s, i) => {
                                     const currentStatus = records[s.id]?.status || 'hadir';
                                     const currentNote = records[s.id]?.catatan || '';
-                                    const showNote = !!openNotes[s.id] || currentStatus !== 'hadir' || !!currentNote;
-                                    const activeStyleMap: Record<AbsenStatus, { bg: string; color: string; border: string }> = {
-                                        hadir: { bg: '#059669', color: '#fdfefd', border: '#059669' },
-                                        izin: { bg: '#d97706', color: '#fdfefd', border: '#d97706' },
-                                        sakit: { bg: '#2563eb', color: '#fdfefd', border: '#2563eb' },
-                                        alfa: { bg: '#dc2626', color: '#fdfefd', border: '#dc2626' },
-                                    };
+                                    const activeCode: 'H' | 'HT' | 'I' | 'S' | 'A' =
+                                        records[s.id]?.code ||
+                                        (currentStatus === 'izin' ? 'I' : currentStatus === 'sakit' ? 'S' : currentStatus === 'alfa' ? 'A' : 'H');
+                                    const showNote = !!openNotes[s.id] || !!currentNote;
+                                    const btnOptions: Array<{ code: 'H' | 'HT' | 'I' | 'S' | 'A'; status: AbsenStatus; title: string; bg: string }> = [
+                                        { code: 'H', status: 'hadir', title: 'Hadir', bg: '#059669' },
+                                        { code: 'HT', status: 'hadir', title: 'Hadir Terlambat', bg: '#0d9488' },
+                                        { code: 'I', status: 'izin', title: 'Izin', bg: '#d97706' },
+                                        { code: 'S', status: 'sakit', title: 'Sakit', bg: '#2563eb' },
+                                        { code: 'A', status: 'alfa', title: 'Alfa', bg: '#dc2626' },
+                                    ];
 
                                     return (
-                                        <div key={s.id} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-                                                    <SantriAvatar santri={s} size={40} borderRadius={10} />
+                                        <div key={s.id} className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                                                    <SantriAvatar santri={s} width={68} height={86} size={68} borderRadius={12} objectFit="contain" objectPosition="center" />
                                                     <div style={{ minWidth: 0, flex: 1 }}>
-                                                        <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
+                                                        <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
                                                             {i + 1}. {s.nama}
                                                         </div>
+                                                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+                                                            {[s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                                        </div>
                                                         {(s as any).rfid_uid && (
-                                                            <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600, marginTop: 2 }}>
+                                                            <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 700, marginTop: 3 }}>
                                                                 RFID: {(s as any).rfid_uid}
                                                             </div>
                                                         )}
@@ -586,10 +601,10 @@ export function AbsensiPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setOpenNotes(prev => ({ ...prev, [s.id]: !showNote }))}
-                                                    title="Tambah Catatan"
+                                                    title="Catatan"
                                                     aria-label={`Catatan untuk ${s.nama}`}
                                                     style={{
-                                                        width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+                                                        width: 36, height: 36, borderRadius: 10, flexShrink: 0,
                                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                         background: showNote ? 'var(--primary-glow)' : 'var(--surface-hover)',
                                                         color: showNote ? 'var(--primary)' : 'var(--text-muted)',
@@ -600,28 +615,36 @@ export function AbsensiPage() {
                                                 </button>
                                             </div>
 
-                                            {/* 4-column segmented attendance pills */}
-                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-                                                {(['hadir', 'izin', 'sakit', 'alfa'] as AbsenStatus[]).map(status => {
-                                                    const isSelected = currentStatus === status;
-                                                    const stColor = activeStyleMap[status];
+                                            {/* Compact 5-pill H, HT, I, S, A */}
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+                                                {btnOptions.map(opt => {
+                                                    const isSelected = activeCode === opt.code;
                                                     return (
                                                         <button
-                                                            key={status}
+                                                            key={opt.code}
                                                             type="button"
-                                                            onClick={() => setRecords(prev => ({ ...prev, [s.id]: { ...prev[s.id], status } }))}
+                                                            title={opt.title}
+                                                            onClick={() => setRecords(prev => ({
+                                                                ...prev,
+                                                                [s.id]: {
+                                                                    status: opt.status,
+                                                                    code: opt.code,
+                                                                    catatan: opt.code === 'HT' ? 'Terlambat' : (prev[s.id]?.catatan === 'Terlambat' ? '' : prev[s.id]?.catatan || '')
+                                                                }
+                                                            }))}
                                                             style={{
-                                                                minHeight: 42,
+                                                                minHeight: 40,
                                                                 borderRadius: 10,
-                                                                fontSize: 12.5,
-                                                                fontWeight: 700,
-                                                                background: isSelected ? stColor.bg : 'var(--surface-hover)',
-                                                                color: isSelected ? stColor.color : 'var(--text-secondary)',
-                                                                border: `1px solid ${isSelected ? stColor.border : 'var(--border)'}`,
-                                                                transition: 'var(--transition)'
+                                                                fontSize: 13,
+                                                                fontWeight: 800,
+                                                                background: isSelected ? opt.bg : 'var(--surface-hover)',
+                                                                color: isSelected ? '#fdfefd' : 'var(--text-secondary)',
+                                                                border: `1px solid ${isSelected ? opt.bg : 'var(--border)'}`,
+                                                                transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
+                                                                cursor: 'pointer'
                                                             }}
                                                         >
-                                                            {statusLabel(status)}
+                                                            {opt.code}
                                                         </button>
                                                     );
                                                 })}
