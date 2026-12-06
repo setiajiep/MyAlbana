@@ -29,6 +29,8 @@ const TargetHarianPage = lazy(() => import('./pages/dashboard/TargetHarianPage')
 const AlumniPage = lazy(() => import('./pages/dashboard/alumni/AlumniPage').then(m => ({ default: m.AlumniPage })));
 const PengajuanPage = lazy(() => import('./pages/dashboard/pengajuan/PengajuanPage').then(m => ({ default: m.PengajuanPage })));
 const ProfilePage = lazy(() => import('./pages/dashboard/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const JadwalMengajarPage = lazy(() => import('./pages/dashboard/JadwalMengajarPage').then(m => ({ default: m.JadwalMengajarPage })));
+const TerobosanPage = lazy(() => import('./pages/dashboard/TerobosanPage').then(m => ({ default: m.TerobosanPage })));
 
 function NotFound() {
     return (
@@ -78,6 +80,8 @@ export function AppRouter() {
                         <Route path="alumni" element={<AlumniPage />} />
                         <Route path="pengajuan" element={<PengajuanPage />} />
                         <Route path="profile" element={<ProfilePage />} />
+                        <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
+                        <Route path="terobosan" element={<TerobosanPage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

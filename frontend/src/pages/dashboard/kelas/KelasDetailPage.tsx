@@ -653,24 +653,6 @@ export function KelasDetailPage() {
                             />
                         </>
                     )}
-                    <HubCardPremium
-                        icon={<Calendar size={24} />}
-                        glowColor="rgba(99, 102, 241, 0.4)"
-                        iconBg="linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)"
-                        title="Jadwal Mengajar"
-                        badge={jadwalMengajarList.length > 0 ? `${jadwalMengajarList.length}` : undefined}
-                        footerText="Lihat Jadwal"
-                        onClick={() => setActiveTab('jadwal_mengajar')}
-                    />
-                    <HubCardPremium
-                        icon={<BookMarkedIcon size={24} />}
-                        glowColor="rgba(245, 158, 11, 0.4)"
-                        iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
-                        title="Lembar Terobosan"
-                        badge={terobosanList.length > 0 ? `${terobosanList.length}` : undefined}
-                        footerText="Lihat Terobosan"
-                        onClick={() => setActiveTab('terobosan')}
-                    />
                     </div>
                 </div>
             ) : (

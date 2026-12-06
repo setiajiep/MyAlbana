@@ -1,0 +1,332 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Calendar, Plus, Trash2, Save, Clock, Search } from 'lucide-react';
+import { kelasService } from '../../services/kelasService';
+import { guruService } from '../../services/services';
+import { sesiService } from '../../services/sesiService';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import { ToastContainer } from '../../components/ui/Toast';
+import { Modal } from '../../components/ui/Modal';
+import { Badge } from '../../components/ui/Badge';
+import { LoadingSpinner, EmptyState } from '../../components/ui/LoadingSpinner';
+
+const DEFAULT_KELAS_ID = 1;
+
+export function JadwalMengajarPage() {
+    const { user } = useAuth();
+    const { toasts, addToast, removeToast } = useToast();
+    const isAdmin = user?.role === 'admin';
+
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [list, setList] = useState<any[]>([]);
+    const [periodes, setPeriodes] = useState<any[]>([]);
+    const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
+    const [sesiList, setSesiList] = useState<any[]>([]);
+    const [guruList, setGuruList] = useState<any[]>([]);
+    const [filterMode, setFilterMode] = useState<'upcoming' | 'all'>('upcoming');
+    const [search, setSearch] = useState('');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [form, setForm] = useState({
+        tanggal: new Date().toISOString().split('T')[0],
+        sesi_id: 0,
+        guru_id: 0,
+        target_halaman: '4.36',
+        catatan: ''
+    });
+
+    const loadData = async (periodeOverride?: string) => {
+        setLoading(true);
+        const paramPeriode = periodeOverride !== undefined ? periodeOverride : selectedPeriodeId;
+        try {
+            const [pRes, sRes, gRes] = await Promise.all([
+                kelasService.getProgress(DEFAULT_KELAS_ID, paramPeriode ? { periode_id: paramPeriode } : undefined).catch(() => ({ data: {} })),
+                sesiService.getAll().catch(() => ({ data: [] })),
+                guruService.getAll().catch(() => ({ data: [] }))
+            ]);
+
+            const loadedPeriodes = pRes?.data?.periodes || [];
+            setPeriodes(loadedPeriodes);
+            const resolvedPid = paramPeriode || (pRes?.data?.active_periode?.id ? String(pRes.data.active_periode.id) : '');
+            if (!paramPeriode && resolvedPid) {
+                setSelectedPeriodeId(resolvedPid);
+            }
+
+            const activeSesi = (sRes?.data || []).filter((s: any) => s.aktif);
+            setSesiList(activeSesi);
+            setGuruList(gRes?.data || []);
+
+            const jmRes = await kelasService.getJadwalMengajar(
+                DEFAULT_KELAS_ID,
+                resolvedPid ? { periode_id: resolvedPid } : undefined
+            ).catch(() => ({ data: [] }));
+            setList(jmRes?.data || []);
+
+            setForm(f => ({
+                ...f,
+                sesi_id: f.sesi_id || activeSesi[0]?.id || 0,
+                guru_id: f.guru_id || gRes?.data?.[0]?.id || 0
+            }));
+        } catch {
+            addToast('error', 'Gagal memuat jadwal mengajar');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => { loadData(); }, []);
+
+    const handleSave = async (e: FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
+            await kelasService.addJadwalMengajar(DEFAULT_KELAS_ID, {
+                periode_id: pid,
+                tanggal: form.tanggal,
+                sesi_id: Number(form.sesi_id),
+                guru_id: Number(form.guru_id),
+                target_halaman: parseFloat(form.target_halaman) || 0,
+                catatan: form.catatan || undefined
+            });
+            addToast('success', 'Jadwal mengajar berhasil disimpan');
+            setIsModalOpen(false);
+            await loadData();
+        } catch {
+            addToast('error', 'Gagal menyimpan jadwal mengajar');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleDelete = async (itemId: number) => {
+        if (!confirm('Hapus jadwal mengajar ini?')) return;
+        try {
+            await kelasService.deleteJadwalMengajar(DEFAULT_KELAS_ID, itemId);
+            addToast('success', 'Jadwal mengajar dihapus');
+            await loadData();
+        } catch {
+            addToast('error', 'Gagal menghapus jadwal');
+        }
+    };
+
+    const todayIso = new Date().toISOString().split('T')[0];
+    const formatDateId = (iso?: string) => {
+        if (!iso) return '-';
+        const d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    };
+
+    const q = search.trim().toLowerCase();
+    const filtered = list.filter((j: any) => {
+        if (filterMode === 'upcoming' && j.tanggal < todayIso) return false;
+        if (q && !j.nama_guru?.toLowerCase().includes(q) && !j.nama_sesi?.toLowerCase().includes(q) && !j.tanggal?.includes(q)) return false;
+        return true;
+    });
+
+    const grouped = filtered.reduce((acc: Record<string, any[]>, item: any) => {
+        if (!acc[item.tanggal]) acc[item.tanggal] = [];
+        acc[item.tanggal].push(item);
+        return acc;
+    }, {});
+    const dateKeys = Object.keys(grouped).sort((a, b) => filterMode === 'upcoming' ? a.localeCompare(b) : b.localeCompare(a));
+
+    return (
+        <div className="page-content animate-fade-in">
+            <ToastContainer toasts={toasts} removeToast={removeToast} />
+
+            <div className="premium-header">
+                <div className="premium-header-content">
+                    <div className="premium-header-icon-box">
+                        <Calendar size={28} />
+                    </div>
+                    <div className="premium-header-text">
+                        <h1 className="premium-header-title">Jadwal Mengajar</h1>
+                        <p className="premium-header-subtitle">Jadwal pengajian dewan guru per sesi dan target halaman.</p>
+                    </div>
+                </div>
+                {isAdmin && (
+                    <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}>
+                        <Plus size={18} /> Tambah Jadwal
+                    </button>
+                )}
+            </div>
+
+            <div className="card" style={{ padding: '14px 16px', marginBottom: 18, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    {[
+                        { id: 'upcoming' as const, label: 'Hari Ini & Mendatang' },
+                        { id: 'all' as const, label: `Semua (${list.length})` }
+                    ].map(f => {
+                        const active = filterMode === f.id;
+                        return (
+                            <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => setFilterMode(f.id)}
+                                style={{
+                                    padding: '8px 14px',
+                                    minHeight: 40,
+                                    borderRadius: 999,
+                                    fontSize: 12.5,
+                                    fontWeight: active ? 700 : 600,
+                                    background: active ? 'var(--primary)' : 'var(--surface-hover)',
+                                    color: active ? 'var(--ivory)' : 'var(--text-secondary)',
+                                    border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                {f.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flex: '1 1 280px', justifyContent: 'flex-end' }}>
+                    {periodes.length > 0 && (
+                        <select
+                            className="form-input"
+                            style={{ width: 'auto', minWidth: 0, maxWidth: '100%', minHeight: 40, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}
+                            value={selectedPeriodeId}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedPeriodeId(val);
+                                loadData(val);
+                            }}
+                        >
+                            {periodes.map((p: any) => {
+                                const yr = p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '');
+                                const shortTitle = p.keterangan || (p.nama_kitab || '').replace(/\s*\(.*?\)/g, '').trim();
+                                return (
+                                    <option key={p.id} value={String(p.id)}>
+                                        {yr ? `${yr} · ` : ''}{shortTitle}{p.status === 'arsip' ? ' (Arsip)' : ''}
+                                    </option>
+                                );
+                            })}
+                            <option value="all">Semua Periode</option>
+                        </select>
+                    )}
+                    <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: 260, minWidth: 0 }}>
+                        <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                        <input
+                            type="search"
+                            className="form-input"
+                            placeholder="Cari guru, sesi, tanggal..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            style={{ paddingLeft: 36, minHeight: 40 }}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {loading ? (
+                <LoadingSpinner message="Memuat jadwal mengajar..." />
+            ) : dateKeys.length === 0 ? (
+                <div className="card" style={{ padding: 24 }}>
+                    <EmptyState message="Belum ada jadwal mengajar untuk filter ini." />
+                </div>
+            ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {dateKeys.slice(0, 60).map((tgl) => {
+                        const isToday = tgl === todayIso;
+                        return (
+                            <div key={tgl} className="card" style={{
+                                padding: '16px',
+                                background: isToday ? 'var(--primary-glow)' : 'var(--surface)',
+                                border: isToday ? '1.5px solid var(--primary)' : '1px solid var(--border)'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                                        <Clock size={15} style={{ color: 'var(--primary)' }} />
+                                        <span>{formatDateId(tgl)}</span>
+                                    </div>
+                                    {isToday && <Badge variant="success">Hari Ini</Badge>}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
+                                    {grouped[tgl].map((item: any) => (
+                                        <div key={item.id} style={{
+                                            padding: '10px 12px',
+                                            borderRadius: 12,
+                                            background: isToday ? 'var(--surface)' : 'var(--surface-hover)',
+                                            border: '1px solid var(--border-light)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 8
+                                        }}>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)' }}>{item.nama_sesi}</div>
+                                                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{item.nama_guru}</div>
+                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                                                    Target: {item.target_halaman} hal
+                                                </div>
+                                            </div>
+                                            {isAdmin && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-ghost btn-sm"
+                                                    onClick={() => handleDelete(item.id)}
+                                                    aria-label="Hapus jadwal"
+                                                    style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
+                                                >
+                                                    <Trash2 size={15} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title="Tambah Jadwal Mengajar"
+                footer={
+                    <>
+                        <button className="btn btn-ghost btn-md" onClick={() => setIsModalOpen(false)}>Batal</button>
+                        <button className="btn btn-primary btn-md" onClick={handleSave as any} disabled={submitting}>
+                            <Save size={16} /> Simpan Jadwal
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Tanggal</label>
+                            <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi</label>
+                            <select className="form-input" value={form.sesi_id} onChange={e => setForm(f => ({ ...f, sesi_id: parseInt(e.target.value) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Dewan Guru</label>
+                            <select className="form-input" value={form.guru_id} onChange={e => setForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
+                                {guruList.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Target Halaman</label>
+                            <input type="number" step="0.01" className="form-input" value={form.target_halaman} onChange={e => setForm(f => ({ ...f, target_halaman: e.target.value }))} required />
+                        </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Catatan (Opsional)</label>
+                        <input className="form-input" value={form.catatan} onChange={e => setForm(f => ({ ...f, catatan: e.target.value }))} placeholder="Catatan sesi" />
+                    </div>
+                </form>
+            </Modal>
+        </div>
+    );
+}
