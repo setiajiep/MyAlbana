@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
 import { Badge, statusBadge, statusLabel } from './Badge';
-import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users, ExternalLink } from 'lucide-react';
-import { SantriAvatar, resolveMediaUrl } from './SantriAvatar';
+import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users, ExternalLink, FileText } from 'lucide-react';
+import { SantriAvatar, resolveMediaUrl, resolveSantriPhotoUrl } from './SantriAvatar';
 
 interface SantriDetailModalProps {
     santri: any | null;
@@ -10,7 +10,7 @@ interface SantriDetailModalProps {
     onEdit?: (santri: any) => void;
 }
 
-type DetailTab = 'identitas' | 'alamat' | 'pendidikan' | 'keluarga';
+type DetailTab = 'identitas' | 'alamat' | 'pendidikan' | 'keluarga' | 'berkas';
 
 const formatWaUrl = (raw?: string) => {
     if (!raw) return null;
@@ -81,12 +81,20 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
     const fullAlamat = [santri.alamat, rtRw, p.kode_pos ? `Kode Pos ${p.kode_pos}` : ''].filter(Boolean).join(', ');
     const hpSantri = santri.no_hp_santri || '';
     const hpWali = santri.nomor_whatsapp || santri.no_hp_wali || '';
+    const photoUrl = resolveSantriPhotoUrl(santri);
+    const berkasList = [
+        { label: 'Pas Foto Santri', url: photoUrl },
+        { label: 'Scan KTP / Kartu Identitas', url: resolveMediaUrl(p.berkas_ktp_url) },
+        { label: 'Scan Kartu Keluarga (KK)', url: resolveMediaUrl(p.berkas_kk_url) },
+        { label: 'Berkas Pendukung Lainnya', url: resolveMediaUrl(p.berkas_lain_url) }
+    ].filter((b): b is { label: string; url: string } => Boolean(b.url));
 
     const tabs: { id: DetailTab; label: string; icon: React.ComponentType<{ size: number }> }[] = [
         { id: 'identitas', label: 'Identitas', icon: User },
         { id: 'alamat', label: 'Sambung & Alamat', icon: MapPin },
         { id: 'pendidikan', label: 'Pendidikan & Fisik', icon: GraduationCap },
         { id: 'keluarga', label: 'Keluarga & Wali', icon: Users },
+        { id: 'berkas', label: `Berkas (${berkasList.length})`, icon: FileText },
     ];
 
     return (
@@ -115,20 +123,47 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
             }
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <SantriAvatar santri={santri} size={76} borderRadius={18} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                {/* Hero Profile Header */}
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                    padding: '14px',
+                    borderRadius: 16,
+                    background: 'var(--surface-hover)',
+                    border: '1px solid var(--border-light)',
+                    flexWrap: 'wrap'
+                }}>
+                    {photoUrl ? (
+                        <a href={photoUrl} target="_blank" rel="noopener noreferrer" title="Lihat foto ukuran penuh" style={{ display: 'block', flexShrink: 0 }}>
+                            <SantriAvatar santri={santri} width={88} height={110} size={88} borderRadius={14} objectFit="contain" objectPosition="center" />
+                        </a>
+                    ) : (
+                        <SantriAvatar santri={santri} width={88} height={110} size={88} borderRadius={14} objectFit="contain" objectPosition="center" />
+                    )}
+                    <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                        <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary)', lineHeight: 1.3, wordBreak: 'break-word' }}>
                             {santri.nama}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                             <Badge variant={statusBadge(santri.status || 'aktif')}>
                                 {statusLabel(santri.status || 'aktif')}
                             </Badge>
                             {p.nama_panggilan && (
                                 <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
                                     Panggilan: {p.nama_panggilan}
+                                </span>
+                            )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8, fontSize: 12.5, color: 'var(--text-muted)' }}>
+                            {santri.daerah && santri.daerah !== '-' && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                    <MapPin size={13} style={{ color: 'var(--primary)' }} /> {[santri.desa !== '-' ? santri.desa : '', santri.daerah].filter(Boolean).join(', ')}
+                                </span>
+                            )}
+                            {(hpSantri || (hpWali && hpWali !== '-')) && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                    <Phone size={13} style={{ color: 'var(--primary)' }} /> {hpSantri || hpWali}
                                 </span>
                             )}
                         </div>
@@ -329,6 +364,50 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({ santri, on
                                 </div>
                             )}
                         </>
+                    )}
+
+                    {tab === 'berkas' && (
+                        berkasList.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '20px 10px', color: 'var(--text-muted)', fontSize: 13 }}>
+                                Belum ada foto atau scan berkas R2 yang diunggah untuk santri ini.
+                            </div>
+                        ) : (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 12 }}>
+                                {berkasList.map((b) => {
+                                    const isPdf = b.url.toLowerCase().endsWith('.pdf');
+                                    return (
+                                        <div key={b.label} style={{
+                                            borderRadius: 12,
+                                            background: 'var(--surface)',
+                                            border: '1px solid var(--border)',
+                                            overflow: 'hidden',
+                                            display: 'flex',
+                                            flexDirection: 'column'
+                                        }}>
+                                            <div style={{ height: 160, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                                                {isPdf ? (
+                                                    <FileText size={36} style={{ color: 'var(--primary)' }} />
+                                                ) : (
+                                                    <img src={b.url} alt={b.label} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                                                )}
+                                            </div>
+                                            <div style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{b.label}</span>
+                                                <a
+                                                    href={b.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="btn btn-ghost btn-sm"
+                                                    style={{ height: 32, padding: '0 8px', fontSize: 11.5, border: '1px solid var(--border)', borderRadius: 8, color: 'var(--primary)' }}
+                                                >
+                                                    <ExternalLink size={12} /> Buka
+                                                </a>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )
                     )}
                 </div>
             </div>
