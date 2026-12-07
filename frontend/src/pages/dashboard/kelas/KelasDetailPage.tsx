@@ -4,7 +4,7 @@ import { kelasService } from '../../../services/kelasService';
 import { santriService, guruService, kitabService, absensiService } from '../../../services/services';
 import { kegiatanService } from '../../../services/kegiatanService';
 import { useAuth } from '../../../contexts/AuthContext';
-import { Modal } from '../../../components/ui/Modal';
+import { Modal, ConfirmDialog } from '../../../components/ui/Modal';
 import { GenerateJadwalModal } from '../../../components/ui/GenerateJadwalModal';
 import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
 import { SantriAvatar } from '../../../components/ui/SantriAvatar';
@@ -52,6 +52,19 @@ export function KelasDetailPage() {
     const [kitabInKelas, setKitabInKelas] = useState<any[]>([]);
     const [absensiHistory, setAbsensiHistory] = useState<any[]>([]);
     const [jurnalHistory, setJurnalHistory] = useState<any[]>([]);
+    const [editingJurnal, setEditingJurnal] = useState<any | null>(null);
+    const [deleteJurnalTarget, setDeleteJurnalTarget] = useState<any | null>(null);
+    const [deleteJurnalLoading, setDeleteJurnalLoading] = useState(false);
+    const [savingJurnal, setSavingJurnal] = useState(false);
+    const [jurnalEditForm, setJurnalEditForm] = useState({
+        tanggal: new Date().toISOString().split('T')[0],
+        sesi_id: 0,
+        kitab_id: 0,
+        jilid: 1,
+        halaman: '',
+        catatan: '',
+        guru_id: 0
+    });
     const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; periodes?: any[]; active_periode?: any; current_sesi?: any }>({ guru: [], kitab: [] });
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
     const [sesiList, setSesiList] = useState<any[]>([]);
@@ -109,6 +122,66 @@ export function KelasDetailPage() {
 
     const isAdmin = user?.role === 'admin';
     const isGuru = user?.role === 'guru';
+    const canManageJurnal = (j: any) => isAdmin || (isGuru && j.guru_user_id === user?.id);
+
+    const openEditJurnalModal = async (j: any) => {
+        if (libraryKitab.length === 0) {
+            try {
+                const ktRes = await kitabService.getAll({ limit: 100 });
+                setLibraryKitab(ktRes.data || []);
+            } catch { }
+        }
+        if (isAdmin && availableGuru.length === 0) {
+            try {
+                const gRes = await guruService.getAll();
+                setAvailableGuru(gRes.data || []);
+            } catch { }
+        }
+        setJurnalEditForm({
+            tanggal: String(j.tanggal || '').slice(0, 10) || new Date().toISOString().split('T')[0],
+            sesi_id: j.sesi_id || sesiList[0]?.id || 0,
+            kitab_id: j.kitab_id || 0,
+            jilid: j.jilid || 1,
+            halaman: j.halaman || '',
+            catatan: j.catatan || '',
+            guru_id: j.guru_id || 0
+        });
+        setEditingJurnal(j);
+    };
+
+    const handleUpdateJurnal = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingJurnal) return;
+        setSavingJurnal(true);
+        try {
+            await kegiatanService.update(editingJurnal.id, {
+                ...jurnalEditForm,
+                kelas_id: editingJurnal.kelas_id || kelasId
+            });
+            addToast('success', 'Jurnal pengajian berhasil diperbarui');
+            setEditingJurnal(null);
+            fetchData();
+        } catch (err: any) {
+            addToast('error', err.response?.data?.message || 'Gagal memperbarui jurnal');
+        } finally {
+            setSavingJurnal(false);
+        }
+    };
+
+    const handleDeleteJurnal = async () => {
+        if (!deleteJurnalTarget) return;
+        setDeleteJurnalLoading(true);
+        try {
+            await kegiatanService.delete(deleteJurnalTarget.id);
+            addToast('success', 'Jurnal pengajian berhasil dihapus');
+            setDeleteJurnalTarget(null);
+            fetchData();
+        } catch (err: any) {
+            addToast('error', err.response?.data?.message || 'Gagal menghapus jurnal');
+        } finally {
+            setDeleteJurnalLoading(false);
+        }
+    };
 
     const fetchData = async (periodeOverride?: string) => {
         setLoading(true);
@@ -2557,6 +2630,36 @@ export function KelasDetailPage() {
                                                     {j.catatan}
                                                 </div>
                                             )}
+
+                                            {canManageJurnal(j) && (
+                                                <div style={{
+                                                    marginTop: 12,
+                                                    paddingTop: 10,
+                                                    borderTop: '1px solid var(--border-light)',
+                                                    display: 'flex',
+                                                    justifyContent: 'flex-end',
+                                                    gap: 8
+                                                }}>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-ghost btn-sm"
+                                                        onClick={() => openEditJurnalModal(j)}
+                                                        aria-label="Edit jurnal"
+                                                        style={{ minHeight: 44, padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}
+                                                    >
+                                                        <Edit size={14} /> Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-ghost btn-sm"
+                                                        onClick={() => setDeleteJurnalTarget(j)}
+                                                        aria-label="Hapus jurnal"
+                                                        style={{ minHeight: 44, padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--danger)' }}
+                                                    >
+                                                        <Trash2 size={14} /> Hapus
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -3035,6 +3138,74 @@ export function KelasDetailPage() {
                     </div>
                 </form>
             </Modal>
+
+            <Modal
+                isOpen={!!editingJurnal}
+                onClose={() => setEditingJurnal(null)}
+                title="Edit Jurnal Pengajian"
+                size="md"
+                footer={
+                    <>
+                        <button type="button" className="btn btn-ghost" onClick={() => setEditingJurnal(null)}>Batal</button>
+                        <button type="button" className="btn btn-primary" onClick={handleUpdateJurnal} disabled={savingJurnal}>
+                            {savingJurnal ? 'Menyimpan...' : 'Simpan Perubahan'}
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleUpdateJurnal} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Tanggal</label>
+                            <input type="date" className="form-input" value={jurnalEditForm.tanggal} onChange={e => setJurnalEditForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Sesi</label>
+                            <select className="form-input" value={jurnalEditForm.sesi_id} onChange={e => setJurnalEditForm(f => ({ ...f, sesi_id: parseInt(e.target.value, 10) }))}>
+                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    {isAdmin && availableGuru.length > 0 && (
+                        <div className="form-group">
+                            <label className="form-label">Guru</label>
+                            <select className="form-input" value={jurnalEditForm.guru_id} onChange={e => setJurnalEditForm(f => ({ ...f, guru_id: parseInt(e.target.value, 10) }))}>
+                                {availableGuru.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                            </select>
+                        </div>
+                    )}
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Kitab</label>
+                            <select className="form-input" value={jurnalEditForm.kitab_id} onChange={e => setJurnalEditForm(f => ({ ...f, kitab_id: parseInt(e.target.value, 10) }))}>
+                                {libraryKitab.map(kt => <option key={kt.id} value={kt.id}>{kt.nama_kitab}</option>)}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Jilid</label>
+                            <input type="number" className="form-input" value={jurnalEditForm.jilid} onChange={e => setJurnalEditForm(f => ({ ...f, jilid: parseInt(e.target.value, 10) || 1 }))} />
+                        </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Halaman (Progres Terakhir)</label>
+                        <input className="form-input" value={jurnalEditForm.halaman} onChange={e => setJurnalEditForm(f => ({ ...f, halaman: e.target.value }))} required />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Catatan</label>
+                        <textarea className="form-input" rows={3} value={jurnalEditForm.catatan} onChange={e => setJurnalEditForm(f => ({ ...f, catatan: e.target.value }))} />
+                    </div>
+                </form>
+            </Modal>
+
+            <ConfirmDialog
+                isOpen={!!deleteJurnalTarget}
+                title="Hapus Jurnal Pengajian"
+                message={`Anda yakin ingin menghapus jurnal "${deleteJurnalTarget?.nama_kitab || 'Pengajian'}" tanggal ${deleteJurnalTarget?.tanggal ? new Date(deleteJurnalTarget.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}?`}
+                onConfirm={handleDeleteJurnal}
+                onCancel={() => setDeleteJurnalTarget(null)}
+                confirmText="Ya, Hapus"
+                loading={deleteJurnalLoading}
+            />
 
             <SantriDetailModal
                 santri={detailSantri}
