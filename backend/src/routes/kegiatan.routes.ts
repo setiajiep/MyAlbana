@@ -42,7 +42,7 @@ kegiatan.get('/', authMiddleware, async (c) => {
     if (tanggal) { where += ' AND k.tanggal = ?'; params.push(tanggal); }
 
     const results = await c.env.DB.prepare(`
-        SELECT k.*, kl.nama_kelas, s.nama_sesi, g.nama as nama_guru, kt.nama_kitab
+        SELECT k.*, kl.nama_kelas, s.nama_sesi, g.nama as nama_guru, g.user_id as guru_user_id, kt.nama_kitab
         FROM kegiatan k
         JOIN kelas kl ON k.kelas_id = kl.id
         JOIN sesi s ON k.sesi_id = s.id
@@ -79,6 +79,66 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan || null).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Jurnal kegiatan berhasil dicatat');
+});
+
+async function authorizeKegiatanOwner(
+    db: Env['DB'],
+    user: { userId: number; role: string },
+    guruId: number
+): Promise<string | null> {
+    if (user.role !== 'guru') return null;
+    const guruRecord = await db.prepare('SELECT id FROM guru WHERE user_id = ?').bind(user.userId).first<{ id: number }>();
+    if (!guruRecord || guruRecord.id !== guruId) {
+        return 'Anda hanya dapat mengubah atau menghapus jurnal milik sendiri';
+    }
+    return null;
+}
+
+// PUT /api/kegiatan/:id - Admin, Guru (own)
+kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const id = parseInt(c.req.param('id'), 10);
+    if (Number.isNaN(id)) return errorResponse(c, 'Validation Error', 'ID jurnal tidak valid', 400);
+
+    const existing = await c.env.DB.prepare('SELECT id, guru_id FROM kegiatan WHERE id = ?')
+        .bind(id).first<{ id: number; guru_id: number }>();
+    if (!existing) return errorResponse(c, 'Not Found', 'Jurnal kegiatan tidak ditemukan', 404);
+
+    const user = c.get('user');
+    const authErr = await authorizeKegiatanOwner(c.env.DB, user, existing.guru_id);
+    if (authErr) return errorResponse(c, 'Forbidden', authErr, 403);
+
+    const body = await c.req.json();
+    const { tanggal, kelas_id, sesi_id, kitab_id, jilid, halaman, catatan } = body;
+    const guru_id = user.role === 'admin' && body.guru_id ? body.guru_id : existing.guru_id;
+
+    if (!tanggal || !kelas_id || !sesi_id || !guru_id || !kitab_id || !jilid || !halaman) {
+        return errorResponse(c, 'Validation Error', 'Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi', 422);
+    }
+
+    await c.env.DB.prepare(
+        `UPDATE kegiatan
+         SET tanggal = ?, kelas_id = ?, sesi_id = ?, guru_id = ?, kitab_id = ?, jilid = ?, halaman = ?, catatan = ?
+         WHERE id = ?`
+    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan || null, id).run();
+
+    return successResponse(c, null, 'Jurnal kegiatan berhasil diperbarui');
+});
+
+// DELETE /api/kegiatan/:id - Admin, Guru (own)
+kegiatan.delete('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const id = parseInt(c.req.param('id'), 10);
+    if (Number.isNaN(id)) return errorResponse(c, 'Validation Error', 'ID jurnal tidak valid', 400);
+
+    const existing = await c.env.DB.prepare('SELECT id, guru_id FROM kegiatan WHERE id = ?')
+        .bind(id).first<{ id: number; guru_id: number }>();
+    if (!existing) return errorResponse(c, 'Not Found', 'Jurnal kegiatan tidak ditemukan', 404);
+
+    const user = c.get('user');
+    const authErr = await authorizeKegiatanOwner(c.env.DB, user, existing.guru_id);
+    if (authErr) return errorResponse(c, 'Forbidden', authErr, 403);
+
+    await c.env.DB.prepare('DELETE FROM kegiatan WHERE id = ?').bind(id).run();
+    return successResponse(c, null, 'Jurnal kegiatan berhasil dihapus');
 });
 
 export default kegiatan;

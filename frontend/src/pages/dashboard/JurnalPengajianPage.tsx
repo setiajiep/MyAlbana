@@ -6,10 +6,10 @@ import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Modal } from '../../components/ui/Modal';
+import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
-import { Plus, BookMarked, Landmark, ArrowLeft, Search, Calendar, Clock, BookOpen, GraduationCap } from 'lucide-react';
+import { Plus, BookMarked, Landmark, ArrowLeft, Search, Calendar, Clock, BookOpen, GraduationCap, Edit2, Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export function JurnalPengajianPage() {
@@ -18,6 +18,9 @@ export function JurnalPengajianPage() {
     const [list, setList] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState<any | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [searchParams] = useSearchParams();
     const initialKelas = parseInt(searchParams.get('kelas_id') || '0');
@@ -44,6 +47,40 @@ export function JurnalPengajianPage() {
     });
 
     const canInput = user?.role === 'admin' || user?.role === 'guru';
+    const canManageItem = (item: any) =>
+        user?.role === 'admin' || (user?.role === 'guru' && item.guru_user_id === user?.id);
+
+    const resetFormDefaults = () => ({
+        tanggal: new Date().toISOString().split('T')[0],
+        kelas_id: filterKelas || kelasList[0]?.id || 0,
+        sesi_id: sesiList[0]?.id || 0,
+        kitab_id: kitabList[0]?.id || 0,
+        jilid: 1,
+        halaman: '',
+        catatan: '',
+        guru_id: user?.role === 'admin' ? (guruList[0]?.id || 0) : 0
+    });
+
+    const openCreateModal = () => {
+        setEditingItem(null);
+        setForm(resetFormDefaults());
+        setIsModalOpen(true);
+    };
+
+    const openEditModal = (item: any) => {
+        setEditingItem(item);
+        setForm({
+            tanggal: String(item.tanggal || '').slice(0, 10) || new Date().toISOString().split('T')[0],
+            kelas_id: item.kelas_id || kelasList[0]?.id || 0,
+            sesi_id: item.sesi_id || sesiList[0]?.id || 0,
+            kitab_id: item.kitab_id || kitabList[0]?.id || 0,
+            jilid: item.jilid || 1,
+            halaman: item.halaman || '',
+            catatan: item.catatan || '',
+            guru_id: item.guru_id || guruList[0]?.id || 0
+        });
+        setIsModalOpen(true);
+    };
 
     const fetchData = async () => {
         setLoading(true);
@@ -93,6 +130,7 @@ export function JurnalPengajianPage() {
     useEffect(() => {
         const action = searchParams.get('action');
         if (action === 'create') {
+            setEditingItem(null);
             setIsModalOpen(true);
         }
     }, [searchParams]);
@@ -101,12 +139,33 @@ export function JurnalPengajianPage() {
         e.preventDefault();
         setSaving(true);
         try {
-            await kegiatanService.create(form);
-            addToast('success', 'Kegiatan pengajian berhasil dicatat');
+            if (editingItem) {
+                await kegiatanService.update(editingItem.id, form);
+                addToast('success', 'Jurnal pengajian berhasil diperbarui');
+            } else {
+                await kegiatanService.create(form);
+                addToast('success', 'Kegiatan pengajian berhasil dicatat');
+            }
             setIsModalOpen(false);
+            setEditingItem(null);
             fetchData();
         } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan'); }
         finally { setSaving(false); }
+    };
+
+    const handleDelete = async () => {
+        if (!deleteTarget) return;
+        setDeleteLoading(true);
+        try {
+            await kegiatanService.delete(deleteTarget.id);
+            addToast('success', 'Jurnal pengajian berhasil dihapus');
+            setDeleteTarget(null);
+            fetchData();
+        } catch (err: any) {
+            addToast('error', err.response?.data?.message || 'Gagal menghapus jurnal');
+        } finally {
+            setDeleteLoading(false);
+        }
     };
 
     return (
@@ -129,7 +188,7 @@ export function JurnalPengajianPage() {
                     </div>
                 </div>
                 {canInput && (
-                    <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
+                    <button className="btn btn-primary" onClick={openCreateModal} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                         <Plus size={20} /> Isi Jurnal Hari Ini
                     </button>
                 )}
@@ -230,6 +289,36 @@ export function JurnalPengajianPage() {
                                     {k.catatan}
                                 </p>
                             )}
+
+                            {canManageItem(k) && (
+                                <div style={{
+                                    marginTop: 'auto',
+                                    paddingTop: 10,
+                                    borderTop: '1px solid var(--border-light)',
+                                    display: 'flex',
+                                    justifyContent: 'flex-end',
+                                    gap: 8
+                                }}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={() => openEditModal(k)}
+                                        aria-label="Edit jurnal"
+                                        style={{ minHeight: 44, padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}
+                                    >
+                                        <Edit2 size={14} /> Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={() => setDeleteTarget(k)}
+                                        aria-label="Hapus jurnal"
+                                        style={{ minHeight: 44, padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--danger)' }}
+                                    >
+                                        <Trash2 size={14} /> Hapus
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -238,10 +327,17 @@ export function JurnalPengajianPage() {
 
             <Modal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="Input Jurnal Pengajian"
+                onClose={() => { setIsModalOpen(false); setEditingItem(null); }}
+                title={editingItem ? 'Edit Jurnal Pengajian' : 'Input Jurnal Pengajian'}
                 size="md"
-                footer={<><button className="btn btn-ghost" onClick={() => setIsModalOpen(false)}>Batal</button><button className="btn btn-primary" onClick={handleSave} disabled={saving}>Simpan Jurnal</button></>}
+                footer={
+                    <>
+                        <button className="btn btn-ghost" onClick={() => { setIsModalOpen(false); setEditingItem(null); }}>Batal</button>
+                        <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+                            {editingItem ? 'Simpan Perubahan' : 'Simpan Jurnal'}
+                        </button>
+                    </>
+                }
             >
                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="grid-2-cols">
@@ -292,6 +388,16 @@ export function JurnalPengajianPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={!!deleteTarget}
+                title="Hapus Jurnal Pengajian"
+                message={`Anda yakin ingin menghapus jurnal "${deleteTarget?.nama_kitab || 'Pengajian'}" tanggal ${deleteTarget?.tanggal ? new Date(deleteTarget.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}?`}
+                onConfirm={handleDelete}
+                onCancel={() => setDeleteTarget(null)}
+                confirmText="Ya, Hapus"
+                loading={deleteLoading}
+            />
         </div>
     );
 }
