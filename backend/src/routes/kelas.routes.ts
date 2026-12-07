@@ -213,6 +213,32 @@ kelas.post('/:id/guru', authMiddleware, requireRole('admin'), async (c) => {
     return successResponse(c, null, 'Target guru berhasil dikonfigurasi', 201);
 });
 
+// PUT /api/kelas/:id/guru/:mapping_id - Admin only
+kelas.put('/:id/guru/:mapping_id', authMiddleware, requireRole('admin'), async (c) => {
+    const kelas_id = parseInt(c.req.param('id'));
+    const mapping_id = parseInt(c.req.param('mapping_id'));
+    const { guru_id, kitab_id, jilid, start_page, end_page, target_label, start_date, start_sesi_id, target_date, target_sesi_id, periode_id } = await c.req.json();
+
+    if (!guru_id) return errorResponse(c, 'Validation Error', 'Guru wajib dipilih', 422);
+
+    const result = await c.env.DB.prepare(
+        `UPDATE kelas_guru SET
+            guru_id = ?, kitab_id = ?, jilid = ?, start_page = ?, end_page = ?, target_label = ?,
+            start_date = ?, start_sesi_id = ?, target_date = ?, target_sesi_id = ?, periode_id = ?
+         WHERE id = ? AND kelas_id = ?`
+    ).bind(
+        guru_id, kitab_id || null, jilid || null, start_page || null, end_page || null, target_label || null,
+        start_date || null, start_sesi_id || null, target_date || null, target_sesi_id || null, periode_id || null,
+        mapping_id, kelas_id
+    ).run();
+
+    if (!result.meta?.changes) {
+        return errorResponse(c, 'Not Found', 'Target guru tidak ditemukan', 404);
+    }
+
+    return successResponse(c, null, 'Target guru berhasil diperbarui');
+});
+
 // DELETE /api/kelas/:id/guru/:mapping_id - Admin only
 kelas.delete('/:id/guru/:mapping_id', authMiddleware, requireRole('admin'), async (c) => {
     const mapping_id = parseInt(c.req.param('mapping_id'));

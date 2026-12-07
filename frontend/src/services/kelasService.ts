@@ -46,6 +46,13 @@ export const kelasService = {
         const res = await apiClient.post(`/api/kelas/${id}/guru`, data);
         return res.data;
     },
+    async updateGuru(id: number, mapping_id: number, data: {
+        guru_id: number; kitab_id?: number; jilid?: number; start_page?: number; end_page?: number; target_label?: string;
+        start_date?: string; start_sesi_id?: number; target_date?: string; target_sesi_id?: number; periode_id?: number;
+    }) {
+        const res = await apiClient.put(`/api/kelas/${id}/guru/${mapping_id}`, data);
+        return res.data;
+    },
     async deleteGuru(id: number, mapping_id: number) {
         const res = await apiClient.delete(`/api/kelas/${id}/guru/${mapping_id}`);
         return res.data;

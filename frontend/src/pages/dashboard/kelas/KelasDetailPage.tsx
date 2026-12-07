@@ -69,6 +69,7 @@ export function KelasDetailPage() {
     // Modals & Forms
     const [isSantriModalOpen, setIsSantriModalOpen] = useState(false);
     const [isGuruModalOpen, setIsGuruModalOpen] = useState(false);
+    const [editingGuruId, setEditingGuruId] = useState<number | null>(null);
     const [isKitabModalOpen, setIsKitabModalOpen] = useState(false);
     const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
     const [isSesiEditModalOpen, setIsSesiEditModalOpen] = useState(false);
@@ -208,7 +209,7 @@ export function KelasDetailPage() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await kelasService.addGuru(kelasId, {
+            const payload = {
                 ...guruForm,
                 kitab_id: parseInt(guruForm.kitab_id as any) || 0,
                 jilid: parseInt(guruForm.jilid as any) || 0,
@@ -217,11 +218,18 @@ export function KelasDetailPage() {
                 start_sesi_id: parseInt(guruForm.start_sesi_id as any) || 0,
                 target_sesi_id: parseInt(guruForm.target_sesi_id as any) || 0,
                 periode_id: parseInt(guruForm.periode_id as any) || undefined
-            });
-            addToast('success', 'Target guru berhasil dikonfigurasi');
+            };
+            if (editingGuruId) {
+                await kelasService.updateGuru(kelasId, editingGuruId, payload);
+                addToast('success', 'Target guru berhasil diperbarui');
+            } else {
+                await kelasService.addGuru(kelasId, payload);
+                addToast('success', 'Target guru berhasil dikonfigurasi');
+            }
             setIsGuruModalOpen(false);
+            setEditingGuruId(null);
             await fetchData();
-        } catch { addToast('error', 'Gagal mengkonfigurasi guru'); }
+        } catch { addToast('error', editingGuruId ? 'Gagal memperbarui target guru' : 'Gagal mengkonfigurasi guru'); }
         finally { setSubmitting(false); }
     };
 
@@ -418,7 +426,9 @@ export function KelasDetailPage() {
         setAvailableSantri(res.data.filter((s: any) => !existingIds.has(s.id)));
     };
 
-    const openGuruModal = async () => {
+    const openGuruModal = async (editItem?: any) => {
+        const isEdit = Boolean(editItem && typeof editItem.id === 'number');
+        setEditingGuruId(isEdit ? editItem.id : null);
         setIsGuruModalOpen(true);
         const [gRes, ktRes, libRes] = await Promise.all([
             guruService.getAll(),
@@ -439,6 +449,23 @@ export function KelasDetailPage() {
                 : null) ||
             kitsInClass.find((k: any) => k.status !== 'arsip') ||
             kitsInClass[0];
+
+        if (isEdit) {
+            setGuruForm({
+                guru_id: editItem.guru_id || (gurus.length > 0 ? gurus[0].id : 0),
+                kitab_id: editItem.kitab_id || 0,
+                jilid: editItem.jilid || 1,
+                start_page: editItem.start_page != null ? String(editItem.start_page) : '1',
+                end_page: editItem.end_page != null ? String(editItem.end_page) : '100',
+                target_label: editItem.target_label || '',
+                start_date: editItem.start_date || new Date().toISOString().split('T')[0],
+                start_sesi_id: editItem.start_sesi_id || (sesiList.length > 0 ? sesiList[0].id : 0),
+                target_date: editItem.target_date || new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                target_sesi_id: editItem.target_sesi_id || (sesiList.length > 0 ? sesiList[sesiList.length - 1].id : 0),
+                periode_id: editItem.periode_id || (activePeriode ? activePeriode.id : 0)
+            });
+            return;
+        }
 
         const initialGuruId = gurus.length > 0 ? gurus[0].id : 0;
         const initialKitabId = activePeriode ? activePeriode.kitab_id : 0;
@@ -1379,7 +1406,7 @@ export function KelasDetailPage() {
                                         </p>
                                     </div>
                                     {isAdmin && (
-                                        <button className="btn btn-primary" onClick={openGuruModal} style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}>
+                                        <button className="btn btn-primary" onClick={() => openGuruModal()} style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}>
                                             <Plus size={18} /> Atur Target
                                         </button>
                                     )}
@@ -1450,20 +1477,36 @@ export function KelasDetailPage() {
                                                         </div>
                                                     </div>
                                                     {isAdmin && (
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-sm"
-                                                            onClick={() => handleDeleteGuru(g.id)}
-                                                            title="Hapus penugasan"
-                                                            aria-label={`Hapus target ${g.nama}`}
-                                                            style={{
-                                                                width: 40, height: 40, padding: 0, borderRadius: 10,
-                                                                background: 'var(--surface-hover)', color: 'var(--danger)',
-                                                                border: '1px solid var(--border-light)', flexShrink: 0
-                                                            }}
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-ghost btn-sm"
+                                                                onClick={() => openGuruModal(g)}
+                                                                title="Edit penugasan"
+                                                                aria-label={`Edit target ${g.nama}`}
+                                                                style={{
+                                                                    width: 44, height: 44, padding: 0, borderRadius: 10,
+                                                                    background: 'var(--surface-hover)', color: 'var(--primary)',
+                                                                    border: '1px solid var(--border-light)', flexShrink: 0
+                                                                }}
+                                                            >
+                                                                <Edit size={16} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-ghost btn-sm"
+                                                                onClick={() => handleDeleteGuru(g.id)}
+                                                                title="Hapus penugasan"
+                                                                aria-label={`Hapus target ${g.nama}`}
+                                                                style={{
+                                                                    width: 44, height: 44, padding: 0, borderRadius: 10,
+                                                                    background: 'var(--surface-hover)', color: 'var(--danger)',
+                                                                    border: '1px solid var(--border-light)', flexShrink: 0
+                                                                }}
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
                                                     )}
                                                 </div>
 
@@ -2534,14 +2577,14 @@ export function KelasDetailPage() {
 
             <Modal
                 isOpen={isGuruModalOpen}
-                onClose={() => setIsGuruModalOpen(false)}
-                title="Atur Target Guru"
+                onClose={() => { setIsGuruModalOpen(false); setEditingGuruId(null); }}
+                title={editingGuruId ? 'Edit Target Guru' : 'Atur Target Guru'}
                 size="sm"
                 footer={
                     <>
-                        <button className="btn btn-ghost btn-md" onClick={() => setIsGuruModalOpen(false)}>Batal</button>
+                        <button className="btn btn-ghost btn-md" onClick={() => { setIsGuruModalOpen(false); setEditingGuruId(null); }}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleAddGuru as any} disabled={submitting}>
-                            <Save size={16} /> Simpan Konfigurasi
+                            <Save size={16} /> {editingGuruId ? 'Simpan Perubahan' : 'Simpan Konfigurasi'}
                         </button>
                     </>
                 }
