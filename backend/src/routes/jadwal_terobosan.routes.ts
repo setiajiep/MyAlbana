@@ -76,6 +76,191 @@ jadwalTerobosan.post('/:id/jadwal-mengajar', authMiddleware, requireRole('admin'
     return successResponse(c, null, 'Jadwal mengajar berhasil disimpan', 201);
 });
 
+// POST /api/kelas/:id/jadwal-mengajar/generate
+jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRole('admin'), async (c) => {
+    const kelas_id = parseInt(c.req.param('id'));
+    const body = await c.req.json();
+    const {
+        periode_id,
+        tanggal_mulai,
+        tanggal_selesai,
+        fajar_guru_id,
+        rotasi_guru_ids,
+        sesi_akhir_id,
+        total_halaman,
+        mode = 'upsert',
+        gunakan_aturan_pphb = true
+    } = body;
+
+    if (!tanggal_mulai || !tanggal_selesai) {
+        return errorResponse(c, 'Validation Error', 'Tanggal mulai dan tanggal selesai wajib diisi', 422);
+    }
+    if (!Array.isArray(rotasi_guru_ids) || rotasi_guru_ids.length === 0) {
+        return errorResponse(c, 'Validation Error', 'Minimal 1 guru rotasi wajib dipilih', 422);
+    }
+
+    const startDate = new Date(`${tanggal_mulai}T00:00:00`);
+    const endDate = new Date(`${tanggal_selesai}T00:00:00`);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || startDate > endDate) {
+        return errorResponse(c, 'Validation Error', 'Rentang tanggal tidak valid', 422);
+    }
+
+    let resolvedPeriodeId = periode_id ? Number(periode_id) : null;
+    if (!resolvedPeriodeId) {
+        const active = await c.env.DB.prepare(
+            "SELECT id FROM kelas_kitab WHERE kelas_id = ? ORDER BY CASE WHEN status = 'aktif' THEN 0 ELSE 1 END, tahun DESC, start_date DESC LIMIT 1"
+        ).bind(kelas_id).first<{ id: number }>();
+        resolvedPeriodeId = active?.id || null;
+    }
+
+    const [sessionsRes, exceptionsRes, routineRes] = await Promise.all([
+        c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all(),
+        c.env.DB.prepare('SELECT * FROM kalender_kegiatan').all(),
+        c.env.DB.prepare('SELECT * FROM libur_rutin').all()
+    ]);
+
+    const sesiList = (sessionsRes.results || []) as any[];
+    if (sesiList.length === 0) {
+        return errorResponse(c, 'Validation Error', 'Belum ada data sesi aktif', 422);
+    }
+    const liburKhusus = (exceptionsRes.results || []) as any[];
+    const liburRutin = (routineRes.results || []) as any[];
+
+    const finalSesi = sesi_akhir_id
+        ? sesiList.find((s: any) => s.id === Number(sesi_akhir_id))
+        : sesiList[sesiList.length - 1];
+    const finalUrutan = finalSesi ? Number(finalSesi.urutan) : Number(sesiList[sesiList.length - 1].urutan);
+
+    const rotasiIds = rotasi_guru_ids.map((id: any) => Number(id)).filter((id: number) => id > 0);
+    if (rotasiIds.length === 0) {
+        return errorResponse(c, 'Validation Error', 'Guru rotasi tidak valid', 422);
+    }
+    const fajarGuruId = fajar_guru_id ? Number(fajar_guru_id) : 0;
+    const totalHlm = Number(total_halaman) || 0;
+
+    const getEffectiveHours = (date: Date, dateStr: string, sesi: any): number => {
+        const dOfWeek = date.getDay();
+        const dOfMonth = date.getDate();
+        const wOfMonth = Math.ceil(dOfMonth / 7);
+        const sName = String(sesi.nama_sesi || '').toLowerCase();
+
+        if (dateStr === tanggal_selesai && Number(sesi.urutan) > finalUrutan) return 0;
+
+        if (liburKhusus.some((h: any) => h.tanggal === dateStr && (h.sesi_id === null || h.sesi_id === sesi.id) && h.status === 'libur')) {
+            return 0;
+        }
+        if (liburRutin.some((r: any) => r.hari === dOfWeek && (r.minggu_ke === 0 || r.minggu_ke === wOfMonth) && (r.sesi_id === null || r.sesi_id === sesi.id) && r.status === 'libur')) {
+            return 0;
+        }
+
+        if (gunakan_aturan_pphb) {
+            if (sName.includes('fajar') && dateStr === tanggal_mulai) return 0;
+            if (dOfWeek === 6 && (sName.includes('pagi') || sName.includes('siang'))) return 0;
+            if (dOfWeek === 4 && (wOfMonth === 2 || wOfMonth === 3) && sName.includes('malam')) return 0;
+            if (dOfWeek === 5 && wOfMonth === 4 && sName.includes('malam')) return 0;
+            if (dOfWeek === 3 && wOfMonth === 4 && sName.includes('pagi')) return 0;
+
+            const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            if (dOfMonth === (lastDay.getDate() - lastDay.getDay()) && sName.includes('pagi')) return 0;
+
+            return sName.includes('fajar') ? (dOfWeek === 6 ? 0.5 : 1.0) : 1.5;
+        }
+
+        const [sh, sm] = String(sesi.jam_mulai || '00:00').split(':').map(Number);
+        const [eh, em] = String(sesi.jam_selesai || '01:00').split(':').map(Number);
+        const mins = (eh * 60 + em) - (sh * 60 + sm);
+        return mins > 0 ? mins / 60 : 1.0;
+    };
+
+    const entries: { tanggal: string; sesi_id: number; guru_id: number; jam: number }[] = [];
+    let totalJam = 0;
+    const n = rotasiIds.length;
+
+    const curr = new Date(startDate);
+    let dayIdx = 0;
+    while (curr <= endDate) {
+        const y = curr.getFullYear();
+        const m = String(curr.getMonth() + 1).padStart(2, '0');
+        const d = String(curr.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${d}`;
+        const dOfWeek = curr.getDay();
+
+        const idxFM = (0 - (dayIdx % n) + n) % n;
+        const idxS = (1 % n - (dayIdx % n) + n) % n;
+        const idxP = (2 % n - (dayIdx % n) + n) % n;
+
+        for (const sesi of sesiList) {
+            const jam = getEffectiveHours(curr, dateStr, sesi);
+            if (jam <= 0) continue;
+
+            const sName = String(sesi.nama_sesi || '').toLowerCase();
+            let guruId = rotasiIds[dayIdx % n];
+            if (sName.includes('fajar')) {
+                guruId = (dOfWeek === 0 || !fajarGuruId) ? rotasiIds[idxFM] : fajarGuruId;
+            } else if (sName.includes('malam')) {
+                guruId = rotasiIds[idxFM];
+            } else if (sName.includes('siang')) {
+                guruId = rotasiIds[idxS];
+            } else if (sName.includes('pagi')) {
+                guruId = rotasiIds[idxP];
+            }
+
+            entries.push({ tanggal: dateStr, sesi_id: sesi.id, guru_id: guruId, jam });
+            totalJam += jam;
+        }
+
+        curr.setDate(curr.getDate() + 1);
+        dayIdx++;
+    }
+
+    if (entries.length === 0) {
+        return errorResponse(c, 'Validation Error', 'Tidak ada sesi aktif pada rentang tanggal tersebut', 422);
+    }
+
+    if (mode === 'replace') {
+        if (resolvedPeriodeId) {
+            await c.env.DB.prepare(
+                'DELETE FROM jadwal_mengajar WHERE kelas_id = ? AND periode_id = ? AND tanggal >= ? AND tanggal <= ?'
+            ).bind(kelas_id, resolvedPeriodeId, tanggal_mulai, tanggal_selesai).run();
+        } else {
+            await c.env.DB.prepare(
+                'DELETE FROM jadwal_mengajar WHERE kelas_id = ? AND periode_id IS NULL AND tanggal >= ? AND tanggal <= ?'
+            ).bind(kelas_id, tanggal_mulai, tanggal_selesai).run();
+        }
+    }
+
+    const targetPerJam = totalJam > 0 && totalHlm > 0 ? totalHlm / totalJam : 0;
+    const stmt = c.env.DB.prepare(
+        `INSERT INTO jadwal_mengajar (kelas_id, periode_id, tanggal, sesi_id, guru_id, target_halaman, catatan)
+         VALUES (?, ?, ?, ?, ?, ?, NULL)
+         ON CONFLICT(kelas_id, periode_id, tanggal, sesi_id)
+         DO UPDATE SET guru_id = excluded.guru_id, target_halaman = excluded.target_halaman`
+    );
+
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < entries.length; i += CHUNK_SIZE) {
+        const chunk = entries.slice(i, i + CHUNK_SIZE).map(item =>
+            stmt.bind(
+                kelas_id,
+                resolvedPeriodeId,
+                item.tanggal,
+                item.sesi_id,
+                item.guru_id,
+                targetPerJam > 0 ? Number((item.jam * targetPerJam).toFixed(2)) : 0
+            )
+        );
+        await c.env.DB.batch(chunk);
+    }
+
+    return successResponse(c, {
+        generated_count: entries.length,
+        total_jam: Number(totalJam.toFixed(2)),
+        target_per_jam: Number(targetPerJam.toFixed(2)),
+        tanggal_mulai,
+        tanggal_selesai
+    }, `Berhasil generate ${entries.length} jadwal mengajar`, 201);
+});
+
 // DELETE /api/kelas/:id/jadwal-mengajar/:item_id
 jadwalTerobosan.delete('/:id/jadwal-mengajar/:item_id', authMiddleware, requireRole('admin'), async (c) => {
     const item_id = parseInt(c.req.param('item_id'));

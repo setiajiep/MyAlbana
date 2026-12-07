@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Calendar, Plus, Trash2, Save, Clock, Search } from 'lucide-react';
+import { Calendar, Plus, Trash2, Save, Clock, Search, Sparkles } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
 import { sesiService } from '../../services/sesiService';
@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
+import { GenerateJadwalModal } from '../../components/ui/GenerateJadwalModal';
 import { Badge } from '../../components/ui/Badge';
 import { LoadingSpinner, EmptyState } from '../../components/ui/LoadingSpinner';
 
@@ -27,6 +28,8 @@ export function JadwalMengajarPage() {
     const [filterMode, setFilterMode] = useState<'upcoming' | 'all'>('upcoming');
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+    const [activePeriodeData, setActivePeriodeData] = useState<any>(null);
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
         sesi_id: 0,
@@ -47,6 +50,7 @@ export function JadwalMengajarPage() {
 
             const loadedPeriodes = pRes?.data?.periodes || [];
             setPeriodes(loadedPeriodes);
+            setActivePeriodeData(pRes?.data?.active_periode || null);
             const resolvedPid = paramPeriode || (pRes?.data?.active_periode?.id ? String(pRes.data.active_periode.id) : '');
             if (!paramPeriode && resolvedPid) {
                 setSelectedPeriodeId(resolvedPid);
@@ -147,9 +151,24 @@ export function JadwalMengajarPage() {
                     </div>
                 </div>
                 {isAdmin && (
-                    <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}>
-                        <Plus size={18} /> Tambah Jadwal
-                    </button>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => setIsGenerateModalOpen(true)}
+                            style={{ borderRadius: 14, padding: '12px 18px', fontWeight: 700, minHeight: 44 }}
+                        >
+                            <Sparkles size={18} /> Generate Jadwal
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => setIsModalOpen(true)}
+                            style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}
+                        >
+                            <Plus size={18} /> Tambah Jadwal
+                        </button>
+                    </div>
                 )}
             </div>
 
@@ -327,6 +346,21 @@ export function JadwalMengajarPage() {
                     </div>
                 </form>
             </Modal>
+
+            <GenerateJadwalModal
+                isOpen={isGenerateModalOpen}
+                onClose={() => setIsGenerateModalOpen(false)}
+                kelasId={DEFAULT_KELAS_ID}
+                periodeId={selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined}
+                activePeriode={activePeriodeData}
+                guruList={guruList}
+                sesiList={sesiList}
+                onSuccess={async (msg) => {
+                    addToast('success', msg);
+                    await loadData();
+                }}
+                onError={(msg) => addToast('error', msg)}
+            />
         </div>
     );
 }

@@ -91,6 +91,20 @@ export const kelasService = {
         const res = await apiClient.post(`/api/kelas/${id}/jadwal-mengajar`, data);
         return res.data;
     },
+    async generateJadwalMengajar(id: number, data: {
+        periode_id?: number;
+        tanggal_mulai: string;
+        tanggal_selesai: string;
+        fajar_guru_id?: number;
+        rotasi_guru_ids: number[];
+        sesi_akhir_id?: number;
+        total_halaman?: number;
+        mode?: 'replace' | 'upsert';
+        gunakan_aturan_pphb?: boolean;
+    }) {
+        const res = await apiClient.post(`/api/kelas/${id}/jadwal-mengajar/generate`, data);
+        return res.data;
+    },
     async deleteJadwalMengajar(id: number, item_id: number) {
         const res = await apiClient.delete(`/api/kelas/${id}/jadwal-mengajar/${item_id}`);
         return res.data;

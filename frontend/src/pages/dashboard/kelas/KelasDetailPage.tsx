@@ -5,6 +5,7 @@ import { santriService, guruService, kitabService, absensiService } from '../../
 import { kegiatanService } from '../../../services/kegiatanService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Modal } from '../../../components/ui/Modal';
+import { GenerateJadwalModal } from '../../../components/ui/GenerateJadwalModal';
 import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
 import { SantriAvatar } from '../../../components/ui/SantriAvatar';
 import { SantriEditModal } from '../../../components/ui/SantriEditModal';
@@ -17,7 +18,7 @@ import {
     GraduationCap, BookOpen, ClipboardList, BookMarked as BookMarkedIcon,
     Trash2, Save, BarChart3, TrendingUp, Clock, ChevronRight,
     Zap, Calendar, Target,
-    FileText, Settings, Edit
+    FileText, Settings, Edit, Sparkles
 } from 'lucide-react';
 
 import { sesiService } from '../../../services/sesiService';
@@ -74,6 +75,7 @@ export function KelasDetailPage() {
     const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
     const [isSesiEditModalOpen, setIsSesiEditModalOpen] = useState(false);
     const [isLiburRutinModalOpen, setIsLiburRutinModalOpen] = useState(false);
+    const [isGenerateJadwalModalOpen, setIsGenerateJadwalModalOpen] = useState(false);
 
     const [availableSantri, setAvailableSantri] = useState<any[]>([]);
     const [availableGuru, setAvailableGuru] = useState<any[]>([]);
@@ -2004,22 +2006,38 @@ export function KelasDetailPage() {
                                         <p style={kelasDetailStyles.progresDescription}>Jadwal pengajian harian per sesi dan target halaman</p>
                                     </div>
                                     {isAdmin && (
-                                        <button
-                                            className="btn btn-primary"
-                                            style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}
-                                            onClick={async () => {
-                                                const gRes = await guruService.getAll().catch(() => ({ data: [] }));
-                                                setAvailableGuru(gRes.data || []);
-                                                setJadwalForm(f => ({
-                                                    ...f,
-                                                    guru_id: f.guru_id || gRes.data?.[0]?.id || 0,
-                                                    sesi_id: f.sesi_id || sesiList[0]?.id || 0
-                                                }));
-                                                setIsJadwalModalOpen(true);
-                                            }}
-                                        >
-                                            <Plus size={18} /> Tambah Jadwal
-                                        </button>
+                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary"
+                                                style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}
+                                                onClick={async () => {
+                                                    if (availableGuru.length === 0) {
+                                                        const gRes = await guruService.getAll().catch(() => ({ data: [] }));
+                                                        setAvailableGuru(gRes.data || []);
+                                                    }
+                                                    setIsGenerateJadwalModalOpen(true);
+                                                }}
+                                            >
+                                                <Sparkles size={18} /> Generate Jadwal
+                                            </button>
+                                            <button
+                                                className="btn btn-primary"
+                                                style={{ ...kelasDetailStyles.addButton, minHeight: 44 }}
+                                                onClick={async () => {
+                                                    const gRes = await guruService.getAll().catch(() => ({ data: [] }));
+                                                    setAvailableGuru(gRes.data || []);
+                                                    setJadwalForm(f => ({
+                                                        ...f,
+                                                        guru_id: f.guru_id || gRes.data?.[0]?.id || 0,
+                                                        sesi_id: f.sesi_id || sesiList[0]?.id || 0
+                                                    }));
+                                                    setIsJadwalModalOpen(true);
+                                                }}
+                                            >
+                                                <Plus size={18} /> Tambah Jadwal
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
 
@@ -2947,6 +2965,21 @@ export function KelasDetailPage() {
                     </div>
                 </form>
             </Modal>
+
+            <GenerateJadwalModal
+                isOpen={isGenerateJadwalModalOpen}
+                onClose={() => setIsGenerateJadwalModalOpen(false)}
+                kelasId={kelasId}
+                periodeId={selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined}
+                activePeriode={progressData.active_periode}
+                guruList={availableGuru}
+                sesiList={sesiList}
+                onSuccess={async (msg) => {
+                    addToast('success', msg);
+                    await fetchData();
+                }}
+                onError={(msg) => addToast('error', msg)}
+            />
 
             <Modal
                 isOpen={isTerobosanModalOpen}
