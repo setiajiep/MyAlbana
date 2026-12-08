@@ -249,38 +249,61 @@ export function TerobosanPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {filtered.map((t: any) => (
                         <div key={t.id} className="card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                                     <Badge variant="success">Jilid {t.jilid}</Badge>
                                     <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{t.nama_guru}</span>
                                     <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                                         {formatDateId(t.tanggal)} · {t.nama_sesi}
                                     </span>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                    <Badge variant="info" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                        Hadits {t.hadits_dari} – {t.hadits_sampai}
-                                    </Badge>
-                                    {t.guru_whatsapp && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-ghost btn-sm"
-                                            disabled={sendingWaId === t.id}
-                                            onClick={() => handleSendWa(t.id)}
-                                            title="Kirim WA via Gateway OTP"
-                                            style={{
-                                                height: 36, padding: '0 10px', gap: 6,
-                                                color: 'var(--primary)', border: '1px solid var(--border)',
-                                                borderRadius: 10, fontSize: 12, fontWeight: 700,
-                                                display: 'inline-flex', alignItems: 'center',
-                                                whiteSpace: 'nowrap'
-                                            }}
-                                        >
-                                            <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim Terobosan'}
-                                        </button>
-                                    )}
+                                <Badge variant="info" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                    Hadits {t.hadits_dari} – {t.hadits_sampai}
+                                </Badge>
+                            </div>
+                            {t.keterangan && (
+                                <div style={{
+                                    fontSize: 13,
+                                    color: 'var(--text-secondary)',
+                                    padding: '10px 12px',
+                                    borderRadius: 10,
+                                    background: 'var(--surface-hover)',
+                                    border: '1px solid var(--border-light)'
+                                }}>
+                                    {t.keterangan}
+                                </div>
+                            )}
+                            {(t.guru_whatsapp || canEdit) && (
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 8,
+                                    paddingTop: 8,
+                                    borderTop: '1px solid var(--border-light)'
+                                }}>
+                                    <div>
+                                        {t.guru_whatsapp && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost btn-sm"
+                                                disabled={sendingWaId === t.id}
+                                                onClick={() => handleSendWa(t.id)}
+                                                title="Kirim WA via Gateway OTP"
+                                                style={{
+                                                    height: 36, padding: '0 12px', gap: 6,
+                                                    color: 'var(--primary)', border: '1px solid var(--border)',
+                                                    borderRadius: 10, fontSize: 12, fontWeight: 700,
+                                                    display: 'inline-flex', alignItems: 'center',
+                                                    whiteSpace: 'nowrap'
+                                                }}
+                                            >
+                                                <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim Terobosan'}
+                                            </button>
+                                        )}
+                                    </div>
                                     {canEdit && (
-                                        <>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, marginLeft: 'auto' }}>
                                             <button
                                                 type="button"
                                                 className="btn btn-ghost btn-sm"
@@ -299,20 +322,8 @@ export function TerobosanPage() {
                                             >
                                                 <Trash2 size={15} />
                                             </button>
-                                        </>
+                                        </div>
                                     )}
-                                </div>
-                            </div>
-                            {t.keterangan && (
-                                <div style={{
-                                    fontSize: 13,
-                                    color: 'var(--text-secondary)',
-                                    padding: '10px 12px',
-                                    borderRadius: 10,
-                                    background: 'var(--surface-hover)',
-                                    border: '1px solid var(--border-light)'
-                                }}>
-                                    {t.keterangan}
                                 </div>
                             )}
                         </div>

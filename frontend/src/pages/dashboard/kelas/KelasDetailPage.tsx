@@ -2328,12 +2328,12 @@ export function KelasDetailPage() {
                                                             {formatDateId(t.tanggal)} · {t.nama_sesi}
                                                         </span>
                                                     </div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', flexShrink: 0 }}>
                                                         <Badge variant="info" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                                                             Hadits {t.hadits_dari} – {t.hadits_sampai}
                                                         </Badge>
                                                         {(isAdmin || isGuru) && (
-                                                            <>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                                                 <button
                                                                     type="button"
                                                                     className="btn btn-ghost btn-sm"
@@ -2352,7 +2352,7 @@ export function KelasDetailPage() {
                                                                 >
                                                                     <Trash2 size={15} />
                                                                 </button>
-                                                            </>
+                                                            </div>
                                                         )}
                                                     </div>
                                                 </div>
