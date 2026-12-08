@@ -257,8 +257,8 @@ export function TerobosanPage() {
                                         {formatDateId(t.tanggal)} · {t.nama_sesi}
                                     </span>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <Badge variant="info">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <Badge variant="info" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                                         Hadits {t.hadits_dari} – {t.hadits_sampai}
                                     </Badge>
                                     {t.guru_whatsapp && (
@@ -272,7 +272,8 @@ export function TerobosanPage() {
                                                 height: 36, padding: '0 10px', gap: 6,
                                                 color: 'var(--primary)', border: '1px solid var(--border)',
                                                 borderRadius: 10, fontSize: 12, fontWeight: 700,
-                                                display: 'inline-flex', alignItems: 'center'
+                                                display: 'inline-flex', alignItems: 'center',
+                                                whiteSpace: 'nowrap'
                                             }}
                                         >
                                             <MessageCircle size={14} /> {sendingWaId === t.id ? 'Mengirim...' : 'Kirim Terobosan'}

@@ -2328,8 +2328,8 @@ export function KelasDetailPage() {
                                                             {formatDateId(t.tanggal)} · {t.nama_sesi}
                                                         </span>
                                                     </div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                        <Badge variant="info">
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                                        <Badge variant="info" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                                                             Hadits {t.hadits_dari} – {t.hadits_sampai}
                                                         </Badge>
                                                         {(isAdmin || isGuru) && (
