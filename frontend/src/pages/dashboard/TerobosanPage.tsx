@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BookMarked, Plus, Trash2, Save, Search, MessageCircle } from 'lucide-react';
+import { BookMarked, Plus, Trash2, Save, Search, MessageCircle, Edit } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
 import { sesiService } from '../../services/sesiService';
@@ -26,6 +26,7 @@ export function TerobosanPage() {
     const [guruList, setGuruList] = useState<any[]>([]);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState<any | null>(null);
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
         sesi_id: 0,
@@ -79,12 +80,40 @@ export function TerobosanPage() {
 
     const [sendingWaId, setSendingWaId] = useState<number | null>(null);
 
+    const openAddModal = () => {
+        setEditingItem(null);
+        setForm({
+            tanggal: new Date().toISOString().split('T')[0],
+            sesi_id: sesiList[0]?.id || 0,
+            guru_id: guruList[0]?.id || 0,
+            jilid: '1',
+            hadits_dari: '',
+            hadits_sampai: '',
+            keterangan: ''
+        });
+        setIsModalOpen(true);
+    };
+
+    const openEditModal = (item: any) => {
+        setEditingItem(item);
+        setForm({
+            tanggal: item.tanggal || new Date().toISOString().split('T')[0],
+            sesi_id: item.sesi_id || sesiList[0]?.id || 0,
+            guru_id: item.guru_id || guruList[0]?.id || 0,
+            jilid: String(item.jilid ?? 1),
+            hadits_dari: String(item.hadits_dari ?? ''),
+            hadits_sampai: String(item.hadits_sampai ?? ''),
+            keterangan: item.keterangan || ''
+        });
+        setIsModalOpen(true);
+    };
+
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
-            await kelasService.addTerobosan(DEFAULT_KELAS_ID, {
+            const payload = {
                 periode_id: pid,
                 tanggal: form.tanggal,
                 sesi_id: Number(form.sesi_id),
@@ -93,10 +122,17 @@ export function TerobosanPage() {
                 hadits_dari: Number(form.hadits_dari),
                 hadits_sampai: Number(form.hadits_sampai),
                 keterangan: form.keterangan || undefined
-            });
-            addToast('success', 'Lembar terobosan berhasil disimpan');
+            };
+            if (editingItem) {
+                await kelasService.updateTerobosan(DEFAULT_KELAS_ID, editingItem.id, payload);
+                addToast('success', 'Lembar terobosan berhasil diperbarui');
+            } else {
+                await kelasService.addTerobosan(DEFAULT_KELAS_ID, payload);
+                addToast('success', 'Lembar terobosan berhasil disimpan');
+            }
 
             setIsModalOpen(false);
+            setEditingItem(null);
             setForm(f => ({ ...f, hadits_dari: '', hadits_sampai: '', keterangan: '' }));
             await loadData();
         } catch {
@@ -160,7 +196,7 @@ export function TerobosanPage() {
                     </div>
                 </div>
                 {canEdit && (
-                    <button className="btn btn-primary" onClick={() => setIsModalOpen(true)} style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}>
+                    <button className="btn btn-primary" onClick={openAddModal} style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}>
                         <Plus size={18} /> Catat Terobosan
                     </button>
                 )}
@@ -243,15 +279,26 @@ export function TerobosanPage() {
                                         </button>
                                     )}
                                     {canEdit && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-ghost btn-sm"
-                                            onClick={() => handleDelete(t.id)}
-                                            aria-label="Hapus terobosan"
-                                            style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
-                                        >
-                                            <Trash2 size={15} />
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost btn-sm"
+                                                onClick={() => openEditModal(t)}
+                                                aria-label="Edit terobosan"
+                                                style={{ width: 36, height: 36, padding: 0, color: 'var(--primary)' }}
+                                            >
+                                                <Edit size={15} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost btn-sm"
+                                                onClick={() => handleDelete(t.id)}
+                                                aria-label="Hapus terobosan"
+                                                style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
+                                            >
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             </div>
@@ -274,13 +321,13 @@ export function TerobosanPage() {
 
             <Modal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="Catat Lembar Terobosan"
+                onClose={() => { setIsModalOpen(false); setEditingItem(null); }}
+                title={editingItem ? 'Edit Lembar Terobosan' : 'Catat Lembar Terobosan'}
                 footer={
                     <>
-                        <button className="btn btn-ghost btn-md" onClick={() => setIsModalOpen(false)}>Batal</button>
+                        <button className="btn btn-ghost btn-md" onClick={() => { setIsModalOpen(false); setEditingItem(null); }}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleSave as any} disabled={submitting}>
-                            <Save size={16} /> Simpan Terobosan
+                            <Save size={16} /> {editingItem ? 'Simpan Perubahan' : 'Simpan Terobosan'}
                         </button>
                     </>
                 }

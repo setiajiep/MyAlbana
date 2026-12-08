@@ -439,6 +439,58 @@ jadwalTerobosan.post('/:id/terobosan/:item_id/kirim-wa', authMiddleware, require
     return successResponse(c, { wa_sent: true }, `Laporan terobosan terkirim ke ${row.nama_guru}`);
 });
 
+// PUT /api/kelas/:id/terobosan/:item_id
+jadwalTerobosan.put('/:id/terobosan/:item_id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const kelas_id = parseInt(c.req.param('id'));
+    const item_id = parseInt(c.req.param('item_id'));
+    const user = c.get('user');
+
+    const existing = await c.env.DB.prepare(
+        'SELECT * FROM lembar_terobosan WHERE id = ? AND kelas_id = ?'
+    ).bind(item_id, kelas_id).first<any>();
+
+    if (!existing) {
+        return errorResponse(c, 'Not Found', 'Catatan terobosan tidak ditemukan', 404);
+    }
+
+    const body = await c.req.json();
+    const { periode_id, tanggal, sesi_id, jilid, hadits_dari, hadits_sampai, keterangan } = body;
+    let { guru_id } = body;
+
+    if (user.role === 'guru') {
+        const g = await c.env.DB.prepare('SELECT id FROM guru WHERE user_id = ?').bind(user.userId).first<{ id: number }>();
+        if (!g) return errorResponse(c, 'Not Found', 'Profil guru tidak ditemukan', 404);
+        guru_id = g.id;
+    }
+
+    if (!tanggal || !sesi_id || !guru_id || !hadits_dari || !hadits_sampai) {
+        return errorResponse(c, 'Validation Error', 'Tanggal, sesi, guru, dan nomor hadits wajib diisi', 422);
+    }
+
+    const resolvedPeriodeId = periode_id !== undefined && periode_id !== null
+        ? Number(periode_id)
+        : existing.periode_id;
+
+    await c.env.DB.prepare(
+        `UPDATE lembar_terobosan
+         SET periode_id = ?, tanggal = ?, sesi_id = ?, guru_id = ?, jilid = ?, hadits_dari = ?, hadits_sampai = ?, keterangan = ?
+         WHERE id = ? AND kelas_id = ?`
+    ).bind(
+        resolvedPeriodeId,
+        tanggal,
+        Number(sesi_id),
+        Number(guru_id),
+        Number(jilid) || 1,
+        Number(hadits_dari),
+        Number(hadits_sampai),
+        keterangan || null,
+        item_id,
+        kelas_id
+    ).run();
+
+    return successResponse(c, { id: item_id }, 'Lembar terobosan berhasil diperbarui');
+});
+
 // DELETE /api/kelas/:id/terobosan/:item_id
 jadwalTerobosan.delete('/:id/terobosan/:item_id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const item_id = parseInt(c.req.param('item_id'));

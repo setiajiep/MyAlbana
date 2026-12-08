@@ -120,6 +120,13 @@ export const kelasService = {
         const res = await apiClient.post(`/api/kelas/${id}/terobosan`, data);
         return res.data;
     },
+    async updateTerobosan(id: number, item_id: number, data: {
+        periode_id?: number; tanggal: string; sesi_id: number; guru_id?: number; jilid: number;
+        hadits_dari: number; hadits_sampai: number; keterangan?: string;
+    }) {
+        const res = await apiClient.put(`/api/kelas/${id}/terobosan/${item_id}`, data);
+        return res.data;
+    },
     async deleteTerobosan(id: number, item_id: number) {
         const res = await apiClient.delete(`/api/kelas/${id}/terobosan/${item_id}`);
         return res.data;

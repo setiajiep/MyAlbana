@@ -77,6 +77,7 @@ export function KelasDetailPage() {
     const [terobosanSearch, setTerobosanSearch] = useState('');
     const [isJadwalModalOpen, setIsJadwalModalOpen] = useState(false);
     const [isTerobosanModalOpen, setIsTerobosanModalOpen] = useState(false);
+    const [editingTerobosan, setEditingTerobosan] = useState<any | null>(null);
     const [jadwalForm, setJadwalForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, target_halaman: '4.36', catatan: '' });
     const [terobosanForm, setTerobosanForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, jilid: '1', hadits_dari: '', hadits_sampai: '', keterangan: '' });
 
@@ -461,12 +462,28 @@ export function KelasDetailPage() {
         } catch { addToast('error', 'Gagal menghapus jadwal'); }
     };
 
+    const openEditTerobosanModal = async (t: any) => {
+        const gRes = await guruService.getAll().catch(() => ({ data: [] }));
+        setAvailableGuru(gRes.data || []);
+        setEditingTerobosan(t);
+        setTerobosanForm({
+            tanggal: t.tanggal || new Date().toISOString().split('T')[0],
+            sesi_id: t.sesi_id || sesiList[0]?.id || 0,
+            guru_id: t.guru_id || gRes.data?.[0]?.id || 0,
+            jilid: String(t.jilid ?? 1),
+            hadits_dari: String(t.hadits_dari ?? ''),
+            hadits_sampai: String(t.hadits_sampai ?? ''),
+            keterangan: t.keterangan || ''
+        });
+        setIsTerobosanModalOpen(true);
+    };
+
     const handleAddTerobosan = async (e: React.FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
-            await kelasService.addTerobosan(kelasId, {
+            const payload = {
                 periode_id: pid,
                 tanggal: terobosanForm.tanggal,
                 sesi_id: Number(terobosanForm.sesi_id),
@@ -475,9 +492,16 @@ export function KelasDetailPage() {
                 hadits_dari: Number(terobosanForm.hadits_dari),
                 hadits_sampai: Number(terobosanForm.hadits_sampai),
                 keterangan: terobosanForm.keterangan || undefined
-            });
-            addToast('success', 'Lembar terobosan berhasil disimpan');
+            };
+            if (editingTerobosan) {
+                await kelasService.updateTerobosan(kelasId, editingTerobosan.id, payload);
+                addToast('success', 'Lembar terobosan berhasil diperbarui');
+            } else {
+                await kelasService.addTerobosan(kelasId, payload);
+                addToast('success', 'Lembar terobosan berhasil disimpan');
+            }
             setIsTerobosanModalOpen(false);
+            setEditingTerobosan(null);
             setTerobosanForm(f => ({ ...f, hadits_dari: '', hadits_sampai: '', keterangan: '' }));
             await fetchData();
         } catch { addToast('error', 'Gagal menyimpan lembar terobosan'); }
@@ -2251,11 +2275,16 @@ export function KelasDetailPage() {
                                             onClick={async () => {
                                                 const gRes = await guruService.getAll().catch(() => ({ data: [] }));
                                                 setAvailableGuru(gRes.data || []);
-                                                setTerobosanForm(f => ({
-                                                    ...f,
-                                                    guru_id: f.guru_id || gRes.data?.[0]?.id || 0,
-                                                    sesi_id: f.sesi_id || sesiList[0]?.id || 0
-                                                }));
+                                                setEditingTerobosan(null);
+                                                setTerobosanForm({
+                                                    tanggal: new Date().toISOString().split('T')[0],
+                                                    guru_id: gRes.data?.[0]?.id || 0,
+                                                    sesi_id: sesiList[0]?.id || 0,
+                                                    jilid: '1',
+                                                    hadits_dari: '',
+                                                    hadits_sampai: '',
+                                                    keterangan: ''
+                                                });
                                                 setIsTerobosanModalOpen(true);
                                             }}
                                         >
@@ -2304,15 +2333,26 @@ export function KelasDetailPage() {
                                                             Hadits {t.hadits_dari} – {t.hadits_sampai}
                                                         </Badge>
                                                         {(isAdmin || isGuru) && (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-ghost btn-sm"
-                                                                onClick={() => handleDeleteTerobosan(t.id)}
-                                                                aria-label="Hapus terobosan"
-                                                                style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
-                                                            >
-                                                                <Trash2 size={15} />
-                                                            </button>
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-ghost btn-sm"
+                                                                    onClick={() => openEditTerobosanModal(t)}
+                                                                    aria-label="Edit terobosan"
+                                                                    style={{ width: 36, height: 36, padding: 0, color: 'var(--primary)' }}
+                                                                >
+                                                                    <Edit size={15} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-ghost btn-sm"
+                                                                    onClick={() => handleDeleteTerobosan(t.id)}
+                                                                    aria-label="Hapus terobosan"
+                                                                    style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </>
                                                         )}
                                                     </div>
                                                 </div>
@@ -3086,13 +3126,13 @@ export function KelasDetailPage() {
 
             <Modal
                 isOpen={isTerobosanModalOpen}
-                onClose={() => setIsTerobosanModalOpen(false)}
-                title="Catat Lembar Terobosan"
+                onClose={() => { setIsTerobosanModalOpen(false); setEditingTerobosan(null); }}
+                title={editingTerobosan ? 'Edit Lembar Terobosan' : 'Catat Lembar Terobosan'}
                 footer={
                     <>
-                        <button className="btn btn-ghost btn-md" onClick={() => setIsTerobosanModalOpen(false)}>Batal</button>
+                        <button className="btn btn-ghost btn-md" onClick={() => { setIsTerobosanModalOpen(false); setEditingTerobosan(null); }}>Batal</button>
                         <button className="btn btn-primary btn-md" onClick={handleAddTerobosan as any} disabled={submitting}>
-                            <Save size={16} /> Simpan Terobosan
+                            <Save size={16} /> {editingTerobosan ? 'Simpan Perubahan' : 'Simpan Terobosan'}
                         </button>
                     </>
                 }
