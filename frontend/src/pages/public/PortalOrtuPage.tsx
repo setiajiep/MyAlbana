@@ -17,6 +17,7 @@ export function PortalOrtuPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [data, setData] = useState<any>(null);
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const fetchChild = async (kodeVal: string, bulanVal: string) => {
         const clean = kodeVal.trim().toUpperCase();
@@ -26,6 +27,7 @@ export function PortalOrtuPage() {
         try {
             const res = await ortuService.lookup(clean, bulanVal);
             setData(res);
+            setSelectedDate(null);
         } catch (err: any) {
             setData(null);
             setError(err?.response?.data?.message || 'Kode akses tidak ditemukan');
@@ -112,6 +114,88 @@ export function PortalOrtuPage() {
                             </div>
                         </div>
 
+                        {(() => {
+                            const [yy, mm] = String(data.bulan).split('-').map(Number);
+                            const daysInMonth = new Date(yy, mm, 0).getDate();
+                            const firstDow = new Date(yy, mm - 1, 1).getDay();
+                            const byDate: Record<string, any[]> = {};
+                            (data.riwayat || []).forEach((r: any) => {
+                                if (!byDate[r.tanggal]) byDate[r.tanggal] = [];
+                                byDate[r.tanggal].push(r);
+                            });
+
+                            const dayTone = (items?: any[]) => {
+                                if (!items || items.length === 0) return { bg: 'var(--surface-hover)', fg: 'var(--text-muted)', dot: '' };
+                                const hasAlfa = items.some(x => x.status === 'alfa');
+                                const hasSakit = items.some(x => x.status === 'sakit');
+                                const hasIzin = items.some(x => x.status === 'izin');
+                                const hasCuti = items.some(x => x.status === 'cuti');
+                                if (hasAlfa) return { ...STATUS_STYLE.alfa, dot: `${items.filter(x => x.status === 'hadir').length}/${items.length}` };
+                                if (hasSakit) return { ...STATUS_STYLE.sakit, dot: `${items.filter(x => x.status === 'hadir').length}/${items.length}` };
+                                if (hasIzin) return { ...STATUS_STYLE.izin, dot: `${items.filter(x => x.status === 'hadir').length}/${items.length}` };
+                                if (hasCuti) return { ...STATUS_STYLE.cuti, dot: `${items.filter(x => x.status === 'hadir').length}/${items.length}` };
+                                return { ...STATUS_STYLE.hadir, dot: `${items.length}/${items.length}` };
+                            };
+
+                            const cells: Array<{ day: number | null; iso?: string }> = [];
+                            for (let i = 0; i < firstDow; i++) cells.push({ day: null });
+                            for (let d = 1; d <= daysInMonth; d++) {
+                                const iso = `${data.bulan}-${String(d).padStart(2, '0')}`;
+                                cells.push({ day: d, iso });
+                            }
+
+                            return (
+                                <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                                        <div style={{ fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                            <CalendarDays size={16} style={{ color: 'var(--primary)' }} /> Kalender Kehadiran ({data.bulan})
+                                        </div>
+                                        {selectedDate && (
+                                            <button type="button" onClick={() => setSelectedDate(null)} className="btn btn-secondary btn-sm" style={{ minHeight: 32 }}>
+                                                Tampilkan Semua Tanggal
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center' }}>
+                                        {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(h => (
+                                            <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', paddingBottom: 4 }}>{h}</div>
+                                        ))}
+                                        {cells.map((c, idx) => {
+                                            if (!c.day || !c.iso) return <div key={`e-${idx}`} />;
+                                            const items = byDate[c.iso];
+                                            const tone = dayTone(items);
+                                            const isSel = selectedDate === c.iso;
+                                            return (
+                                                <button
+                                                    key={c.iso}
+                                                    type="button"
+                                                    onClick={() => setSelectedDate(isSel ? null : c.iso!)}
+                                                    style={{
+                                                        minHeight: 46,
+                                                        borderRadius: 10,
+                                                        padding: '4px 2px',
+                                                        background: tone.bg,
+                                                        color: tone.fg,
+                                                        border: isSel ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 1,
+                                                        cursor: 'pointer',
+                                                        fontVariantNumeric: 'tabular-nums'
+                                                    }}
+                                                >
+                                                    <span style={{ fontSize: 12.5, fontWeight: 800 }}>{c.day}</span>
+                                                    {tone.dot && <span style={{ fontSize: 10, fontWeight: 700 }}>{tone.dot}</span>}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
                         {data.izin && data.izin.length > 0 && (
                             <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
                                 <div style={{ fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -134,7 +218,9 @@ export function PortalOrtuPage() {
                                 <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>Belum ada catatan presensi pada bulan ini.</div>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                    {data.riwayat.map((r: any, idx: number) => {
+                                    {data.riwayat
+                                        .filter((r: any) => !selectedDate || r.tanggal === selectedDate)
+                                        .map((r: any, idx: number) => {
                                         const st = STATUS_STYLE[r.status] || STATUS_STYLE.hadir;
                                         return (
                                             <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 10, background: 'var(--surface-hover)' }}>
