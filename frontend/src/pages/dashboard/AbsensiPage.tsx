@@ -50,6 +50,25 @@ const STATUS_META: Record<AbsenStatus, { code: string; label: string; bg: string
     cuti: { code: 'C', label: 'Cuti', bg: '#ede9fe', fg: '#5b21b6' },
 };
 
+function isSesiScheduledOnDate(sesi: any, isoDate: string): boolean {
+    const tipe = sesi?.jadwal_tipe || 'harian';
+    const raw = String(sesi?.jadwal_nilai || '').trim();
+    if (tipe === 'harian' || !raw) return true;
+    const parts = raw.split(',').map(x => x.trim()).filter(Boolean);
+    if (tipe === 'mingguan') {
+        const dow = String(new Date(`${isoDate}T00:00:00`).getDay());
+        return parts.includes(dow);
+    }
+    if (tipe === 'tanggal') {
+        const dayNum = String(Number(isoDate.split('-')[2]));
+        return parts.map(p => String(Number(p))).includes(dayNum);
+    }
+    if (tipe === 'khusus') {
+        return parts.includes(isoDate);
+    }
+    return true;
+}
+
 export function AbsensiPage() {
     const { user } = useAuth();
     const navigate = useNavigate();
@@ -634,7 +653,14 @@ export function AbsensiPage() {
                             <Clock size={14} style={{ color: 'var(--primary)' }} /> Pilih Sesi
                         </label>
                         <select className="form-input" style={{ background: '#f8fafc' }} value={sesiId} onChange={e => setSesiId(parseInt(e.target.value))}>
-                            {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi} ({s.jam_mulai} - {s.jam_selesai})</option>)}
+                            {sesiList.map(s => {
+                                const scheduled = (tab === 'input' || tab === 'rfid') ? isSesiScheduledOnDate(s, tanggal) : true;
+                                return (
+                                    <option key={s.id} value={s.id}>
+                                        {s.nama_sesi} ({s.jam_mulai} - {s.jam_selesai}){!scheduled ? ' · Tidak terjadwal' : ''}
+                                    </option>
+                                );
+                            })}
                         </select>
                     </div>
                     {(tab === 'input' || tab === 'rfid') ? (

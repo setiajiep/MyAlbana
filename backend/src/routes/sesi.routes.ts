@@ -15,14 +15,14 @@ sesi.get('/', authMiddleware, async (c) => {
 
 // POST /api/sesi - Admin only
 sesi.post('/', authMiddleware, requireRole('admin'), async (c) => {
-    const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan } = await c.req.json();
+    const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan, jadwal_tipe = 'harian', jadwal_nilai = '' } = await c.req.json();
     if (!nama_sesi || !jam_mulai || !jam_selesai) {
         return errorResponse(c, 'Validation Error', 'Nama sesi, jam mulai, dan jam selesai wajib diisi', 422);
     }
 
     const result = await c.env.DB.prepare(
-        'INSERT INTO sesi (nama_sesi, jam_mulai, jam_selesai, aktif, urutan) VALUES (?, ?, ?, ?, ?)'
-    ).bind(nama_sesi, jam_mulai, jam_selesai, aktif !== undefined ? aktif : 1, urutan || 0).run();
+        'INSERT INTO sesi (nama_sesi, jam_mulai, jam_selesai, aktif, urutan, jadwal_tipe, jadwal_nilai) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(nama_sesi, jam_mulai, jam_selesai, aktif !== undefined ? aktif : 1, urutan || 0, jadwal_tipe, String(jadwal_nilai || '')).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Sesi berhasil dibuat');
 });
@@ -30,11 +30,11 @@ sesi.post('/', authMiddleware, requireRole('admin'), async (c) => {
 // PUT /api/sesi/:id - Admin only
 sesi.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
     const id = parseInt(c.req.param('id'));
-    const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan } = await c.req.json();
+    const { nama_sesi, jam_mulai, jam_selesai, aktif, urutan, jadwal_tipe = 'harian', jadwal_nilai = '' } = await c.req.json();
 
     await c.env.DB.prepare(
-        'UPDATE sesi SET nama_sesi = ?, jam_mulai = ?, jam_selesai = ?, aktif = ?, urutan = ? WHERE id = ?'
-    ).bind(nama_sesi, jam_mulai, jam_selesai, aktif, urutan || 0, id).run();
+        'UPDATE sesi SET nama_sesi = ?, jam_mulai = ?, jam_selesai = ?, aktif = ?, urutan = ?, jadwal_tipe = ?, jadwal_nilai = ? WHERE id = ?'
+    ).bind(nama_sesi, jam_mulai, jam_selesai, aktif, urutan || 0, jadwal_tipe, String(jadwal_nilai || ''), id).run();
 
     return successResponse(c, null, 'Sesi berhasil diperbarui');
 });

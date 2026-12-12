@@ -31,7 +31,7 @@ export function SesiPage() {
     const [submitting, setSubmitting] = useState(false);
     
     // Form States
-    const [sesiForm, setSesiForm] = useState({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: 0 });
+    const [sesiForm, setSesiForm] = useState({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: 0, jadwal_tipe: 'harian', jadwal_nilai: '' });
     const [agendaForm, setAgendaForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: '', status: 'libur', keterangan: '' });
     const [liburRutinForm, setLiburRutinForm] = useState({ hari: 1, minggu_ke: 0, sesi_ids: [] as number[], keterangan: '' });
     
@@ -161,7 +161,9 @@ export function SesiPage() {
             jam_mulai: sesi.jam_mulai,
             jam_selesai: sesi.jam_selesai,
             aktif: sesi.aktif,
-            urutan: sesi.urutan || 0
+            urutan: sesi.urutan || 0,
+            jadwal_tipe: sesi.jadwal_tipe || 'harian',
+            jadwal_nilai: sesi.jadwal_nilai || ''
         });
         setIsSesiModalOpen(true);
     };
@@ -186,7 +188,7 @@ export function SesiPage() {
                 
                 <div style={{ display: 'flex', gap: 10 }}>
                     {viewMode === 'sesi' && (
-                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1 }); setIsSesiModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
+                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1, jadwal_tipe: 'harian', jadwal_nilai: '' }); setIsSesiModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                             <Plus size={18} /> Tambah Sesi
                         </button>
                     )}
@@ -429,6 +431,28 @@ export function SesiPage() {
                                 <span style={{ fontSize: 14, fontWeight: 700 }}>Sesi Aktif</span>
                             </label>
                         </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Pola Jadwal Sesi</label>
+                            <select className="form-input" value={sesiForm.jadwal_tipe} onChange={e => setSesiForm(p => ({ ...p, jadwal_tipe: e.target.value, jadwal_nilai: '' }))}>
+                                <option value="harian">Setiap Hari</option>
+                                <option value="mingguan">Hari Tertentu (0=Min..6=Sab)</option>
+                                <option value="tanggal">Tanggal Tetap per Bulan</option>
+                                <option value="khusus">Tanggal Khusus (YYYY-MM-DD)</option>
+                            </select>
+                        </div>
+                        {sesiForm.jadwal_tipe !== 'harian' && (
+                            <div className="form-group">
+                                <label className="form-label">Nilai Jadwal (pisah koma)</label>
+                                <input
+                                    className="form-input"
+                                    value={sesiForm.jadwal_nilai}
+                                    onChange={e => setSesiForm(p => ({ ...p, jadwal_nilai: e.target.value }))}
+                                    placeholder={sesiForm.jadwal_tipe === 'mingguan' ? 'Contoh: 1,4' : sesiForm.jadwal_tipe === 'tanggal' ? 'Contoh: 25' : 'Contoh: 2026-12-25'}
+                                />
+                            </div>
+                        )}
                     </div>
                 </form>
             </Modal>
