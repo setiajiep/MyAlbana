@@ -8,7 +8,7 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle, ShieldCheck, KeyRound, Copy } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -92,6 +92,14 @@ export function AbsensiPage() {
     const [izinForm, setIzinForm] = useState({ santri_id: 0, jenis: 'izin' as 'izin' | 'cuti', tanggal_mulai: new Date().toISOString().split('T')[0], tanggal_selesai: new Date().toISOString().split('T')[0], keterangan: '' });
     const [koreksiForm, setKoreksiForm] = useState({ santri_id: 0, status_lama: 'alfa' as AbsenStatus, status_baru: 'sakit' as AbsenStatus, alasan: '' });
 
+    // Scope PJ/Wali Gedung & Kode Akses Orang Tua
+    const [myScopes, setMyScopes] = useState<any[]>([]);
+    const [allScopes, setAllScopes] = useState<any[]>([]);
+    const [staffList, setStaffList] = useState<any[]>([]);
+    const [scopeForm, setScopeForm] = useState({ user_id: 0, scope_type: 'pj_absen' as 'pj_absen' | 'wali_gedung', kelas_id: '', gedung: '', sesi_id: '' });
+    const [kodeOrtuList, setKodeOrtuList] = useState<any[]>([]);
+    const [generatingKode, setGeneratingKode] = useState(false);
+
     // RFID state
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
     const [rfidUid, setRfidUid] = useState('');
@@ -132,20 +140,36 @@ export function AbsensiPage() {
     useEffect(() => {
         const fetchMeta = async () => {
             try {
-                const [kRes, sRes] = await Promise.all([
+                const [kRes, sRes, scRes] = await Promise.all([
                     kelasService.getAll(),
-                    sesiService.getAll()
+                    sesiService.getAll(),
+                    canInput ? absensiService.getMyScopes().catch(() => []) : Promise.resolve([])
                 ]);
-                setKelasList(kRes.data);
+                const scopes = scRes || [];
+                setMyScopes(scopes);
+
+                let availableKelas = kRes.data;
+                if (user?.role === 'guru' && scopes.length > 0) {
+                    const hasAll = scopes.some((sc: any) => !sc.kelas_id && !sc.gedung);
+                    if (!hasAll) {
+                        availableKelas = kRes.data.filter((k: any) =>
+                            scopes.some((sc: any) =>
+                                (sc.kelas_id && sc.kelas_id === k.id) ||
+                                (sc.gedung && k.gedung && sc.gedung.toLowerCase() === k.gedung.toLowerCase())
+                            )
+                        );
+                    }
+                }
+                setKelasList(availableKelas);
                 const activeSesi = sRes.data.filter((s: any) => s.aktif);
                 setSesiList(activeSesi);
                 if (activeSesi.length > 0) {
                     const sesiFromUrl = parseInt(searchParams.get('sesi_id') || '0');
                     setSesiId(sesiFromUrl || activeSesi[0].id);
                 }
-                if (kRes.data.length > 0) {
+                if (availableKelas.length > 0) {
                     const fromUrl = parseInt(searchParams.get('kelas_id') || '0');
-                    setKelasId(fromUrl || kRes.data[0].id);
+                    setKelasId(fromUrl || availableKelas[0].id);
                 }
             } catch { addToast('error', 'Gagal memuat metadata kelas/sesi'); }
         };
@@ -235,18 +259,63 @@ export function AbsensiPage() {
         if (!canInput) return;
         setKelolaLoading(true);
         try {
-            const [iz, kor] = await Promise.all([
+            const [iz, kor, scData, kodeData] = await Promise.all([
                 absensiService.getIzin(),
-                absensiService.getKoreksi()
+                absensiService.getKoreksi(),
+                user?.role === 'admin' ? absensiService.getScopes().catch(() => null) : Promise.resolve(null),
+                user?.role === 'admin' ? absensiService.getKodeOrtu().catch(() => []) : Promise.resolve([])
             ]);
             setIzinList(iz || []);
             setKoreksiList(kor || []);
+            if (scData) {
+                setAllScopes(scData.scopes || []);
+                setStaffList(scData.staff || []);
+                if (scData.staff?.length > 0) {
+                    setScopeForm(f => ({ ...f, user_id: f.user_id || scData.staff[0].id }));
+                }
+            }
+            if (kodeData) setKodeOrtuList(kodeData || []);
             if (santriList.length > 0) {
                 setIzinForm(f => ({ ...f, santri_id: f.santri_id || santriList[0].id }));
                 setKoreksiForm(f => ({ ...f, santri_id: f.santri_id || santriList[0].id }));
             }
         } catch { addToast('error', 'Gagal memuat data izin & koreksi'); }
         finally { setKelolaLoading(false); }
+    };
+
+    const handleAddScope = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!scopeForm.user_id) return;
+        try {
+            await absensiService.createScope({
+                user_id: scopeForm.user_id,
+                scope_type: scopeForm.scope_type,
+                kelas_id: scopeForm.kelas_id ? Number(scopeForm.kelas_id) : null,
+                gedung: scopeForm.gedung.trim() || null,
+                sesi_id: scopeForm.sesi_id ? Number(scopeForm.sesi_id) : null,
+            });
+            addToast('success', 'Penugasan cakupan disimpan');
+            setScopeForm(f => ({ ...f, kelas_id: '', gedung: '', sesi_id: '' }));
+            fetchKelola();
+        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal menyimpan cakupan'); }
+    };
+
+    const handleDeleteScope = async (id: number) => {
+        try {
+            await absensiService.deleteScope(id);
+            addToast('success', 'Cakupan dihapus');
+            fetchKelola();
+        } catch { addToast('error', 'Gagal menghapus cakupan'); }
+    };
+
+    const handleGenerateKodeOrtu = async () => {
+        setGeneratingKode(true);
+        try {
+            const res = await absensiService.generateKodeOrtu();
+            setKodeOrtuList(res?.list || []);
+            addToast('success', `${res?.generated || 0} kode akses baru dibuat`);
+        } catch { addToast('error', 'Gagal membuat kode akses'); }
+        finally { setGeneratingKode(false); }
     };
 
     useEffect(() => { if (tab === 'kelola') fetchKelola(); }, [tab, santriList.length]);
@@ -536,7 +605,14 @@ export function AbsensiPage() {
                         <h1 className="premium-header-title">
                             Absensi Santri{searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` · ${kelasList.find(k => k.id === kelasId).nama_kelas}` : ''}
                         </h1>
-                        <p className="premium-header-subtitle">Catat kehadiran per sesi dan pantau rekapitulasi bulanan.</p>
+                        <p className="premium-header-subtitle">
+                            Catat kehadiran per sesi dan pantau rekapitulasi bulanan.
+                            {myScopes.length > 0 && (
+                                <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: 'var(--primary-glow)', color: 'var(--primary)', fontWeight: 700, fontSize: 12 }}>
+                                    {myScopes.map(sc => sc.scope_type === 'wali_gedung' ? `Wali Gedung ${sc.gedung || ''}` : `PJ Absen ${sc.nama_kelas || ''}`).join(' · ')}
+                                </span>
+                            )}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -1220,6 +1296,97 @@ export function AbsensiPage() {
                                                         <XCircle size={14} /> Tolak
                                                     </button>
                                                 </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {!kelolaLoading && user?.role === 'admin' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 16 }}>
+                            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <ShieldCheck size={18} style={{ color: 'var(--primary)' }} />
+                                    <div>
+                                        <div style={{ fontWeight: 800, fontSize: 16 }}>Penugasan PJ Absen &amp; Wali Gedung</div>
+                                        <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Batasi akses kelas/gedung untuk guru atau pengurus tertentu.</div>
+                                    </div>
+                                </div>
+                                <form onSubmit={handleAddScope} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                        <select className="form-input" value={scopeForm.user_id} onChange={e => setScopeForm(f => ({ ...f, user_id: Number(e.target.value) }))}>
+                                            {staffList.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+                                        </select>
+                                        <select className="form-input" value={scopeForm.scope_type} onChange={e => setScopeForm(f => ({ ...f, scope_type: e.target.value as 'pj_absen' | 'wali_gedung' }))}>
+                                            <option value="pj_absen">PJ Absen</option>
+                                            <option value="wali_gedung">Wali Gedung</option>
+                                        </select>
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                        <select className="form-input" value={scopeForm.kelas_id} onChange={e => setScopeForm(f => ({ ...f, kelas_id: e.target.value }))}>
+                                            <option value="">Semua Kelas</option>
+                                            {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
+                                        </select>
+                                        <input className="form-input" placeholder="Gedung (opsional, misal: Putra)" value={scopeForm.gedung} onChange={e => setScopeForm(f => ({ ...f, gedung: e.target.value }))} />
+                                    </div>
+                                    <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }}>Tambah Penugasan</button>
+                                </form>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
+                                    {allScopes.length === 0 ? (
+                                        <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 14 }}>Belum ada penugasan khusus (semua guru akses penuh).</div>
+                                    ) : allScopes.map((sc: any) => (
+                                        <div key={sc.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                            <div>
+                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{sc.user_name}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                    {sc.scope_type === 'wali_gedung' ? 'Wali Gedung' : 'PJ Absen'}
+                                                    {sc.nama_kelas ? ` · ${sc.nama_kelas}` : ''}
+                                                    {sc.gedung ? ` · Gedung ${sc.gedung}` : ''}
+                                                </div>
+                                            </div>
+                                            <button type="button" onClick={() => handleDeleteScope(sc.id)} style={{ minWidth: 34, minHeight: 34, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: STATUS_META.alfa.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                        <KeyRound size={18} style={{ color: 'var(--primary)' }} />
+                                        <div>
+                                            <div style={{ fontWeight: 800, fontSize: 16 }}>Kode Akses Portal Orang Tua</div>
+                                            <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Akses pantau anak di <a href="/ortu" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 700 }}>/ortu</a></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" onClick={handleGenerateKodeOrtu} disabled={generatingKode} className="btn btn-primary btn-sm" style={{ minHeight: 38 }}>
+                                        {generatingKode ? 'Membuat...' : 'Generate Kode'}
+                                    </button>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
+                                    {kodeOrtuList.slice(0, 60).map((s: any) => (
+                                        <div key={s.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{s.nama}</div>
+                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Wali: {s.wali}</div>
+                                            </div>
+                                            {s.kode_akses ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        navigator.clipboard?.writeText(s.kode_akses);
+                                                        addToast('success', `Kode ${s.kode_akses} disalin`);
+                                                    }}
+                                                    style={{ padding: '5px 10px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', fontWeight: 800, fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}
+                                                >
+                                                    {s.kode_akses} <Copy size={12} />
+                                                </button>
+                                            ) : (
+                                                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Belum ada</span>
                                             )}
                                         </div>
                                     ))}

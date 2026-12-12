@@ -132,6 +132,37 @@ export const absensiService = {
         const res = await apiClient.put(`/api/absensi/koreksi/${id}`, { action });
         return res.data;
     },
+    async getMyScopes() {
+        const res = await apiClient.get('/api/absensi/my-scopes');
+        return res.data.data;
+    },
+    async getScopes() {
+        const res = await apiClient.get('/api/absensi/scopes');
+        return res.data.data;
+    },
+    async createScope(data: { user_id: number; scope_type: 'pj_absen' | 'wali_gedung'; kelas_id?: number | null; gedung?: string | null; sesi_id?: number | null }) {
+        const res = await apiClient.post('/api/absensi/scopes', data);
+        return res.data;
+    },
+    async deleteScope(id: number) {
+        const res = await apiClient.delete(`/api/absensi/scopes/${id}`);
+        return res.data;
+    },
+    async getKodeOrtu() {
+        const res = await apiClient.get('/api/absensi/kode-ortu');
+        return res.data.data;
+    },
+    async generateKodeOrtu() {
+        const res = await apiClient.post('/api/absensi/generate-kode-ortu');
+        return res.data.data;
+    },
+};
+
+export const ortuService = {
+    async lookup(kode_akses: string, bulan?: string) {
+        const res = await apiClient.post('/api/ortu/lookup', { kode_akses, bulan });
+        return res.data.data;
+    },
 };
 
 export const jurnalService = {

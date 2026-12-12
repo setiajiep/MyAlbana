@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import('./pages/public/LoginPage').then(m => ({ def
 const RegisterPage = lazy(() => import('./pages/public/RegisterPage').then(m => ({ default: m.RegisterPage })));
 const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('./pages/public/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
+const PortalOrtuPage = lazy(() => import('./pages/public/PortalOrtuPage').then(m => ({ default: m.PortalOrtuPage })));
 
 // Dashboard pages (lazy loaded)
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -59,6 +60,7 @@ export function AppRouter() {
                     <Route path="/daftar" element={<RegisterPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+                    <Route path="/ortu" element={<PortalOrtuPage />} />
 
                     {/* Dashboard routes */}
                     <Route path="/dashboard" element={<DashboardLayout />}>

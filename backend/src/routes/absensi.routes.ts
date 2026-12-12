@@ -428,4 +428,95 @@ absensi.put('/koreksi/:id', authMiddleware, requireRole('admin'), async (c) => {
     return successResponse(c, { id, status_approval: action }, `Koreksi absensi ${action}`);
 });
 
+// GET /api/absensi/my-scopes - Cakupan PJ Absen / Wali Gedung milik user aktif
+absensi.get('/my-scopes', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const user = c.get('user');
+    const res = await c.env.DB.prepare(
+        `SELECT sc.*, kl.nama_kelas, kl.gedung as kelas_gedung, ses.nama_sesi
+         FROM user_scopes sc
+         LEFT JOIN kelas kl ON sc.kelas_id = kl.id
+         LEFT JOIN sesi ses ON sc.sesi_id = ses.id
+         WHERE sc.user_id = ?
+         ORDER BY sc.id ASC`
+    ).bind(user.userId).all();
+    return successResponse(c, res.results);
+});
+
+// GET /api/absensi/scopes - Daftar seluruh penugasan PJ Absen / Wali Gedung (Admin)
+absensi.get('/scopes', authMiddleware, requireRole('admin'), async (c) => {
+    const [scopesRes, usersRes] = await Promise.all([
+        c.env.DB.prepare(
+            `SELECT sc.*, u.name as user_name, u.email as user_email, kl.nama_kelas, ses.nama_sesi
+             FROM user_scopes sc
+             JOIN users u ON sc.user_id = u.id
+             LEFT JOIN kelas kl ON sc.kelas_id = kl.id
+             LEFT JOIN sesi ses ON sc.sesi_id = ses.id
+             ORDER BY sc.id DESC`
+        ).all(),
+        c.env.DB.prepare(
+            "SELECT id, name, email, role FROM users WHERE role IN ('guru', 'admin') AND status = 'active' ORDER BY name ASC"
+        ).all()
+    ]);
+    return successResponse(c, { scopes: scopesRes.results, staff: usersRes.results });
+});
+
+// POST /api/absensi/scopes - Tambah penugasan PJ Absen / Wali Gedung (Admin)
+absensi.post('/scopes', authMiddleware, requireRole('admin'), async (c) => {
+    const { user_id, scope_type, kelas_id = null, gedung = null, sesi_id = null } = await c.req.json();
+    if (!user_id || !['pj_absen', 'wali_gedung'].includes(scope_type)) {
+        return errorResponse(c, 'Validation Error', 'user_id dan scope_type (pj_absen / wali_gedung) wajib diisi', 422);
+    }
+    const info = await c.env.DB.prepare(
+        'INSERT INTO user_scopes (user_id, scope_type, kelas_id, gedung, sesi_id) VALUES (?, ?, ?, ?, ?)'
+    ).bind(
+        Number(user_id),
+        scope_type,
+        kelas_id ? Number(kelas_id) : null,
+        gedung ? String(gedung).trim() : null,
+        sesi_id ? Number(sesi_id) : null
+    ).run();
+    return successResponse(c, { id: info.meta.last_row_id }, 'Penugasan cakupan berhasil disimpan', 201);
+});
+
+// DELETE /api/absensi/scopes/:id - Hapus penugasan cakupan (Admin)
+absensi.delete('/scopes/:id', authMiddleware, requireRole('admin'), async (c) => {
+    const id = Number(c.req.param('id'));
+    await c.env.DB.prepare('DELETE FROM user_scopes WHERE id = ?').bind(id).run();
+    return successResponse(c, { id }, 'Penugasan cakupan dihapus');
+});
+
+// GET /api/absensi/kode-ortu - Daftar kode akses orang tua per santri (Admin)
+absensi.get('/kode-ortu', authMiddleware, requireRole('admin'), async (c) => {
+    const res = await c.env.DB.prepare(
+        "SELECT id, nama, wali, kode_akses FROM santri WHERE status = 'aktif' ORDER BY nama ASC"
+    ).all();
+    return successResponse(c, res.results);
+});
+
+// POST /api/absensi/generate-kode-ortu - Generate kode akses untuk santri aktif yang belum punya (Admin)
+absensi.post('/generate-kode-ortu', authMiddleware, requireRole('admin'), async (c) => {
+    const missing = await c.env.DB.prepare(
+        "SELECT id FROM santri WHERE status = 'aktif' AND (kode_akses IS NULL OR TRIM(kode_akses) = '')"
+    ).all<{ id: number }>();
+
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const makeCode = () => {
+        let out = 'ALB-';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+    };
+
+    if (missing.results.length > 0) {
+        const stmts = missing.results.map((s) =>
+            c.env.DB.prepare('UPDATE santri SET kode_akses = ? WHERE id = ?').bind(makeCode(), s.id)
+        );
+        await c.env.DB.batch(stmts);
+    }
+
+    const all = await c.env.DB.prepare(
+        "SELECT id, nama, wali, kode_akses FROM santri WHERE status = 'aktif' ORDER BY nama ASC"
+    ).all();
+    return successResponse(c, { generated: missing.results.length, list: all.results }, `${missing.results.length} kode akses baru dibuat`);
+});
+
 export default absensi;

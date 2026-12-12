@@ -151,6 +151,11 @@ export function LoginPage() {
                             Daftar Disini
                         </Link>
                     </div>
+                    <div style={{ textAlign: 'center', marginTop: 12, fontSize: 13.5 }}>
+                        <Link to="/ortu" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>
+                            Orang Tua / Wali? Pantau Kehadiran Anak &rarr;
+                        </Link>
+                    </div>
                 </div>
 
                 <div style={{ padding: '20px 36px', background: 'var(--surface-hover)', borderTop: '1px solid var(--border)', textAlign: 'center' }}>
