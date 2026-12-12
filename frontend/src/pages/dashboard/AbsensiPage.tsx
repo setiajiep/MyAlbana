@@ -8,11 +8,44 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2 } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2 } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 type AbsenStatus = 'hadir' | 'izin' | 'sakit' | 'alfa';
+
+interface HeatmapSesiCol {
+    id: number;
+    nama_sesi: string;
+    jam_mulai: string;
+    jam_selesai: string;
+}
+
+interface HeatmapRow {
+    id: number;
+    nama: string;
+    hadir: number;
+    izin: number;
+    sakit: number;
+    alfa: number;
+    total: number;
+    pct: number;
+    by_sesi: Record<number, { hadir: number; total: number; pct: number | null }>;
+}
+
+const NEXT_STATUS: Record<AbsenStatus, AbsenStatus> = {
+    hadir: 'izin',
+    izin: 'sakit',
+    sakit: 'alfa',
+    alfa: 'hadir',
+};
+
+const STATUS_META: Record<AbsenStatus, { code: string; label: string; bg: string; fg: string }> = {
+    hadir: { code: 'H', label: 'Hadir', bg: '#dcfce7', fg: '#166534' },
+    izin: { code: 'I', label: 'Izin', bg: '#fef3c7', fg: '#92400e' },
+    sakit: { code: 'S', label: 'Sakit', bg: '#dbeafe', fg: '#1e40af' },
+    alfa: { code: 'A', label: 'Alfa', bg: '#fee2e2', fg: '#991b1b' },
+};
 
 export function AbsensiPage() {
     const { user } = useAuth();
@@ -35,11 +68,18 @@ export function AbsensiPage() {
     const [saving, setSaving] = useState(false);
     const [santriSearch, setSantriSearch] = useState('');
     const [openNotes, setOpenNotes] = useState<Record<number, boolean>>({});
+    const [inputMode, setInputMode] = useState<'kartu' | 'tap'>('kartu');
 
     // Rekap state
     const [rekap, setRekap] = useState<RekapAbsensi[]>([]);
     const [bulan, setBulan] = useState(new Date().toISOString().substring(0, 7));
     const [rekapLoading, setRekapLoading] = useState(false);
+    const [rekapView, setRekapView] = useState<'kartu' | 'heatmap' | 'atensi'>('kartu');
+    const [rekapRange, setRekapRange] = useState<'bulan' | '7d' | '30d'>('bulan');
+    const [atensiThreshold, setAtensiThreshold] = useState<number>(70);
+    const [heatmapSesi, setHeatmapSesi] = useState<HeatmapSesiCol[]>([]);
+    const [heatmapRows, setHeatmapRows] = useState<HeatmapRow[]>([]);
+    const [rekapSearch, setRekapSearch] = useState('');
 
     // RFID state
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
@@ -123,10 +163,27 @@ export function AbsensiPage() {
     const fetchRekap = async () => {
         setRekapLoading(true);
         try {
-            const params: Record<string, string> = { bulan };
+            const params: Record<string, string> = {};
+            if (rekapRange === 'bulan') {
+                params.bulan = bulan;
+            } else {
+                const days = rekapRange === '7d' ? 6 : 29;
+                const end = new Date();
+                const start = new Date();
+                start.setDate(end.getDate() - days);
+                params.start_date = start.toISOString().split('T')[0];
+                params.end_date = end.toISOString().split('T')[0];
+            }
             if (kelasId) params.kelas_id = kelasId.toString();
-            const data = await absensiService.getRekap(params);
-            setRekap(data || []);
+
+            if (canInput && (rekapView === 'heatmap' || rekapView === 'atensi')) {
+                const hm = await absensiService.getHeatmap(params);
+                setHeatmapSesi(hm?.sesi || []);
+                setHeatmapRows(hm?.rows || []);
+            } else {
+                const data = await absensiService.getRekap({ bulan, ...(kelasId ? { kelas_id: kelasId.toString() } : {}) });
+                setRekap(data || []);
+            }
         } catch { addToast('error', 'Gagal memuat rekap'); }
         finally { setRekapLoading(false); }
     };
@@ -150,7 +207,7 @@ export function AbsensiPage() {
             })
             .catch(() => { });
     }, [kelasId, sesiId, tanggal, santriList.length]);
-    useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, bulan, kelasId]);
+    useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, bulan, kelasId, rekapView, rekapRange]);
     useEffect(() => {
         if (tab === 'rfid') {
             if (rfidSubMode === 'scan') {
@@ -653,9 +710,39 @@ export function AbsensiPage() {
                                     </button>
                                 ))}
                             </div>
-                            <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving || santriList.length === 0}>
-                                <Check size={16} /> {saving ? 'Menyimpan...' : 'Simpan Absensi'}
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <div style={{ display: 'inline-flex', padding: 3, borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setInputMode('kartu')}
+                                        style={{
+                                            minHeight: 36, padding: '4px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700,
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            background: inputMode === 'kartu' ? 'var(--primary)' : 'transparent',
+                                            color: inputMode === 'kartu' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                            border: 'none', cursor: 'pointer'
+                                        }}
+                                    >
+                                        <LayoutGrid size={14} /> Kartu
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setInputMode('tap')}
+                                        style={{
+                                            minHeight: 36, padding: '4px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700,
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            background: inputMode === 'tap' ? 'var(--primary)' : 'transparent',
+                                            color: inputMode === 'tap' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                            border: 'none', cursor: 'pointer'
+                                        }}
+                                    >
+                                        <ListChecks size={14} /> Tap Cepat
+                                    </button>
+                                </div>
+                                <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving || santriList.length === 0}>
+                                    <Check size={16} /> {saving ? 'Menyimpan...' : 'Simpan Absensi'}
+                                </button>
+                            </div>
                         </div>
 
                         {santriList.length > 0 && (() => {
@@ -692,8 +779,66 @@ export function AbsensiPage() {
                         <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
                     ) : santriList.length === 0 ? (
                         <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Tidak ada santri di kelas ini.</div>
+                    ) : inputMode === 'tap' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 88 }}>
+                            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', paddingInline: 4 }}>
+                                Ketuk baris santri untuk mengganti status secara berurutan (Hadir → Izin → Sakit → Alfa).
+                            </div>
+                            {santriList
+                                .filter(s => !santriSearch.trim() || (s.nama || '').toLowerCase().includes(santriSearch.toLowerCase()))
+                                .map((s, i) => {
+                                    const currentStatus = records[s.id]?.status || 'hadir';
+                                    const meta = STATUS_META[currentStatus];
+                                    return (
+                                        <button
+                                            key={s.id}
+                                            type="button"
+                                            onClick={() => setRecords(prev => ({
+                                                ...prev,
+                                                [s.id]: { ...prev[s.id], status: NEXT_STATUS[currentStatus] }
+                                            }))}
+                                            className="card"
+                                            style={{
+                                                padding: '10px 14px',
+                                                minHeight: 56,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: 12,
+                                                textAlign: 'left',
+                                                width: '100%',
+                                                cursor: 'pointer',
+                                                transition: 'transform 0.08s ease, background-color 0.15s ease'
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                                <span style={{ width: 24, fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{i + 1}</span>
+                                                <div style={{ minWidth: 0, flex: 1 }}>
+                                                    <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.25 }}>{s.nama}</div>
+                                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                                                        {[s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span style={{
+                                                minWidth: 78,
+                                                textAlign: 'center',
+                                                padding: '8px 12px',
+                                                borderRadius: 10,
+                                                fontWeight: 800,
+                                                fontSize: 13,
+                                                background: meta.bg,
+                                                color: meta.fg,
+                                                flexShrink: 0
+                                            }}>
+                                                {meta.label}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                        </div>
                     ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 350px), 1fr))', gap: 14, marginBottom: 32 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 350px), 1fr))', gap: 14, marginBottom: 88 }}>
                             {santriList
                                 .filter(s => !santriSearch.trim() || (s.nama || '').toLowerCase().includes(santriSearch.toLowerCase()))
                                 .map((s, i) => {
@@ -800,36 +945,245 @@ export function AbsensiPage() {
                                 })}
                         </div>
                     )}
+
+                    {santriList.length > 0 && (() => {
+                        const vals = Object.values(records);
+                        const h = vals.filter(v => v.status === 'hadir').length;
+                        const iz = vals.filter(v => v.status === 'izin').length;
+                        const sk = vals.filter(v => v.status === 'sakit').length;
+                        const al = vals.filter(v => v.status === 'alfa').length;
+                        return (
+                            <div style={{
+                                position: 'sticky',
+                                bottom: 12,
+                                zIndex: 20,
+                                background: 'var(--surface)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 16,
+                                padding: '12px 16px',
+                                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                flexWrap: 'wrap',
+                                gap: 10
+                            }}>
+                                <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                                    <span style={{ color: STATUS_META.hadir.fg }}>H: {h}</span>
+                                    <span style={{ color: STATUS_META.izin.fg }}>I: {iz}</span>
+                                    <span style={{ color: STATUS_META.sakit.fg }}>S: {sk}</span>
+                                    <span style={{ color: STATUS_META.alfa.fg }}>A: {al}</span>
+                                </div>
+                                <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ minHeight: 44 }}>
+                                    <Check size={16} /> {saving ? 'Menyimpan...' : 'Simpan Absensi'}
+                                </button>
+                            </div>
+                        );
+                    })()}
                 </>
             ) : (
-                rekapLoading ? (
-                    <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
-                ) : rekap.length === 0 ? (
-                    <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Data rekap belum tersedia untuk bulan ini.</div>
-                ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
-                        {rekap.map(r => {
-                            const pct = r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0;
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {canInput && (
+                        <div className="card" style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                            <div style={{ display: 'inline-flex', padding: 3, borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                                {([
+                                    { id: 'kartu' as const, label: 'Kartu', icon: <LayoutGrid size={14} /> },
+                                    { id: 'heatmap' as const, label: 'Heatmap', icon: <Table2 size={14} /> },
+                                    { id: 'atensi' as const, label: 'Atensi', icon: <AlertTriangle size={14} /> },
+                                ]).map(v => (
+                                    <button
+                                        key={v.id}
+                                        type="button"
+                                        onClick={() => setRekapView(v.id)}
+                                        style={{
+                                            minHeight: 38, padding: '6px 12px', borderRadius: 8, fontSize: 13, fontWeight: 700,
+                                            display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer',
+                                            background: rekapView === v.id ? 'var(--primary)' : 'transparent',
+                                            color: rekapView === v.id ? 'var(--ivory)' : 'var(--text-secondary)'
+                                        }}
+                                    >
+                                        {v.icon} {v.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                {(rekapView === 'heatmap' || rekapView === 'atensi') && (
+                                    <div style={{ display: 'inline-flex', gap: 4 }}>
+                                        {([
+                                            { id: 'bulan' as const, label: 'Bulanan' },
+                                            { id: '7d' as const, label: '7 Hari' },
+                                            { id: '30d' as const, label: '30 Hari' },
+                                        ]).map(rg => (
+                                            <button
+                                                key={rg.id}
+                                                type="button"
+                                                onClick={() => setRekapRange(rg.id)}
+                                                className="btn btn-secondary btn-sm"
+                                                style={{
+                                                    minHeight: 36,
+                                                    background: rekapRange === rg.id ? 'var(--primary-glow)' : undefined,
+                                                    color: rekapRange === rg.id ? 'var(--primary)' : undefined,
+                                                    borderColor: rekapRange === rg.id ? 'var(--primary)' : undefined
+                                                }}
+                                            >
+                                                {rg.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                <div style={{ position: 'relative', minWidth: 180 }}>
+                                    <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                    <input
+                                        type="search"
+                                        className="form-input"
+                                        placeholder="Cari nama santri..."
+                                        value={rekapSearch}
+                                        onChange={e => setRekapSearch(e.target.value)}
+                                        style={{ paddingLeft: 32, paddingTop: 6, paddingBottom: 6, fontSize: 13, minHeight: 36, background: 'var(--surface-hover)' }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {rekapLoading ? (
+                        <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
+                    ) : rekapView === 'heatmap' && canInput ? (
+                        heatmapRows.length === 0 ? (
+                            <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Data heatmap belum tersedia.</div>
+                        ) : (
+                            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                                <div style={{ overflowX: 'auto', maxHeight: '68vh' }}>
+                                    <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+                                        <thead>
+                                            <tr style={{ background: 'var(--surface-hover)' }}>
+                                                <th style={{ position: 'sticky', left: 0, top: 0, zIndex: 3, background: 'var(--surface-hover)', padding: '10px 14px', textAlign: 'left', borderBottom: '1px solid var(--border)', minWidth: 165 }}>Santri</th>
+                                                {heatmapSesi.map(s => (
+                                                    <th key={s.id} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--surface-hover)', padding: '10px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)', minWidth: 84 }}>
+                                                        {s.nama_sesi}
+                                                    </th>
+                                                ))}
+                                                <th style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--surface-hover)', padding: '10px 12px', textAlign: 'center', borderBottom: '1px solid var(--border)', minWidth: 76 }}>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {heatmapRows
+                                                .filter(r => !rekapSearch.trim() || r.nama.toLowerCase().includes(rekapSearch.toLowerCase()))
+                                                .map(r => {
+                                                    const cellStyle = (pct: number | null) => {
+                                                        if (pct === null) return { background: 'transparent', color: 'var(--text-muted)' };
+                                                        if (pct >= 80) return { background: '#dcfce7', color: '#166534' };
+                                                        if (pct >= 50) return { background: '#fef3c7', color: '#92400e' };
+                                                        return { background: '#fee2e2', color: '#991b1b', fontWeight: 800 };
+                                                    };
+                                                    return (
+                                                        <tr key={r.id}>
+                                                            <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--surface)', padding: '9px 14px', fontWeight: 700, borderBottom: '1px solid var(--border-light)' }}>
+                                                                {r.nama}
+                                                            </td>
+                                                            {heatmapSesi.map(s => {
+                                                                const cell = r.by_sesi[s.id];
+                                                                const pct = cell ? cell.pct : null;
+                                                                return (
+                                                                    <td key={s.id} style={{ padding: '8px 10px', textAlign: 'center', borderBottom: '1px solid var(--border-light)', ...cellStyle(pct) }}>
+                                                                        {pct === null ? '-' : `${pct}%`}
+                                                                    </td>
+                                                                );
+                                                            })}
+                                                            <td style={{ padding: '8px 12px', textAlign: 'center', fontWeight: 800, borderBottom: '1px solid var(--border-light)', ...cellStyle(r.total > 0 ? r.pct : null) }}>
+                                                                {r.total > 0 ? `${r.pct}%` : '-'}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )
+                    ) : rekapView === 'atensi' && canInput ? (
+                        (() => {
+                            const filtered = heatmapRows
+                                .filter(r => r.total > 0 && r.pct < atensiThreshold)
+                                .filter(r => !rekapSearch.trim() || r.nama.toLowerCase().includes(rekapSearch.toLowerCase()))
+                                .sort((a, b) => a.pct - b.pct);
                             return (
-                                <div key={r.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                                        <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.3 }}>{r.nama}</span>
-                                        <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--primary)', flexShrink: 0 }}>{pct}%</span>
+                                <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                                        <div>
+                                            <div style={{ fontWeight: 800, fontSize: 15 }}>Santri Perlu Atensi (&lt; {atensiThreshold}%)</div>
+                                            <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Ditemukan {filtered.length} santri di bawah ambang batas kehadiran.</div>
+                                        </div>
+                                        <div style={{ display: 'flex', gap: 6 }}>
+                                            {[50, 70, 80].map(th => (
+                                                <button
+                                                    key={th}
+                                                    type="button"
+                                                    onClick={() => setAtensiThreshold(th)}
+                                                    className="btn btn-secondary btn-sm"
+                                                    style={{
+                                                        minHeight: 36,
+                                                        background: atensiThreshold === th ? 'var(--primary)' : undefined,
+                                                        color: atensiThreshold === th ? 'var(--ivory)' : undefined
+                                                    }}
+                                                >
+                                                    &lt; {th}%
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <div style={{ width: '100%', height: 8, background: 'var(--border-light)', borderRadius: 999, overflow: 'hidden' }}>
-                                        <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)', borderRadius: 999 }} />
-                                    </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 12 }}>
-                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dcfce7', color: '#166534', fontWeight: 700 }}>H: {r.hadir}</div>
-                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 700 }}>I: {r.izin}</div>
-                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dbeafe', color: '#1e40af', fontWeight: 700 }}>S: {r.sakit}</div>
-                                        <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fee2e2', color: '#991b1b', fontWeight: 700 }}>A: {r.alfa}</div>
-                                    </div>
+                                    {filtered.length === 0 ? (
+                                        <div style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>Tidak ada santri di bawah {atensiThreshold}% pada periode ini.</div>
+                                    ) : (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                            {filtered.map(r => (
+                                                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
+                                                    <div style={{ minWidth: 0 }}>
+                                                        <div style={{ fontWeight: 700, fontSize: 14 }}>{r.nama}</div>
+                                                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                            Hadir {r.hadir}/{r.total} (Izin {r.izin}, Sakit {r.sakit}, Alfa {r.alfa})
+                                                        </div>
+                                                    </div>
+                                                    <span style={{ padding: '6px 12px', borderRadius: 10, background: STATUS_META.alfa.bg, color: STATUS_META.alfa.fg, fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
+                                                        {r.pct}%
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             );
-                        })}
-                    </div>
-                )
+                        })()
+                    ) : rekap.length === 0 ? (
+                        <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Data rekap belum tersedia untuk bulan ini.</div>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
+                            {rekap
+                                .filter(r => !rekapSearch.trim() || (r.nama || '').toLowerCase().includes(rekapSearch.toLowerCase()))
+                                .map(r => {
+                                    const pct = r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0;
+                                    return (
+                                        <div key={r.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                                                <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.3 }}>{r.nama}</span>
+                                                <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--primary)', flexShrink: 0 }}>{pct}%</span>
+                                            </div>
+                                            <div style={{ width: '100%', height: 8, background: 'var(--border-light)', borderRadius: 999, overflow: 'hidden' }}>
+                                                <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)', borderRadius: 999 }} />
+                                            </div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 12 }}>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dcfce7', color: '#166534', fontWeight: 700 }}>H: {r.hadir}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 700 }}>I: {r.izin}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dbeafe', color: '#1e40af', fontWeight: 700 }}>S: {r.sakit}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fee2e2', color: '#991b1b', fontWeight: 700 }}>A: {r.alfa}</div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                        </div>
+                    )}
+                </div>
             )}
 
         </div>

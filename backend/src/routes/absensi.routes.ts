@@ -114,6 +114,118 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) =>
     return successResponse(c, results.results);
 });
 
+// GET /api/absensi/heatmap - Matriks kehadiran santri x sesi & data atensi
+absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const query = c.req.query();
+    const bulan = query.bulan;
+    const startDate = query.start_date;
+    const endDate = query.end_date;
+    const kelasId = query.kelas_id ? Number(query.kelas_id) : null;
+
+    const sesiRes = await c.env.DB.prepare(
+        'SELECT id, nama_sesi, jam_mulai, jam_selesai FROM sesi WHERE aktif = 1 ORDER BY id ASC'
+    ).all<{ id: number; nama_sesi: string; jam_mulai: string; jam_selesai: string }>();
+
+    const joinConditions: string[] = ['s.id = a.santri_id'];
+    const joinParams: unknown[] = [];
+
+    if (startDate && endDate) {
+        joinConditions.push('a.tanggal >= ? AND a.tanggal <= ?');
+        joinParams.push(startDate, endDate);
+    } else if (bulan) {
+        joinConditions.push("strftime('%Y-%m', a.tanggal) = ?");
+        joinParams.push(bulan);
+    }
+
+    let kelasJoin = '';
+    const params: unknown[] = [];
+    if (kelasId) {
+        kelasJoin = "JOIN kelas_santri ks ON s.id = ks.santri_id AND ks.kelas_id = ? AND ks.status = 'aktif'";
+        params.push(kelasId);
+        joinConditions.push('a.kelas_id = ?');
+        joinParams.push(kelasId);
+    }
+    params.push(...joinParams);
+
+    const raw = await c.env.DB.prepare(
+        `SELECT s.id, s.nama, a.sesi_id,
+            SUM(CASE WHEN a.status = 'hadir' THEN 1 ELSE 0 END) as hadir,
+            SUM(CASE WHEN a.status = 'izin' THEN 1 ELSE 0 END) as izin,
+            SUM(CASE WHEN a.status = 'sakit' THEN 1 ELSE 0 END) as sakit,
+            SUM(CASE WHEN a.status = 'alfa' THEN 1 ELSE 0 END) as alfa,
+            COUNT(a.id) as total
+         FROM santri s
+         ${kelasJoin}
+         LEFT JOIN absensi a ON ${joinConditions.join(' AND ')}
+         WHERE s.status = 'aktif'
+         GROUP BY s.id, a.sesi_id
+         ORDER BY s.nama ASC`
+    ).bind(...params).all<{
+        id: number;
+        nama: string;
+        sesi_id: number | null;
+        hadir: number;
+        izin: number;
+        sakit: number;
+        alfa: number;
+        total: number;
+    }>();
+
+    const map = new Map<number, {
+        id: number;
+        nama: string;
+        hadir: number;
+        izin: number;
+        sakit: number;
+        alfa: number;
+        total: number;
+        pct: number;
+        by_sesi: Record<number, { hadir: number; total: number; pct: number | null }>;
+    }>();
+
+    for (const r of raw.results) {
+        let entry = map.get(r.id);
+        if (!entry) {
+            entry = {
+                id: r.id,
+                nama: r.nama,
+                hadir: 0,
+                izin: 0,
+                sakit: 0,
+                alfa: 0,
+                total: 0,
+                pct: 0,
+                by_sesi: {}
+            };
+            map.set(r.id, entry);
+        }
+        if (r.sesi_id != null && r.total > 0) {
+            const h = Number(r.hadir || 0);
+            const t = Number(r.total || 0);
+            entry.hadir += h;
+            entry.izin += Number(r.izin || 0);
+            entry.sakit += Number(r.sakit || 0);
+            entry.alfa += Number(r.alfa || 0);
+            entry.total += t;
+            entry.by_sesi[r.sesi_id] = {
+                hadir: h,
+                total: t,
+                pct: t > 0 ? Math.round((h / t) * 100) : null
+            };
+        }
+    }
+
+    const rows = Array.from(map.values()).map((entry) => ({
+        ...entry,
+        pct: entry.total > 0 ? Math.round((entry.hadir / entry.total) * 100) : 0
+    }));
+
+    return successResponse(c, {
+        sesi: sesiRes.results,
+        rows
+    });
+});
+
 // POST /api/absensi/rfid-tap - Record attendance via RFID card UID
 absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const { rfid_uid, kelas_id, sesi_id, tanggal, status = 'hadir' } = await c.req.json();

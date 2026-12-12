@@ -96,6 +96,10 @@ export const absensiService = {
         const res = await apiClient.get('/api/absensi/rekap', { params });
         return res.data.data;
     },
+    async getHeatmap(params?: Record<string, string>) {
+        const res = await apiClient.get('/api/absensi/heatmap', { params });
+        return res.data.data;
+    },
     async rfidTap(data: { rfid_uid: string; kelas_id: number; sesi_id: number; tanggal: string; status?: 'hadir' | 'izin' | 'sakit' | 'alfa' }) {
         const res = await apiClient.post('/api/absensi/rfid-tap', data);
         return res.data;
