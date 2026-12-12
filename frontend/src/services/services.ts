@@ -108,6 +108,30 @@ export const absensiService = {
         const res = await apiClient.post('/api/absensi/pair-rfid', { santri_id, rfid_uid });
         return res.data;
     },
+    async getIzin(params?: Record<string, string | number>) {
+        const res = await apiClient.get('/api/absensi/izin', { params });
+        return res.data.data;
+    },
+    async createIzin(data: { santri_id: number; jenis: 'izin' | 'cuti'; tanggal_mulai: string; tanggal_selesai: string; keterangan?: string }) {
+        const res = await apiClient.post('/api/absensi/izin', data);
+        return res.data;
+    },
+    async deleteIzin(id: number) {
+        const res = await apiClient.delete(`/api/absensi/izin/${id}`);
+        return res.data;
+    },
+    async getKoreksi(params?: Record<string, string>) {
+        const res = await apiClient.get('/api/absensi/koreksi', { params });
+        return res.data.data;
+    },
+    async createKoreksi(data: { santri_id: number; kelas_id: number; sesi_id: number; tanggal: string; status_lama: string; status_baru: string; alasan: string }) {
+        const res = await apiClient.post('/api/absensi/koreksi', data);
+        return res.data;
+    },
+    async reviewKoreksi(id: number, action: 'disetujui' | 'ditolak') {
+        const res = await apiClient.put(`/api/absensi/koreksi/${id}`, { action });
+        return res.data;
+    },
 };
 
 export const jurnalService = {

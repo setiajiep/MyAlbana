@@ -114,5 +114,6 @@ export interface RekapAbsensi {
     izin: number;
     sakit: number;
     alfa: number;
+    cuti?: number;
     total: number;
 }

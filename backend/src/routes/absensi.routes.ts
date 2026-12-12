@@ -104,6 +104,7 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) =>
      SUM(CASE WHEN a.status = 'izin' THEN 1 ELSE 0 END) as izin,
      SUM(CASE WHEN a.status = 'sakit' THEN 1 ELSE 0 END) as sakit,
      SUM(CASE WHEN a.status = 'alfa' THEN 1 ELSE 0 END) as alfa,
+     SUM(CASE WHEN a.status = 'cuti' THEN 1 ELSE 0 END) as cuti,
      COUNT(a.id) as total
      FROM santri s 
      LEFT JOIN absensi a ON s.id = a.santri_id AND ${where.replace('WHERE 1=1 AND', '1=1 AND').replace('WHERE 1=1', '1=1')}
@@ -153,6 +154,7 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
             SUM(CASE WHEN a.status = 'izin' THEN 1 ELSE 0 END) as izin,
             SUM(CASE WHEN a.status = 'sakit' THEN 1 ELSE 0 END) as sakit,
             SUM(CASE WHEN a.status = 'alfa' THEN 1 ELSE 0 END) as alfa,
+            SUM(CASE WHEN a.status = 'cuti' THEN 1 ELSE 0 END) as cuti,
             COUNT(a.id) as total
          FROM santri s
          ${kelasJoin}
@@ -168,6 +170,7 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
         izin: number;
         sakit: number;
         alfa: number;
+        cuti: number;
         total: number;
     }>();
 
@@ -178,6 +181,7 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
         izin: number;
         sakit: number;
         alfa: number;
+        cuti: number;
         total: number;
         pct: number;
         by_sesi: Record<number, { hadir: number; total: number; pct: number | null }>;
@@ -193,6 +197,7 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
                 izin: 0,
                 sakit: 0,
                 alfa: 0,
+                cuti: 0,
                 total: 0,
                 pct: 0,
                 by_sesi: {}
@@ -206,6 +211,7 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
             entry.izin += Number(r.izin || 0);
             entry.sakit += Number(r.sakit || 0);
             entry.alfa += Number(r.alfa || 0);
+            entry.cuti += Number(r.cuti || 0);
             entry.total += t;
             entry.by_sesi[r.sesi_id] = {
                 hadir: h,
@@ -286,6 +292,140 @@ absensi.post('/pair-rfid', authMiddleware, requireRole('admin', 'guru'), async (
         .bind(cleanUid, Number(santri_id)).run();
 
     return successResponse(c, { santri_id: Number(santri_id), rfid_uid: cleanUid }, 'Kartu RFID berhasil dipasangkan');
+});
+
+// GET /api/absensi/izin - Daftar izin/cuti terjadwal
+absensi.get('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const { tanggal, santri_id } = c.req.query();
+    let where = 'WHERE 1=1';
+    const params: unknown[] = [];
+
+    if (tanggal) {
+        where += ' AND i.tanggal_mulai <= ? AND i.tanggal_selesai >= ?';
+        params.push(tanggal, tanggal);
+    }
+    if (santri_id) {
+        where += ' AND i.santri_id = ?';
+        params.push(Number(santri_id));
+    }
+
+    const res = await c.env.DB.prepare(
+        `SELECT i.*, s.nama as santri_nama, u.name as created_by_name
+         FROM izin_santri i
+         JOIN santri s ON i.santri_id = s.id
+         LEFT JOIN users u ON i.created_by = u.id
+         ${where}
+         ORDER BY i.tanggal_mulai DESC, i.id DESC
+         LIMIT 200`
+    ).bind(...params).all();
+
+    return successResponse(c, res.results);
+});
+
+// POST /api/absensi/izin - Tambah izin/cuti terjadwal
+absensi.post('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const user = c.get('user');
+    const { santri_id, jenis, tanggal_mulai, tanggal_selesai, keterangan = '' } = await c.req.json();
+
+    if (!santri_id || !['izin', 'cuti'].includes(jenis) || !tanggal_mulai || !tanggal_selesai) {
+        return errorResponse(c, 'Validation Error', 'santri_id, jenis (izin/cuti), tanggal_mulai, dan tanggal_selesai wajib diisi', 422);
+    }
+    if (tanggal_mulai > tanggal_selesai) {
+        return errorResponse(c, 'Validation Error', 'tanggal_mulai tidak boleh lebih besar dari tanggal_selesai', 422);
+    }
+
+    const info = await c.env.DB.prepare(
+        'INSERT INTO izin_santri (santri_id, jenis, tanggal_mulai, tanggal_selesai, keterangan, created_by) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(Number(santri_id), jenis, tanggal_mulai, tanggal_selesai, String(keterangan).trim(), user.userId).run();
+
+    return successResponse(c, { id: info.meta.last_row_id }, 'Izin/cuti terjadwal berhasil ditambahkan', 201);
+});
+
+// DELETE /api/absensi/izin/:id - Hapus izin/cuti terjadwal
+absensi.delete('/izin/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const id = Number(c.req.param('id'));
+    await c.env.DB.prepare('DELETE FROM izin_santri WHERE id = ?').bind(id).run();
+    return successResponse(c, { id }, 'Izin/cuti berhasil dihapus');
+});
+
+// GET /api/absensi/koreksi - Daftar pengajuan koreksi absensi
+absensi.get('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const { status_approval } = c.req.query();
+    let where = 'WHERE 1=1';
+    const params: unknown[] = [];
+
+    if (status_approval) {
+        where += ' AND k.status_approval = ?';
+        params.push(status_approval);
+    }
+
+    const res = await c.env.DB.prepare(
+        `SELECT k.*, s.nama as santri_nama, kl.nama_kelas, ses.nama_sesi,
+                u1.name as diajukan_oleh_nama, u2.name as reviewed_by_nama
+         FROM koreksi_absensi k
+         JOIN santri s ON k.santri_id = s.id
+         JOIN kelas kl ON k.kelas_id = kl.id
+         JOIN sesi ses ON k.sesi_id = ses.id
+         LEFT JOIN users u1 ON k.diajukan_oleh = u1.id
+         LEFT JOIN users u2 ON k.reviewed_by = u2.id
+         ${where}
+         ORDER BY CASE WHEN k.status_approval = 'pending' THEN 0 ELSE 1 END, k.created_at DESC
+         LIMIT 200`
+    ).bind(...params).all();
+
+    return successResponse(c, res.results);
+});
+
+// POST /api/absensi/koreksi - Ajukan koreksi status absensi
+absensi.post('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    const user = c.get('user');
+    const { santri_id, kelas_id, sesi_id, tanggal, status_lama, status_baru, alasan } = await c.req.json();
+    const valid = ['hadir', 'izin', 'sakit', 'alfa', 'cuti'];
+
+    if (!santri_id || !kelas_id || !sesi_id || !tanggal || !valid.includes(status_lama) || !valid.includes(status_baru) || !String(alasan || '').trim()) {
+        return errorResponse(c, 'Validation Error', 'Semua field koreksi absensi dan alasan wajib diisi', 422);
+    }
+
+    const info = await c.env.DB.prepare(
+        `INSERT INTO koreksi_absensi (santri_id, kelas_id, sesi_id, tanggal, status_lama, status_baru, alasan, diajukan_oleh)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(Number(santri_id), Number(kelas_id), Number(sesi_id), tanggal, status_lama, status_baru, String(alasan).trim(), user.userId).run();
+
+    return successResponse(c, { id: info.meta.last_row_id }, 'Pengajuan koreksi absensi berhasil dikirim', 201);
+});
+
+// PUT /api/absensi/koreksi/:id - Setujui atau tolak koreksi absensi (Admin)
+absensi.put('/koreksi/:id', authMiddleware, requireRole('admin'), async (c) => {
+    const id = Number(c.req.param('id'));
+    const user = c.get('user');
+    const { action } = await c.req.json();
+
+    if (!['disetujui', 'ditolak'].includes(action)) {
+        return errorResponse(c, 'Validation Error', 'Action harus disetujui atau ditolak', 422);
+    }
+
+    const row = await c.env.DB.prepare('SELECT * FROM koreksi_absensi WHERE id = ?').bind(id).first<any>();
+    if (!row) return errorResponse(c, 'Not Found', 'Pengajuan koreksi tidak ditemukan', 404);
+    if (row.status_approval !== 'pending') {
+        return errorResponse(c, 'Conflict', 'Pengajuan koreksi sudah diproses sebelumnya', 409);
+    }
+
+    const stmts = [
+        c.env.DB.prepare(
+            "UPDATE koreksi_absensi SET status_approval = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?"
+        ).bind(action, user.userId, id)
+    ];
+
+    if (action === 'disetujui') {
+        stmts.push(
+            c.env.DB.prepare(
+                'INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status) VALUES (?, ?, ?, ?, ?)'
+            ).bind(row.santri_id, row.kelas_id, row.sesi_id, row.tanggal, row.status_baru)
+        );
+    }
+
+    await c.env.DB.batch(stmts);
+    return successResponse(c, { id, status_approval: action }, `Koreksi absensi ${action}`);
 });
 
 export default absensi;

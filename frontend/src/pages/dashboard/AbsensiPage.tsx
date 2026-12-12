@@ -8,11 +8,11 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2 } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-type AbsenStatus = 'hadir' | 'izin' | 'sakit' | 'alfa';
+type AbsenStatus = 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti';
 
 interface HeatmapSesiCol {
     id: number;
@@ -28,6 +28,7 @@ interface HeatmapRow {
     izin: number;
     sakit: number;
     alfa: number;
+    cuti?: number;
     total: number;
     pct: number;
     by_sesi: Record<number, { hadir: number; total: number; pct: number | null }>;
@@ -37,7 +38,8 @@ const NEXT_STATUS: Record<AbsenStatus, AbsenStatus> = {
     hadir: 'izin',
     izin: 'sakit',
     sakit: 'alfa',
-    alfa: 'hadir',
+    alfa: 'cuti',
+    cuti: 'hadir',
 };
 
 const STATUS_META: Record<AbsenStatus, { code: string; label: string; bg: string; fg: string }> = {
@@ -45,13 +47,14 @@ const STATUS_META: Record<AbsenStatus, { code: string; label: string; bg: string
     izin: { code: 'I', label: 'Izin', bg: '#fef3c7', fg: '#92400e' },
     sakit: { code: 'S', label: 'Sakit', bg: '#dbeafe', fg: '#1e40af' },
     alfa: { code: 'A', label: 'Alfa', bg: '#fee2e2', fg: '#991b1b' },
+    cuti: { code: 'C', label: 'Cuti', bg: '#ede9fe', fg: '#5b21b6' },
 };
 
 export function AbsensiPage() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const [tab, setTab] = useState<'input' | 'rfid' | 'rekap'>(user?.role === 'santri' ? 'rekap' : 'input');
+    const [tab, setTab] = useState<'input' | 'rfid' | 'rekap' | 'kelola'>(user?.role === 'santri' ? 'rekap' : 'input');
     const { toasts, addToast, removeToast } = useToast();
 
     // Data lists
@@ -80,6 +83,14 @@ export function AbsensiPage() {
     const [heatmapSesi, setHeatmapSesi] = useState<HeatmapSesiCol[]>([]);
     const [heatmapRows, setHeatmapRows] = useState<HeatmapRow[]>([]);
     const [rekapSearch, setRekapSearch] = useState('');
+
+    // Izin terjadwal & Koreksi state
+    const [activeIzinMap, setActiveIzinMap] = useState<Record<number, { jenis: 'izin' | 'cuti'; keterangan: string }>>({});
+    const [izinList, setIzinList] = useState<any[]>([]);
+    const [koreksiList, setKoreksiList] = useState<any[]>([]);
+    const [kelolaLoading, setKelolaLoading] = useState(false);
+    const [izinForm, setIzinForm] = useState({ santri_id: 0, jenis: 'izin' as 'izin' | 'cuti', tanggal_mulai: new Date().toISOString().split('T')[0], tanggal_selesai: new Date().toISOString().split('T')[0], keterangan: '' });
+    const [koreksiForm, setKoreksiForm] = useState({ santri_id: 0, status_lama: 'alfa' as AbsenStatus, status_baru: 'sakit' as AbsenStatus, alasan: '' });
 
     // RFID state
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
@@ -191,22 +202,54 @@ export function AbsensiPage() {
     useEffect(() => { if (kelasId) fetchSantriInKelas(); }, [kelasId]);
     useEffect(() => {
         if (!kelasId || !sesiId || !tanggal || santriList.length === 0) return;
-        absensiService.getAll({ kelas_id: kelasId, sesi_id: sesiId, tanggal, limit: 200 })
-            .then((res) => {
-                const existing = res?.data || [];
-                if (existing.length === 0) return;
-                setRecords(prev => {
-                    const next = { ...prev };
-                    existing.forEach((a: any) => {
-                        if (next[a.santri_id]) {
-                            next[a.santri_id] = { status: a.status, catatan: next[a.santri_id].catatan || '' };
-                        }
-                    });
-                    return next;
+        Promise.all([
+            absensiService.getAll({ kelas_id: kelasId, sesi_id: sesiId, tanggal, limit: 200 }),
+            canInput ? absensiService.getIzin({ tanggal }) : Promise.resolve([])
+        ]).then(([res, izinAktif]) => {
+            const existing = res?.data || [];
+            const izinMap: Record<number, { jenis: 'izin' | 'cuti'; keterangan: string }> = {};
+            (izinAktif || []).forEach((iz: any) => {
+                izinMap[iz.santri_id] = { jenis: iz.jenis, keterangan: iz.keterangan || '' };
+            });
+            setActiveIzinMap(izinMap);
+
+            setRecords(prev => {
+                const next = { ...prev };
+                existing.forEach((a: any) => {
+                    if (next[a.santri_id]) {
+                        next[a.santri_id] = { status: a.status, catatan: next[a.santri_id].catatan || '' };
+                    }
                 });
-            })
-            .catch(() => { });
+                Object.entries(izinMap).forEach(([sidStr, info]) => {
+                    const sid = Number(sidStr);
+                    if (next[sid]) {
+                        next[sid] = { status: info.jenis, catatan: info.keterangan || next[sid].catatan };
+                    }
+                });
+                return next;
+            });
+        }).catch(() => { });
     }, [kelasId, sesiId, tanggal, santriList.length]);
+
+    const fetchKelola = async () => {
+        if (!canInput) return;
+        setKelolaLoading(true);
+        try {
+            const [iz, kor] = await Promise.all([
+                absensiService.getIzin(),
+                absensiService.getKoreksi()
+            ]);
+            setIzinList(iz || []);
+            setKoreksiList(kor || []);
+            if (santriList.length > 0) {
+                setIzinForm(f => ({ ...f, santri_id: f.santri_id || santriList[0].id }));
+                setKoreksiForm(f => ({ ...f, santri_id: f.santri_id || santriList[0].id }));
+            }
+        } catch { addToast('error', 'Gagal memuat data izin & koreksi'); }
+        finally { setKelolaLoading(false); }
+    };
+
+    useEffect(() => { if (tab === 'kelola') fetchKelola(); }, [tab, santriList.length]);
     useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, bulan, kelasId, rekapView, rekapRange]);
     useEffect(() => {
         if (tab === 'rfid') {
@@ -327,8 +370,60 @@ export function AbsensiPage() {
 
     const setAll = (status: AbsenStatus) => {
         const newRecords: typeof records = {};
-        santriList.forEach(s => { newRecords[s.id] = { status, catatan: '' }; });
+        santriList.forEach(s => {
+            const locked = activeIzinMap[s.id];
+            newRecords[s.id] = {
+                status: locked ? locked.jenis : status,
+                catatan: locked ? locked.keterangan : ''
+            };
+        });
         setRecords(newRecords);
+    };
+
+    const handleAddIzin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!izinForm.santri_id) return;
+        try {
+            await absensiService.createIzin(izinForm);
+            addToast('success', 'Izin/cuti terjadwal ditambahkan');
+            setIzinForm(f => ({ ...f, keterangan: '' }));
+            fetchKelola();
+        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal menambah izin/cuti'); }
+    };
+
+    const handleDeleteIzin = async (id: number) => {
+        try {
+            await absensiService.deleteIzin(id);
+            addToast('success', 'Izin/cuti dihapus');
+            fetchKelola();
+        } catch { addToast('error', 'Gagal menghapus izin/cuti'); }
+    };
+
+    const handleAddKoreksi = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!koreksiForm.santri_id || !kelasId || !sesiId || !koreksiForm.alasan.trim()) {
+            addToast('error', 'Lengkapi santri, kelas, sesi, dan alasan koreksi');
+            return;
+        }
+        try {
+            await absensiService.createKoreksi({
+                ...koreksiForm,
+                kelas_id: kelasId,
+                sesi_id: sesiId,
+                tanggal
+            });
+            addToast('success', 'Pengajuan koreksi dikirim');
+            setKoreksiForm(f => ({ ...f, alasan: '' }));
+            fetchKelola();
+        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal mengirim koreksi'); }
+    };
+
+    const handleReviewKoreksi = async (id: number, action: 'disetujui' | 'ditolak') => {
+        try {
+            await absensiService.reviewKoreksi(id, action);
+            addToast('success', `Koreksi ${action}`);
+            fetchKelola();
+        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal memproses koreksi'); }
     };
 
     return (
@@ -408,6 +503,27 @@ export function AbsensiPage() {
                     >
                         <BarChart3 size={16} /> Rekapitulasi
                     </button>
+                    {canInput && (
+                        <button
+                            type="button"
+                            onClick={() => setTab('kelola')}
+                            style={{
+                                padding: '8px 14px',
+                                minHeight: 38,
+                                borderRadius: 10,
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 7,
+                                background: tab === 'kelola' ? 'var(--primary)' : 'transparent',
+                                color: tab === 'kelola' ? 'var(--ivory)' : 'var(--text-secondary)',
+                                transition: 'var(--transition)'
+                            }}
+                        >
+                            <FileEdit size={16} /> Izin &amp; Koreksi
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -697,6 +813,7 @@ export function AbsensiPage() {
                                     { code: 'I', status: 'izin' as AbsenStatus, label: 'Izin' },
                                     { code: 'S', status: 'sakit' as AbsenStatus, label: 'Sakit' },
                                     { code: 'A', status: 'alfa' as AbsenStatus, label: 'Alfa' },
+                                    { code: 'C', status: 'cuti' as AbsenStatus, label: 'Cuti' },
                                 ]).map(item => (
                                     <button
                                         key={item.code}
@@ -751,13 +868,15 @@ export function AbsensiPage() {
                             const iz = vals.filter(v => v.status === 'izin').length;
                             const sk = vals.filter(v => v.status === 'sakit').length;
                             const al = vals.filter(v => v.status === 'alfa').length;
+                            const ct = vals.filter(v => v.status === 'cuti').length;
                             return (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid var(--border-light)' }}>
                                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 12, fontWeight: 700 }}>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>H: {h}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>I: {iz}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e40af' }}>S: {sk}</span>
-                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>A: {al}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: STATUS_META.hadir.bg, color: STATUS_META.hadir.fg }}>H: {h}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: STATUS_META.izin.bg, color: STATUS_META.izin.fg }}>I: {iz}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: STATUS_META.sakit.bg, color: STATUS_META.sakit.fg }}>S: {sk}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: STATUS_META.alfa.bg, color: STATUS_META.alfa.fg }}>A: {al}</span>
+                                        <span style={{ padding: '4px 10px', borderRadius: 999, background: STATUS_META.cuti.bg, color: STATUS_META.cuti.fg }}>C: {ct}</span>
                                     </div>
                                     <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 300 }}>
                                         <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -782,21 +901,26 @@ export function AbsensiPage() {
                     ) : inputMode === 'tap' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 88 }}>
                             <div style={{ fontSize: 12.5, color: 'var(--text-muted)', paddingInline: 4 }}>
-                                Ketuk baris santri untuk mengganti status secara berurutan (Hadir → Izin → Sakit → Alfa).
+                                Ketuk baris santri untuk mengganti status secara berurutan (Hadir → Izin → Sakit → Alfa → Cuti). Baris bertanda gembok terkunci oleh izin/cuti terjadwal.
                             </div>
                             {santriList
                                 .filter(s => !santriSearch.trim() || (s.nama || '').toLowerCase().includes(santriSearch.toLowerCase()))
                                 .map((s, i) => {
-                                    const currentStatus = records[s.id]?.status || 'hadir';
+                                    const lockedInfo = activeIzinMap[s.id];
+                                    const currentStatus = lockedInfo ? lockedInfo.jenis : (records[s.id]?.status || 'hadir');
                                     const meta = STATUS_META[currentStatus];
                                     return (
                                         <button
                                             key={s.id}
                                             type="button"
-                                            onClick={() => setRecords(prev => ({
-                                                ...prev,
-                                                [s.id]: { ...prev[s.id], status: NEXT_STATUS[currentStatus] }
-                                            }))}
+                                            disabled={!!lockedInfo}
+                                            onClick={() => {
+                                                if (lockedInfo) return;
+                                                setRecords(prev => ({
+                                                    ...prev,
+                                                    [s.id]: { ...prev[s.id], status: NEXT_STATUS[currentStatus] }
+                                                }));
+                                            }}
                                             className="card"
                                             style={{
                                                 padding: '10px 14px',
@@ -807,16 +931,20 @@ export function AbsensiPage() {
                                                 gap: 12,
                                                 textAlign: 'left',
                                                 width: '100%',
-                                                cursor: 'pointer',
+                                                cursor: lockedInfo ? 'not-allowed' : 'pointer',
+                                                background: lockedInfo ? 'var(--surface-hover)' : undefined,
                                                 transition: 'transform 0.08s ease, background-color 0.15s ease'
                                             }}
                                         >
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                                                 <span style={{ width: 24, fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{i + 1}</span>
                                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                                    <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.25 }}>{s.nama}</div>
+                                                    <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)', lineHeight: 1.25, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                        {s.nama}
+                                                        {lockedInfo && <Lock size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />}
+                                                    </div>
                                                     <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                                                        {[s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                                        {lockedInfo ? `${lockedInfo.jenis === 'cuti' ? 'Cuti' : 'Izin'} terjadwal${lockedInfo.keterangan ? `: ${lockedInfo.keterangan}` : ''}` : ([s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-')}
                                                     </div>
                                                 </div>
                                             </div>
@@ -842,14 +970,16 @@ export function AbsensiPage() {
                             {santriList
                                 .filter(s => !santriSearch.trim() || (s.nama || '').toLowerCase().includes(santriSearch.toLowerCase()))
                                 .map((s, i) => {
-                                    const currentStatus = records[s.id]?.status || 'hadir';
+                                    const lockedInfo = activeIzinMap[s.id];
+                                    const currentStatus = lockedInfo ? lockedInfo.jenis : (records[s.id]?.status || 'hadir');
                                     const currentNote = records[s.id]?.catatan || '';
                                     const showNote = !!openNotes[s.id] || !!currentNote;
-                                    const btnOptions: Array<{ code: 'H' | 'I' | 'S' | 'A'; status: AbsenStatus; title: string; bg: string }> = [
+                                    const btnOptions: Array<{ code: 'H' | 'I' | 'S' | 'A' | 'C'; status: AbsenStatus; title: string; bg: string }> = [
                                         { code: 'H', status: 'hadir', title: 'Hadir', bg: '#059669' },
                                         { code: 'I', status: 'izin', title: 'Izin', bg: '#d97706' },
                                         { code: 'S', status: 'sakit', title: 'Sakit', bg: '#2563eb' },
                                         { code: 'A', status: 'alfa', title: 'Alfa', bg: '#dc2626' },
+                                        { code: 'C', status: 'cuti', title: 'Cuti', bg: '#7c3aed' },
                                     ];
 
                                     return (
@@ -899,19 +1029,28 @@ export function AbsensiPage() {
                                                     </button>
                                                 </div>
 
-                                                {/* Compact 4-pill H, I, S, A beside photo */}
-                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+                                                {/* Compact 5-pill H, I, S, A, C beside photo */}
+                                                {lockedInfo && (
+                                                    <div style={{ fontSize: 11, fontWeight: 700, color: STATUS_META[lockedInfo.jenis].fg, background: STATUS_META[lockedInfo.jenis].bg, padding: '4px 8px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                                        <Lock size={12} /> {lockedInfo.jenis === 'cuti' ? 'Cuti' : 'Izin'} terjadwal{lockedInfo.keterangan ? `: ${lockedInfo.keterangan}` : ''}
+                                                    </div>
+                                                )}
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
                                                     {btnOptions.map(opt => {
                                                         const isSelected = currentStatus === opt.status;
                                                         return (
                                                             <button
                                                                 key={opt.code}
                                                                 type="button"
+                                                                disabled={!!lockedInfo}
                                                                 title={opt.title}
-                                                                onClick={() => setRecords(prev => ({
-                                                                    ...prev,
-                                                                    [s.id]: { ...prev[s.id], status: opt.status }
-                                                                }))}
+                                                                onClick={() => {
+                                                                    if (lockedInfo) return;
+                                                                    setRecords(prev => ({
+                                                                        ...prev,
+                                                                        [s.id]: { ...prev[s.id], status: opt.status }
+                                                                    }));
+                                                                }}
                                                                 style={{
                                                                     minHeight: 40,
                                                                     borderRadius: 10,
@@ -920,8 +1059,9 @@ export function AbsensiPage() {
                                                                     background: isSelected ? opt.bg : 'var(--surface-hover)',
                                                                     color: isSelected ? '#fdfefd' : 'var(--text-secondary)',
                                                                     border: `1px solid ${isSelected ? opt.bg : 'var(--border)'}`,
+                                                                    opacity: lockedInfo && !isSelected ? 0.45 : 1,
                                                                     transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
-                                                                    cursor: 'pointer'
+                                                                    cursor: lockedInfo ? 'not-allowed' : 'pointer'
                                                                 }}
                                                             >
                                                                 {opt.code}
@@ -952,6 +1092,7 @@ export function AbsensiPage() {
                         const iz = vals.filter(v => v.status === 'izin').length;
                         const sk = vals.filter(v => v.status === 'sakit').length;
                         const al = vals.filter(v => v.status === 'alfa').length;
+                        const ct = vals.filter(v => v.status === 'cuti').length;
                         return (
                             <div style={{
                                 position: 'sticky',
@@ -973,6 +1114,7 @@ export function AbsensiPage() {
                                     <span style={{ color: STATUS_META.izin.fg }}>I: {iz}</span>
                                     <span style={{ color: STATUS_META.sakit.fg }}>S: {sk}</span>
                                     <span style={{ color: STATUS_META.alfa.fg }}>A: {al}</span>
+                                    <span style={{ color: STATUS_META.cuti.fg }}>C: {ct}</span>
                                 </div>
                                 <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ minHeight: 44 }}>
                                     <Check size={16} /> {saving ? 'Menyimpan...' : 'Simpan Absensi'}
@@ -981,6 +1123,111 @@ export function AbsensiPage() {
                         );
                     })()}
                 </>
+            ) : tab === 'kelola' && canInput ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                    {kelolaLoading ? (
+                        <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 16 }}>
+                            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                <div>
+                                    <div style={{ fontWeight: 800, fontSize: 16 }}>Izin &amp; Cuti Terjadwal</div>
+                                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Status santri pada rentang tanggal ini otomatis terkunci saat absensi.</div>
+                                </div>
+                                <form onSubmit={handleAddIzin} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <select className="form-input" value={izinForm.santri_id} onChange={e => setIzinForm(f => ({ ...f, santri_id: Number(e.target.value) }))}>
+                                        {santriList.map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}
+                                    </select>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                                        <select className="form-input" value={izinForm.jenis} onChange={e => setIzinForm(f => ({ ...f, jenis: e.target.value as 'izin' | 'cuti' }))}>
+                                            <option value="izin">Izin</option>
+                                            <option value="cuti">Cuti</option>
+                                        </select>
+                                        <input type="date" className="form-input" value={izinForm.tanggal_mulai} onChange={e => setIzinForm(f => ({ ...f, tanggal_mulai: e.target.value }))} />
+                                        <input type="date" className="form-input" value={izinForm.tanggal_selesai} onChange={e => setIzinForm(f => ({ ...f, tanggal_selesai: e.target.value }))} />
+                                    </div>
+                                    <input className="form-input" placeholder="Keterangan (misal: Pulang ke rumah / Acara keluarga)..." value={izinForm.keterangan} onChange={e => setIzinForm(f => ({ ...f, keterangan: e.target.value }))} />
+                                    <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }}>Simpan Jadwal Izin/Cuti</button>
+                                </form>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 340, overflowY: 'auto' }}>
+                                    {izinList.length === 0 ? (
+                                        <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>Belum ada data izin/cuti terjadwal.</div>
+                                    ) : izinList.map((iz: any) => (
+                                        <div key={iz.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{iz.santri_nama}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                    {iz.jenis.toUpperCase()} ({iz.tanggal_mulai} s/d {iz.tanggal_selesai}){iz.keterangan ? ` - ${iz.keterangan}` : ''}
+                                                </div>
+                                            </div>
+                                            <button type="button" onClick={() => handleDeleteIzin(iz.id)} title="Hapus" style={{ minWidth: 36, minHeight: 36, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: STATUS_META.alfa.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                                <div>
+                                    <div style={{ fontWeight: 800, fontSize: 16 }}>Koreksi Absensi</div>
+                                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Ajukan perubahan status absensi untuk kelas, sesi, dan tanggal yang dipilih di atas.</div>
+                                </div>
+                                <form onSubmit={handleAddKoreksi} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <select className="form-input" value={koreksiForm.santri_id} onChange={e => setKoreksiForm(f => ({ ...f, santri_id: Number(e.target.value) }))}>
+                                        {santriList.map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}
+                                    </select>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                                        <select className="form-input" value={koreksiForm.status_lama} onChange={e => setKoreksiForm(f => ({ ...f, status_lama: e.target.value as AbsenStatus }))}>
+                                            <option value="alfa">Dari: Alfa</option>
+                                            <option value="hadir">Dari: Hadir</option>
+                                            <option value="izin">Dari: Izin</option>
+                                            <option value="sakit">Dari: Sakit</option>
+                                            <option value="cuti">Dari: Cuti</option>
+                                        </select>
+                                        <select className="form-input" value={koreksiForm.status_baru} onChange={e => setKoreksiForm(f => ({ ...f, status_baru: e.target.value as AbsenStatus }))}>
+                                            <option value="sakit">Ke: Sakit</option>
+                                            <option value="izin">Ke: Izin</option>
+                                            <option value="hadir">Ke: Hadir</option>
+                                            <option value="cuti">Ke: Cuti</option>
+                                            <option value="alfa">Ke: Alfa</option>
+                                        </select>
+                                    </div>
+                                    <input className="form-input" placeholder="Alasan koreksi (wajib diisi)..." value={koreksiForm.alasan} onChange={e => setKoreksiForm(f => ({ ...f, alasan: e.target.value }))} />
+                                    <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }}>Ajukan Koreksi</button>
+                                </form>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 340, overflowY: 'auto' }}>
+                                    {koreksiList.length === 0 ? (
+                                        <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>Belum ada pengajuan koreksi.</div>
+                                    ) : koreksiList.map((k: any) => (
+                                        <div key={k.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.santri_nama}</div>
+                                                <Badge variant={k.status_approval === 'disetujui' ? 'success' : k.status_approval === 'ditolak' ? 'danger' : 'warning'}>
+                                                    {k.status_approval.toUpperCase()}
+                                                </Badge>
+                                            </div>
+                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                {k.nama_kelas} ({k.nama_sesi}, {k.tanggal}): {k.status_lama} &rarr; {k.status_baru}
+                                            </div>
+                                            <div style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>Alasan: {k.alasan}</div>
+                                            {user?.role === 'admin' && k.status_approval === 'pending' && (
+                                                <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                                                    <button type="button" onClick={() => handleReviewKoreksi(k.id, 'disetujui')} className="btn btn-primary btn-sm" style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                                        <CheckCircle2 size={14} /> Setujui
+                                                    </button>
+                                                    <button type="button" onClick={() => handleReviewKoreksi(k.id, 'ditolak')} className="btn btn-secondary btn-sm" style={{ minHeight: 36, color: STATUS_META.alfa.fg, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                                        <XCircle size={14} /> Tolak
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {canInput && (
@@ -1172,11 +1419,12 @@ export function AbsensiPage() {
                                             <div style={{ width: '100%', height: 8, background: 'var(--border-light)', borderRadius: 999, overflow: 'hidden' }}>
                                                 <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%)', borderRadius: 999 }} />
                                             </div>
-                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 12 }}>
-                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dcfce7', color: '#166534', fontWeight: 700 }}>H: {r.hadir}</div>
-                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 700 }}>I: {r.izin}</div>
-                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#dbeafe', color: '#1e40af', fontWeight: 700 }}>S: {r.sakit}</div>
-                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: '#fee2e2', color: '#991b1b', fontWeight: 700 }}>A: {r.alfa}</div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5, textAlign: 'center', fontSize: 12 }}>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: STATUS_META.hadir.bg, color: STATUS_META.hadir.fg, fontWeight: 700 }}>H: {r.hadir}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: STATUS_META.izin.bg, color: STATUS_META.izin.fg, fontWeight: 700 }}>I: {r.izin}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: STATUS_META.sakit.bg, color: STATUS_META.sakit.fg, fontWeight: 700 }}>S: {r.sakit}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: STATUS_META.alfa.bg, color: STATUS_META.alfa.fg, fontWeight: 700 }}>A: {r.alfa}</div>
+                                                <div style={{ padding: '6px 4px', borderRadius: 8, background: STATUS_META.cuti.bg, color: STATUS_META.cuti.fg, fontWeight: 700 }}>C: {r.cuti || 0}</div>
                                             </div>
                                         </div>
                                     );
