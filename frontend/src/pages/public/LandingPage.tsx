@@ -156,6 +156,7 @@ export function LandingPage() {
                         <a href="#jadwal" className="nav-link">Jadwal</a>
                         <a href="#fasilitas" className="nav-link">Fasilitas</a>
                         <a href="#alur-pendaftaran" className="nav-link">Pendaftaran</a>
+                        <Link to="/ortu" className="nav-link">Portal Orang Tua</Link>
                         <div className="nav-divider" />
                         <Link to="/login" className="nav-btn-login">Login</Link>
                         <Link to="/daftar" className="nav-btn-register">
@@ -189,6 +190,7 @@ export function LandingPage() {
                     <a href="#jadwal" onClick={() => setIsMenuOpen(false)}>Jadwal Ta'lim</a>
                     <a href="#fasilitas" onClick={() => setIsMenuOpen(false)}>Fasilitas</a>
                     <a href="#alur-pendaftaran" onClick={() => setIsMenuOpen(false)}>Alur Masuk</a>
+                    <Link to="/ortu" onClick={() => setIsMenuOpen(false)}>Portal Orang Tua</Link>
                 </div>
                 <div className="mobile-drawer-actions">
                     <Link to="/login" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Login Portal</Link>
