@@ -104,6 +104,7 @@ export function DashboardPage() {
         ]
         : [
             { label: 'Kelas Saya', to: '/dashboard/kelas', icon: Landmark },
+            { label: 'Kehadiran Saya', to: '/dashboard/absensi', icon: CheckCircle },
             { label: 'Daftar Kitab', to: '/dashboard/kitab', icon: BookOpen },
             { label: 'Ajukan Re-Santri', to: '/dashboard/pengajuan', icon: FileText },
         ];
@@ -162,7 +163,7 @@ export function DashboardPage() {
                     {/* Activity Feed */}
                     <Card 
                         title="Aktivitas Terbaru" 
-                        subtitle={user?.role === 'admin' ? "Laporan pengajaran terbaru dari seluruh kelas" : "Riwayat pengajaran terakhir Anda"}
+                        subtitle={user?.role === 'admin' ? "Laporan pengajaran terbaru dari seluruh kelas" : user?.role === 'santri' ? "Aktivitas pengajaran terbaru di kelas Anda" : "Riwayat pengajaran terakhir Anda"}
                     >
                         <div style={{ padding: '4px 0' }}>
                             {stats.recent_activities?.length > 0 ? (
@@ -258,7 +259,44 @@ export function DashboardPage() {
                                     </div>
                                 ))
                             ) : isSantri ? (
-                                renderSantriAttendanceSummary()
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                    {renderSantriAttendanceSummary()}
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '12px', borderTop: '1px solid var(--border-light)' }}>
+                                        {quickActions.map((act) => {
+                                            const ActionIcon = act.icon;
+                                            return (
+                                                <button
+                                                    key={act.to}
+                                                    type="button"
+                                                    onClick={() => navigate(act.to)}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        gap: '12px',
+                                                        padding: '10px 14px',
+                                                        minHeight: '44px',
+                                                        background: 'var(--surface-hover)',
+                                                        border: '1px solid var(--border-light)',
+                                                        borderRadius: '12px',
+                                                        color: 'var(--text-primary)',
+                                                        fontWeight: 600,
+                                                        fontSize: '13.5px',
+                                                        cursor: 'pointer',
+                                                        textAlign: 'left',
+                                                        transition: 'var(--transition)'
+                                                    }}
+                                                >
+                                                    <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                        <ActionIcon size={17} style={{ color: 'var(--primary)' }} />
+                                                        {act.label}
+                                                    </span>
+                                                    <ArrowRight size={15} style={{ color: 'var(--text-muted)' }} />
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                     {quickActions.map((act) => {

@@ -721,7 +721,7 @@ export function KelasDetailPage() {
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi Santri"
                         badge={absensiHistory.length > 0 ? `${new Set(absensiHistory.map((a: any) => `${a.tanggal}__${a.sesi_id ?? a.nama_sesi}`)).size} Sesi` : undefined}
-                        footerText="Kelola Absen"
+                        footerText={(isAdmin || isGuru) ? "Kelola Absen" : "Lihat Kehadiran"}
                         onClick={() => setActiveTab('absensi')}
                     />
                     <HubCardPremium
@@ -882,11 +882,13 @@ export function KelasDetailPage() {
                                             const kontak = s.no_hp_santri || (s.nomor_whatsapp && s.nomor_whatsapp !== '-' ? s.nomor_whatsapp : '') || s.no_hp_wali || '-';
                                             const wali = s.wali && s.wali !== '-' ? s.wali : (p.nama_ayah || p.nama_ibu || '-');
 
+                                            const canViewSantriDetail = isAdmin || isGuru || s.user_id === user?.id;
+
                                             return (
                                         <div
                                             key={s.id}
                                             className="card"
-                                            onClick={() => setDetailSantri(s)}
+                                            onClick={() => { if (canViewSantriDetail) setDetailSantri(s); }}
                                             style={{
                                                 padding: 0,
                                                 borderRadius: '18px',
@@ -895,7 +897,7 @@ export function KelasDetailPage() {
                                                 display: 'flex',
                                                 flexDirection: 'column',
                                                 overflow: 'hidden',
-                                                cursor: 'pointer',
+                                                cursor: canViewSantriDetail ? 'pointer' : 'default',
                                                 animationDelay: `${idx * 0.03}s`
                                             }}
                                         >

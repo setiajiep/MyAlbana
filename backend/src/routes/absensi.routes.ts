@@ -81,10 +81,11 @@ absensi.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
 });
 
 // GET /api/absensi/rekap
-absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru', 'santri'), async (c) => {
     const query = c.req.query();
     const bulan = query.bulan; // format: YYYY-MM
     const kelas_id = query.kelas_id;
+    const user = c.get('user');
 
     let where = 'WHERE 1=1';
     const params: unknown[] = [];
@@ -98,6 +99,12 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) =>
         params.push(kelas_id);
     }
 
+    let santriWhere = "WHERE s.status = 'aktif'";
+    if (user.role === 'santri') {
+        santriWhere += ' AND s.user_id = ?';
+        params.push(user.userId);
+    }
+
     const results = await c.env.DB.prepare(
         `SELECT s.id, s.nama,
      SUM(CASE WHEN a.status = 'hadir' THEN 1 ELSE 0 END) as hadir,
@@ -108,7 +115,7 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru'), async (c) =>
      COUNT(a.id) as total
      FROM santri s 
      LEFT JOIN absensi a ON s.id = a.santri_id AND ${where.replace('WHERE 1=1 AND', '1=1 AND').replace('WHERE 1=1', '1=1')}
-     WHERE s.status = 'aktif'
+     ${santriWhere}
      GROUP BY s.id ORDER BY s.nama ASC`
     ).bind(...params).all();
 

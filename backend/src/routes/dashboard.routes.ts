@@ -111,19 +111,25 @@ dashboard.get('/stats', authMiddleware, async (c) => {
             SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) as hadir,
             SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) as izin,
             SUM(CASE WHEN status = 'sakit' THEN 1 ELSE 0 END) as sakit,
-            SUM(CASE WHEN status = 'alfa' THEN 1 ELSE 0 END) as alfa
+            SUM(CASE WHEN status = 'alfa' THEN 1 ELSE 0 END) as alfa,
+            SUM(CASE WHEN status = 'cuti' THEN 1 ELSE 0 END) as cuti
            FROM absensi WHERE santri_id = ?`
             ).bind(santriData.id).first();
 
-            const jurnalTerbaruData = await c.env.DB.prepare(
-                `SELECT j.*, g.nama as guru_nama, k.nama_kitab FROM jurnal_pengajian j
-           LEFT JOIN guru g ON j.guru_id = g.id LEFT JOIN kitab k ON j.kitab_id = k.id
-           ORDER BY j.created_at DESC LIMIT 5`
-            ).all();
+            const recentActivitiesData = await c.env.DB.prepare(`
+                SELECT k.*, kl.nama_kelas, ki.nama_kitab, g.nama as guru_nama
+                FROM kegiatan k
+                JOIN kelas kl ON k.kelas_id = kl.id
+                JOIN kitab ki ON k.kitab_id = ki.id
+                JOIN guru g ON k.guru_id = g.id
+                WHERE k.kelas_id IN (SELECT kelas_id FROM kelas_santri WHERE santri_id = ? AND status = 'aktif')
+                ORDER BY k.created_at DESC LIMIT 5
+            `).bind(santriData.id).all();
 
             return successResponse(c, {
-                rekap_absensi: rekapAbsensi || { hadir: 0, izin: 0, sakit: 0, alfa: 0 },
-                jurnal_terbaru: jurnalTerbaruData.results || [],
+                rekap_absensi: rekapAbsensi || { hadir: 0, izin: 0, sakit: 0, alfa: 0, cuti: 0 },
+                recent_activities: recentActivitiesData.results || [],
+                jurnal_terbaru: recentActivitiesData.results || [],
                 current_session: currentSession,
                 sessions: sessions
             });

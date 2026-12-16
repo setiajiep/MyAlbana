@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
@@ -48,6 +48,14 @@ function NotFound() {
     );
 }
 
+function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {
+    const { user } = useAuth();
+    if (user?.role && !roles.includes(user.role)) {
+        return <Navigate to="/dashboard" replace />;
+    }
+    return <>{children}</>;
+}
+
 export function AppRouter() {
     return (
         <BrowserRouter>
@@ -65,21 +73,21 @@ export function AppRouter() {
                     {/* Dashboard routes */}
                     <Route path="/dashboard" element={<DashboardLayout />}>
                         <Route index element={<DashboardPage />} />
-                        <Route path="santri" element={<SantriPage />} />
-                        <Route path="validasi" element={<ValidasiSantriPage />} />
-                        <Route path="guru" element={<GuruPage />} />
+                        <Route path="santri" element={<RoleGuard roles={['admin', 'guru']}><SantriPage /></RoleGuard>} />
+                        <Route path="validasi" element={<RoleGuard roles={['admin']}><ValidasiSantriPage /></RoleGuard>} />
+                        <Route path="guru" element={<RoleGuard roles={['admin']}><GuruPage /></RoleGuard>} />
                         <Route path="kitab" element={<KitabPage />} />
                         <Route path="absensi" element={<AbsensiPage />} />
-                        <Route path="jurnal" element={<JurnalPengajianPage />} />
-                        <Route path="users" element={<UserManagementPage />} />
-                        <Route path="landing" element={<LandingContentPage />} />
+                        <Route path="jurnal" element={<RoleGuard roles={['admin', 'guru']}><JurnalPengajianPage /></RoleGuard>} />
+                        <Route path="users" element={<RoleGuard roles={['admin']}><UserManagementPage /></RoleGuard>} />
+                        <Route path="landing" element={<RoleGuard roles={['admin']}><LandingContentPage /></RoleGuard>} />
 
                         {/* New Modules */}
                         <Route path="kelas" element={<KelasDetailPage />} />
                         <Route path="kelas/:id" element={<KelasDetailPage />} />
-                        <Route path="sesi" element={<SesiPage />} />
+                        <Route path="sesi" element={<RoleGuard roles={['admin']}><SesiPage /></RoleGuard>} />
                         <Route path="kelas/:id/target-harian" element={<TargetHarianPage />} />
-                        <Route path="alumni" element={<AlumniPage />} />
+                        <Route path="alumni" element={<RoleGuard roles={['admin']}><AlumniPage /></RoleGuard>} />
                         <Route path="pengajuan" element={<PengajuanPage />} />
                         <Route path="profile" element={<ProfilePage />} />
                         <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />

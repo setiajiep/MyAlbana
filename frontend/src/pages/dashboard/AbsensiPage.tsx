@@ -242,9 +242,9 @@ export function AbsensiPage() {
         finally { setRekapLoading(false); }
     };
 
-    useEffect(() => { if (kelasId) fetchSantriInKelas(); }, [kelasId]);
+    useEffect(() => { if (canInput && kelasId) fetchSantriInKelas(); }, [canInput, kelasId]);
     useEffect(() => {
-        if (!kelasId || !sesiId || !tanggal || santriList.length === 0) return;
+        if (!canInput || !kelasId || !sesiId || !tanggal || santriList.length === 0) return;
         Promise.all([
             absensiService.getAll({ kelas_id: kelasId, sesi_id: sesiId, tanggal, limit: 200 }),
             canInput ? absensiService.getIzin({ tanggal }) : Promise.resolve([])

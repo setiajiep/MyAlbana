@@ -124,6 +124,34 @@ kelas.get('/:id/santri', authMiddleware, async (c) => {
          WHERE ks.kelas_id = ?${whereExtra}
          ORDER BY CASE WHEN ks.status = 'aktif' THEN 0 ELSE 1 END, s.nama ASC`
     ).bind(...params).all();
+
+    if (user.role === 'santri') {
+        const sanitized = (results.results || []).map((row: any) => {
+            if (row.user_id === user.userId) return row;
+            let fotoUrl: string | null = null;
+            try {
+                const parsed = typeof row.profil_lengkap === 'string'
+                    ? JSON.parse(row.profil_lengkap)
+                    : row.profil_lengkap;
+                fotoUrl = parsed?.foto_url || null;
+            } catch {
+                fotoUrl = null;
+            }
+            return {
+                id: row.id,
+                user_id: row.user_id,
+                nama: row.nama,
+                desa: row.desa,
+                daerah: row.daerah,
+                status: row.status,
+                periode_id: row.periode_id,
+                bergabung_pada: row.bergabung_pada,
+                profil_lengkap: fotoUrl ? JSON.stringify({ foto_url: fotoUrl }) : null,
+            };
+        });
+        return successResponse(c, sanitized);
+    }
+
     return successResponse(c, results.results);
 });
 
