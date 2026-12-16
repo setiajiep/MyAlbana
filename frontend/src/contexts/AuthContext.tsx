@@ -7,15 +7,19 @@ interface AuthContextType {
     token: string | null;
     isLoading: boolean;
     isAuthenticated: boolean;
+    isPreviewing: boolean;
     login: (email: string, password: string) => Promise<void>;
     logout: () => void;
     updateUser: (partial: Partial<User>) => void;
+    startPreview: (payload: { user_id?: number; santri_id?: number }) => Promise<void>;
+    stopPreview: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [token, setToken] = useState<string | null>(() => localStorage.getItem('myalbana_token'));
+    const [isPreviewing, setIsPreviewing] = useState<boolean>(() => !!localStorage.getItem('myalbana_admin_token'));
     const [user, setUser] = useState<User | null>(() => {
         const storedToken = localStorage.getItem('myalbana_token');
         const storedUser = localStorage.getItem('myalbana_user');
@@ -43,6 +47,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(null);
         localStorage.removeItem('myalbana_token');
         localStorage.removeItem('myalbana_user');
+        localStorage.removeItem('myalbana_admin_token'); localStorage.removeItem('myalbana_admin_user'); setIsPreviewing(false);
+    };
+
+    const startPreview = async (payload: { user_id?: number; santri_id?: number }) => {
+        const data = await authService.impersonate(payload);
+        if (!localStorage.getItem('myalbana_admin_token') && token && user) { localStorage.setItem('myalbana_admin_token', token); localStorage.setItem('myalbana_admin_user', JSON.stringify(user)); }
+        setToken(data.token); setUser(data.user); setIsPreviewing(true);
+        localStorage.setItem('myalbana_token', data.token); localStorage.setItem('myalbana_user', JSON.stringify(data.user));
+    };
+
+    const stopPreview = () => {
+        const t = localStorage.getItem('myalbana_admin_token'), u = localStorage.getItem('myalbana_admin_user');
+        localStorage.removeItem('myalbana_admin_token'); localStorage.removeItem('myalbana_admin_user'); setIsPreviewing(false);
+        if (t && u) { setToken(t); setUser(JSON.parse(u) as User); localStorage.setItem('myalbana_token', t); localStorage.setItem('myalbana_user', u); }
+        else logout();
     };
 
     const updateUser = (partial: Partial<User>) => {
@@ -60,9 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             token,
             isLoading,
             isAuthenticated: !!token && !!user,
+            isPreviewing,
             login,
             logout,
             updateUser,
+            startPreview,
+            stopPreview,
         }}>
             {children}
         </AuthContext.Provider>

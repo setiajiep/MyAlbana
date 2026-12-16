@@ -46,4 +46,9 @@ export const authService = {
         const res = await apiClient.put('/api/users/security', data);
         return res.data;
     },
+
+    async impersonate(payload: { user_id?: number; santri_id?: number }): Promise<{ token: string; user: User }> {
+        const res = await apiClient.post('/api/auth/impersonate', payload);
+        return res.data.data;
+    },
 };

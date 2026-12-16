@@ -3,7 +3,7 @@ import type { Env } from '../types/env.d';
 import { signJWT } from '../utils/jwt';
 import { hashPassword, comparePassword } from '../utils/password';
 import { successResponse, errorResponse } from '../utils/response';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole } from '../middleware/auth.middleware';
 import { sendEmail } from '../utils/email';
 
 const auth = new Hono<{ Bindings: Env }>();
@@ -141,6 +141,50 @@ auth.get('/me', authMiddleware, async (c) => {
 
     if (!user) return errorResponse(c, 'Not Found', 'User tidak ditemukan', 404);
     return successResponse(c, user);
+});
+
+// POST /api/auth/impersonate - Admin preview as non-admin user (santri/guru)
+auth.post('/impersonate', authMiddleware, requireRole('admin'), async (c) => {
+    try {
+        const jwtUser = c.get('user');
+        const body = await c.req.json().catch(() => ({}));
+        const userId = body.user_id ? Number(body.user_id) : 0;
+        const santriId = body.santri_id ? Number(body.santri_id) : 0;
+
+        let target: { id: number; email: string; name: string; role: string; status: string } | null = null;
+        if (userId > 0) {
+            target = await c.env.DB.prepare(
+                'SELECT id, email, name, role, status FROM users WHERE id = ?'
+            ).bind(userId).first();
+        } else if (santriId > 0) {
+            target = await c.env.DB.prepare(
+                'SELECT u.id, u.email, u.name, u.role, u.status FROM users u JOIN santri s ON s.user_id = u.id WHERE s.id = ?'
+            ).bind(santriId).first();
+        } else {
+            return errorResponse(c, 'Validation Error', 'user_id atau santri_id wajib diisi', 422);
+        }
+
+        if (!target) return errorResponse(c, 'Not Found', 'Akun pengguna tidak ditemukan', 404);
+        if (target.status !== 'active') return errorResponse(c, 'Account inactive', 'Akun pengguna tidak aktif', 400);
+        if (target.role === 'admin') return errorResponse(c, 'Forbidden', 'Mode preview hanya untuk akun santri atau guru', 403);
+
+        const now = Math.floor(Date.now() / 1000);
+        const token = await signJWT({
+            userId: target.id,
+            role: target.role as 'guru' | 'santri',
+            iat: now,
+            exp: now + (2 * 60 * 60),
+            impersonatedBy: jwtUser.userId,
+        }, c.env.JWT_SECRET);
+
+        return successResponse(c, {
+            token,
+            user: { id: target.id, name: target.name, email: target.email, role: target.role },
+        }, `Mode preview aktif sebagai ${target.name}`);
+    } catch (err) {
+        console.error('Impersonate error:', err);
+        return errorResponse(c, 'Server Error', 'Gagal mengaktifkan mode preview', 500);
+    }
 });
 
 // POST /api/auth/change-password

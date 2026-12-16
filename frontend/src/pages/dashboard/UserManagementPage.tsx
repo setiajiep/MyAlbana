@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { userService } from '../../services/services';
+import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
@@ -8,11 +10,13 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
 import { 
     Edit, Trash2, Settings, UserPlus, XCircle, Search, 
-    AtSign, Shield, Filter, Users, UserCheck, ShieldAlert 
+    AtSign, Shield, Filter, Users, UserCheck, ShieldAlert, Eye 
 } from 'lucide-react';
 import type { UserModel } from '../../types/models';
 
 export function UserManagementPage() {
+    const navigate = useNavigate();
+    const { startPreview } = useAuth();
     const [list, setList] = useState<UserModel[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -292,6 +296,25 @@ export function UserManagementPage() {
                                     </td>
                                     <td data-label="Aksi">
                                         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                                            {u.role !== 'admin' && u.status === 'active' && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-ghost btn-sm"
+                                                    onClick={async () => {
+                                                        try {
+                                                            await startPreview({ user_id: u.id });
+                                                            navigate('/dashboard');
+                                                        } catch (err: any) {
+                                                            addToast('error', err.response?.data?.message || 'Gagal membuka mode preview');
+                                                        }
+                                                    }}
+                                                    title={`Preview tampilan ${u.role}`}
+                                                    aria-label={`Preview ${u.name}`}
+                                                    style={{ width: 34, height: 34, padding: 0, borderRadius: 10, background: 'var(--primary-glow)', color: 'var(--primary)' }}
+                                                >
+                                                    <Eye size={16} />
+                                                </button>
+                                            )}
                                             <button 
                                                 className="btn btn-ghost btn-sm" 
                                                 onClick={() => openEdit(u)} 

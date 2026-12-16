@@ -3,6 +3,7 @@ import { Outlet, Navigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { BottomNav } from './BottomNav';
+import { PreviewBanner } from './PreviewBanner';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 
@@ -33,6 +34,7 @@ export function DashboardLayout() {
                     onMenuClick={() => setSidebarOpen(true)}
                     onCollapseToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
                 />
+                <PreviewBanner />
                 <main className="page-container animate-fade-in">
                     <Outlet />
                 </main>

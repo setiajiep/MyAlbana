@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
@@ -10,7 +11,7 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
 import { useDebounce } from '../../hooks/useDebounce';
 import { ToastContainer } from '../../components/ui/Toast';
-import { Search, Edit, Trash2, Users, MapPin, XCircle, Phone, UserCheck } from 'lucide-react';
+import { Search, Edit, Trash2, Users, MapPin, XCircle, Phone, UserCheck, Eye } from 'lucide-react';
 import type { Santri } from '../../types/models';
 
 const formatWaUrl = (raw?: string) => {
@@ -22,7 +23,8 @@ const formatWaUrl = (raw?: string) => {
 };
 
 export function SantriPage() {
-    const { user } = useAuth();
+    const navigate = useNavigate();
+    const { user, startPreview } = useAuth();
     const isAdmin = user?.role === 'admin';
     const [santriList, setSantriList] = useState<Santri[]>([]);
     const [loading, setLoading] = useState(true);
@@ -275,6 +277,25 @@ export function SantriPage() {
                                             borderTop: '1px solid var(--border-light)'
                                         }}
                                     >
+                                        {s.user_id && s.status === 'aktif' && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost btn-sm"
+                                                onClick={async () => {
+                                                    try {
+                                                        await startPreview({ santri_id: s.id });
+                                                        navigate('/dashboard');
+                                                    } catch (err: any) {
+                                                        addToast('error', err.response?.data?.message || 'Gagal membuka preview santri');
+                                                    }
+                                                }}
+                                                title="Preview Tampilan Santri"
+                                                aria-label={`Preview ${s.nama}`}
+                                                style={{ width: 44, height: 44, padding: 0, color: 'var(--primary)', background: 'var(--primary-glow)', border: '1px solid var(--border)' }}
+                                            >
+                                                <Eye size={16} />
+                                            </button>
+                                        )}
                                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(s)} title="Edit Profil" aria-label={`Edit ${s.nama}`} style={{ width: 44, height: 44, padding: 0, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
                                             <Edit size={16} />
                                         </button>
