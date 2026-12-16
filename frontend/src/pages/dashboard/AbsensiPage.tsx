@@ -1305,7 +1305,7 @@ export function AbsensiPage() {
                                         <div key={k.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.santri_nama}</div>
-                                                <Badge variant={k.status_approval === 'disetujui' ? 'success' : k.status_approval === 'ditolak' ? 'danger' : 'warning'}>
+                                                <Badge variant={k.status_approval === 'disetujui' ? 'success' : k.status_approval === 'ditolak' ? 'error' : 'warning'}>
                                                     {k.status_approval.toUpperCase()}
                                                 </Badge>
                                             </div>

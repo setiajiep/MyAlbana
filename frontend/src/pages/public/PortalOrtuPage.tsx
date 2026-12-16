@@ -82,7 +82,7 @@ export function PortalOrtuPage() {
                         </button>
                     </form>
                     {error && (
-                        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: '#fee2e2', color: '#991b1b', fontSize: 13, fontWeight: 600 }}>
+                        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--danger-bg)', color: 'var(--danger-fg)', fontSize: 13, fontWeight: 600 }}>
                             {error}
                         </div>
                     )}

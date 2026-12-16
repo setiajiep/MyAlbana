@@ -5,6 +5,8 @@
   --primary-glow: rgba(5, 150, 105, 0.09);
   --accent-gold: #d97706;
   --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-fg: #991b1b;
 
   /* Background & Surface — Clean Airy Mint-White */
   --background: #f7faf8;
