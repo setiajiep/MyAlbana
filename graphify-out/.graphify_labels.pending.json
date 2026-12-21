@@ -1,11 +1,11 @@
 {
   "0": "react",
   "1": "index.ts",
-  "2": "SantriPage.tsx",
+  "2": "SantriEditModal.tsx",
   "3": "frontend/package.json",
   "4": "router.tsx",
   "5": "useAuth",
-  "6": "AbsensiPage.tsx",
+  "6": "DashboardPage.tsx",
   "7": "KelasDetailPage",
   "8": "compilerOptions",
   "9": "backend/package.json",
@@ -26,5 +26,7 @@
   "24": "React + TypeScript + Vite",
   "25": "PengajuanPage",
   "26": "Button.tsx",
-  "27": "frontend/tsconfig.json"
+  "27": "frontend/tsconfig.json",
+  "28": "UserManagementPage",
+  "29": "AlumniPage"
 }
