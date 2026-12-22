@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c122288d`
+- Built from commit: `3f72b495`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -64,12 +64,12 @@
   structure.md → backend/src/utils/response.ts
 - `Keputusan Arsitektur Kunci` --references--> `successResponse()`  [INFERRED]
   structure.md → backend/src/utils/response.ts
-- `RoleGuard()` --calls--> `useAuth()`  [EXTRACTED]
-  frontend/src/router.tsx → frontend/src/contexts/AuthContext.tsx
-- `AppRouter()` --calls--> `DashboardLayout()`  [EXTRACTED]
-  frontend/src/router.tsx → frontend/src/components/layout/DashboardLayout.tsx
-- `AppRouter()` --calls--> `LoadingSpinner()`  [EXTRACTED]
-  frontend/src/router.tsx → frontend/src/components/ui/LoadingSpinner.tsx
+- `AbsensiPage()` --calls--> `Badge()`  [EXTRACTED]
+  frontend/src/pages/dashboard/AbsensiPage.tsx → frontend/src/components/ui/Badge.tsx
+- `JurnalPengajianPage()` --calls--> `Badge()`  [EXTRACTED]
+  frontend/src/pages/dashboard/JurnalPengajianPage.tsx → frontend/src/components/ui/Badge.tsx
+- `HubCardPremium()` --calls--> `Badge()`  [EXTRACTED]
+  frontend/src/pages/dashboard/kelas/KelasDetailPage.tsx → frontend/src/components/ui/Badge.tsx
 
 ## Import Cycles
 - None detected.
