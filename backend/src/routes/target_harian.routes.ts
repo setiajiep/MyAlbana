@@ -8,19 +8,39 @@ const targetHarian = new Hono<{ Bindings: Env }>();
 // GET /api/target-harian/:kelas_id
 targetHarian.get('/:kelas_id', authMiddleware, async (c) => {
     const kelas_id = parseInt(c.req.param('kelas_id'));
+    const reqPeriode = c.req.query('periode_id');
 
     try {
-        // 1. Fetch Class and its Teacher Segments
+        // 1. Fetch Class and its Teacher Segments (scoped to active or requested periode)
         const kelas = await c.env.DB.prepare('SELECT * FROM kelas WHERE id = ?').bind(kelas_id).first<any>();
         if (!kelas) return errorResponse(c, 'Not Found', 'Kelas tidak ditemukan');
+
+        let whereExtra = '';
+        const params: any[] = [kelas_id];
+
+        if (reqPeriode !== 'all') {
+            let targetPeriodeId: number | null = null;
+            if (reqPeriode && !isNaN(Number(reqPeriode))) {
+                targetPeriodeId = Number(reqPeriode);
+            } else {
+                const activePeriode = await c.env.DB.prepare(
+                    "SELECT id FROM kelas_kitab WHERE kelas_id = ? ORDER BY CASE WHEN status = 'aktif' THEN 0 ELSE 1 END, tahun DESC, start_date DESC LIMIT 1"
+                ).bind(kelas_id).first<{ id: number }>();
+                targetPeriodeId = activePeriode?.id || null;
+            }
+            if (targetPeriodeId) {
+                whereExtra = ' AND (kg.periode_id = ? OR (kg.periode_id IS NULL AND kg.kitab_id = (SELECT kitab_id FROM kelas_kitab WHERE id = ?)))';
+                params.push(targetPeriodeId, targetPeriodeId);
+            }
+        }
 
         const allPacing = await c.env.DB.prepare(`
             SELECT kg.*, g.nama as nama_guru, kt.nama_kitab 
             FROM kelas_guru kg
             JOIN guru g ON kg.guru_id = g.id
             LEFT JOIN kitab kt ON kg.kitab_id = kt.id
-            WHERE kg.kelas_id = ?
-        `).bind(kelas_id).all();
+            WHERE kg.kelas_id = ?${whereExtra}
+        `).bind(...params).all();
 
         const pacingRows = allPacing.results as any[];
         if (pacingRows.length === 0) {
