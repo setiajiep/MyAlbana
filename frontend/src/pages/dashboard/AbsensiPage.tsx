@@ -212,7 +212,7 @@ export function AbsensiPage() {
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
     const [rfidUid, setRfidUid] = useState('');
     const [rfidScanning, setRfidScanning] = useState(false);
-    const [lastTapped, setLastTapped] = useState<{ santri: SantriWithRfid; time: string } | null>(null);
+    const [lastTapped, setLastTapped] = useState<{ santri: SantriWithRfid; time: string; alreadyRecorded?: boolean } | null>(null);
     const [rfidLogs, setRfidLogs] = useState<Array<{ santri: SantriWithRfid; time: string }>>([]);
     const [unregisteredUid, setUnregisteredUid] = useState<string | null>(null);
     const [pairSantriId, setPairSantriId] = useState<number>(0);
@@ -523,13 +523,13 @@ export function AbsensiPage() {
             const nowStr = res?.data?.waktu_absen || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (res?.data?.already_recorded) {
                 playBeep(false);
-                setLastTapped({ santri, time: nowStr });
+                setLastTapped({ santri, time: nowStr, alreadyRecorded: true });
                 addToast('warning', res?.message || `${santri?.nama || 'Santri'} sudah tercatat absen pada sesi ini`);
                 setRfidUid('');
                 return;
             }
             playBeep(true);
-            setLastTapped({ santri, time: nowStr });
+            setLastTapped({ santri, time: nowStr, alreadyRecorded: false });
             setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);
             if (santri?.id) {
                 setRecords(prev => ({
@@ -1083,26 +1083,46 @@ export function AbsensiPage() {
                         <div className="card" style={{
                             padding: 0,
                             overflow: 'hidden',
-                            border: '2px solid var(--primary)',
+                            border: `2px solid ${lastTapped.alreadyRecorded ? '#d97706' : 'var(--primary)'}`,
                             background: 'var(--surface)',
                             display: 'flex',
-                            alignItems: 'stretch',
-                            minHeight: 140
+                            flexDirection: 'column',
+                            alignItems: 'stretch'
                         }}>
-                            <div style={{ width: 112, flexShrink: 0, background: 'var(--surface-hover)', borderRight: '1px solid var(--border-light)' }}>
-                                <SantriAvatar santri={lastTapped.santri} width="100%" height="100%" size={90} borderRadius={0} objectFit="contain" objectPosition="center" />
+                            <div style={{
+                                width: '100%',
+                                height: 340,
+                                background: 'var(--surface-hover)',
+                                borderBottom: '1px solid var(--border-light)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 8
+                            }}>
+                                <SantriAvatar
+                                    key={`tapped-${lastTapped.santri?.id}-${lastTapped.time}`}
+                                    santri={lastTapped.santri}
+                                    width="100%"
+                                    height="100%"
+                                    size={140}
+                                    borderRadius={12}
+                                    objectFit="contain"
+                                    objectPosition="center"
+                                />
                             </div>
-                            <div style={{ flex: 1, minWidth: 0, padding: '16px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, background: 'var(--primary-glow)' }}>
+                            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--primary-glow)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                                    <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--primary)' }}>
-                                        Selamat Datang,
+                                    <span style={{ fontSize: 13, fontWeight: 800, color: lastTapped.alreadyRecorded ? '#b45309' : 'var(--primary)' }}>
+                                        {lastTapped.alreadyRecorded ? 'Sudah Tercatat Sebelumnya' : 'Selamat Datang,'}
                                     </span>
-                                    <Badge variant="success">HADIR · {lastTapped.time} WIB</Badge>
+                                    <Badge variant={lastTapped.alreadyRecorded ? 'warning' : 'success'}>
+                                        {lastTapped.alreadyRecorded ? 'SUDAH ABSEN' : 'HADIR'} · {lastTapped.time} WIB
+                                    </Badge>
                                 </div>
-                                <div style={{ fontSize: 21, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, wordBreak: 'break-word' }}>
+                                <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, wordBreak: 'break-word' }}>
                                     {lastTapped.santri?.nama}
                                 </div>
-                                <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
                                     {[lastTapped.santri?.desa !== '-' ? lastTapped.santri?.desa : '', lastTapped.santri?.daerah !== '-' ? lastTapped.santri?.daerah : ''].filter(Boolean).join(', ') || '-'}
                                 </div>
                             </div>

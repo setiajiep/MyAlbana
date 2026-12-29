@@ -44,6 +44,7 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
         >
             {photoUrl && !imgError ? (
                 <img
+                    key={photoUrl}
                     src={photoUrl}
                     alt={santri?.nama || 'Foto Santri'}
                     onError={() => setImgError(true)}
