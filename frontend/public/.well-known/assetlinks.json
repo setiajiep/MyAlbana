@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.sch.ponpesburhanalbana.myalbana",
+      "sha256_cert_fingerprints": [
+        "1B:3A:DA:45:2C:B5:C2:66:84:05:EF:2C:0C:AB:45:7E:B5:F8:F0:F0:AE:16:77:3D:C5:8D:85:68:34:6C:40:B3"
+      ]
+    }
+  }
+]

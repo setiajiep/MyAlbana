@@ -1,0 +1,64 @@
+name: Build MyAlbana Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android-twa/**'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/myalbana.p12"
+
+      - name: Build Release APK
+        working-directory: android-twa
+        env:
+          MYALBANA_KEYSTORE_FILE: ${{ runner.temp }}/myalbana.p12
+          MYALBANA_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          MYALBANA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          cp android-twa/app/build/outputs/apk/release/app-release.apk MyAlbana-v2.0.5.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyAlbana-APK
+          path: MyAlbana-v2.0.5.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v2.0.5
+          name: MyAlbana Android v2.0.5
+          body: Aplikasi Android TWA MyAlbana (full-screen Chrome engine, Web NFC & auto-update dari ponpesburhanalbana.web.id).
+          files: MyAlbana-v2.0.5.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
