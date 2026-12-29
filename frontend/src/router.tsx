@@ -22,7 +22,9 @@ function lazyWithRetry<T>(
         } catch (err) {
             if (!sessionStorage.getItem(key)) {
                 sessionStorage.setItem(key, '1');
-                window.location.reload();
+                const url = new URL(window.location.href);
+                url.searchParams.set('_r', String(Date.now()));
+                window.location.replace(url.toString());
                 return new Promise<{ default: ComponentType }>(() => {});
             }
             sessionStorage.removeItem(key);
