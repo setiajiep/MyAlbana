@@ -1,66 +1,32 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { isLimitedAdmin } from './utils/permissions';
 import { DashboardLayout } from './components/layout/DashboardLayout';
-import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { LandingPage } from './pages/public/LandingPage';
-
-function lazyWithRetry<T>(
-    factory: () => Promise<T>,
-    pick: (m: T) => ComponentType
-) {
-    return lazy(async () => {
-        const key = 'myalbana_chunk_reloaded';
-        try {
-            const mod = await factory();
-            if (!mod) throw new Error('Empty module');
-            const comp = pick(mod);
-            if (!comp) throw new Error('Missing component export');
-            sessionStorage.removeItem(key);
-            return { default: comp };
-        } catch (err) {
-            if (!sessionStorage.getItem(key)) {
-                sessionStorage.setItem(key, '1');
-                const url = new URL(window.location.href);
-                url.searchParams.set('_r', String(Date.now()));
-                window.location.replace(url.toString());
-                return new Promise<{ default: ComponentType }>(() => {});
-            }
-            sessionStorage.removeItem(key);
-            throw err;
-        }
-    });
-}
-
-// Public pages (lazy loaded)
-const LoginPage = lazyWithRetry(() => import('./pages/public/LoginPage'), m => m.LoginPage);
-const RegisterPage = lazyWithRetry(() => import('./pages/public/RegisterPage'), m => m.RegisterPage);
-const ForgotPasswordPage = lazyWithRetry(() => import('./pages/public/ForgotPasswordPage'), m => m.ForgotPasswordPage);
-const ResetPasswordPage = lazyWithRetry(() => import('./pages/public/ResetPasswordPage'), m => m.ResetPasswordPage);
-const PortalOrtuPage = lazyWithRetry(() => import('./pages/public/PortalOrtuPage'), m => m.PortalOrtuPage);
-
-// Dashboard pages (lazy loaded)
-const DashboardPage = lazyWithRetry(() => import('./pages/dashboard/DashboardPage'), m => m.DashboardPage);
-const SantriPage = lazyWithRetry(() => import('./pages/dashboard/SantriPage'), m => m.SantriPage);
-const ValidasiSantriPage = lazyWithRetry(() => import('./pages/dashboard/ValidasiSantriPage'), m => m.ValidasiSantriPage);
-const GuruPage = lazyWithRetry(() => import('./pages/dashboard/GuruPage'), m => m.GuruPage);
-const KitabPage = lazyWithRetry(() => import('./pages/dashboard/KitabPage'), m => m.KitabPage);
-const AbsensiPage = lazyWithRetry(() => import('./pages/dashboard/AbsensiPage'), m => m.AbsensiPage);
-const JurnalPengajianPage = lazyWithRetry(() => import('./pages/dashboard/JurnalPengajianPage'), m => m.JurnalPengajianPage);
-const UserManagementPage = lazyWithRetry(() => import('./pages/dashboard/UserManagementPage'), m => m.UserManagementPage);
-const LandingContentPage = lazyWithRetry(() => import('./pages/dashboard/LandingContentPage'), m => m.LandingContentPage);
-
-// New Dashboard pages (lazy loaded)
-const KelasDetailPage = lazyWithRetry(() => import('./pages/dashboard/kelas/KelasDetailPage'), m => m.KelasDetailPage);
-const SesiPage = lazyWithRetry(() => import('./pages/dashboard/sesi/SesiPage'), m => m.SesiPage);
-const TargetHarianPage = lazyWithRetry(() => import('./pages/dashboard/TargetHarianPage'), m => m.TargetHarianPage);
-const AlumniPage = lazyWithRetry(() => import('./pages/dashboard/alumni/AlumniPage'), m => m.AlumniPage);
-const PengajuanPage = lazyWithRetry(() => import('./pages/dashboard/pengajuan/PengajuanPage'), m => m.PengajuanPage);
-const ProfilePage = lazyWithRetry(() => import('./pages/dashboard/ProfilePage'), m => m.ProfilePage);
-const JadwalMengajarPage = lazyWithRetry(() => import('./pages/dashboard/JadwalMengajarPage'), m => m.JadwalMengajarPage);
-const TerobosanPage = lazyWithRetry(() => import('./pages/dashboard/TerobosanPage'), m => m.TerobosanPage);
-const PerizinanPage = lazyWithRetry(() => import('./pages/dashboard/PerizinanPage'), m => m.PerizinanPage);
+import { LoginPage } from './pages/public/LoginPage';
+import { RegisterPage } from './pages/public/RegisterPage';
+import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
+import { PortalOrtuPage } from './pages/public/PortalOrtuPage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { SantriPage } from './pages/dashboard/SantriPage';
+import { ValidasiSantriPage } from './pages/dashboard/ValidasiSantriPage';
+import { GuruPage } from './pages/dashboard/GuruPage';
+import { KitabPage } from './pages/dashboard/KitabPage';
+import { AbsensiPage } from './pages/dashboard/AbsensiPage';
+import { JurnalPengajianPage } from './pages/dashboard/JurnalPengajianPage';
+import { UserManagementPage } from './pages/dashboard/UserManagementPage';
+import { LandingContentPage } from './pages/dashboard/LandingContentPage';
+import { KelasDetailPage } from './pages/dashboard/kelas/KelasDetailPage';
+import { SesiPage } from './pages/dashboard/sesi/SesiPage';
+import { TargetHarianPage } from './pages/dashboard/TargetHarianPage';
+import { AlumniPage } from './pages/dashboard/alumni/AlumniPage';
+import { PengajuanPage } from './pages/dashboard/pengajuan/PengajuanPage';
+import { ProfilePage } from './pages/dashboard/ProfilePage';
+import { JadwalMengajarPage } from './pages/dashboard/JadwalMengajarPage';
+import { TerobosanPage } from './pages/dashboard/TerobosanPage';
+import { PerizinanPage } from './pages/dashboard/PerizinanPage';
 
 function NotFound() {
     return (
@@ -92,8 +58,7 @@ export function AppRouter() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                <Suspense fallback={<LoadingSpinner fullPage message="Memuat halaman MyAlbana..." />}>
-                    <Routes>
+                <Routes>
                     {/* Public routes */}
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />
@@ -129,7 +94,6 @@ export function AppRouter() {
 
                     <Route path="*" element={<NotFound />} />
                 </Routes>
-                </Suspense>
             </AuthProvider>
         </BrowserRouter>
     );
