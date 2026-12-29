@@ -54,6 +54,7 @@ export function JurnalPengajianPage() {
     const [kelasList, setKelasList] = useState<KelasOption[]>([]);
     const [sesiList, setSesiList] = useState<SesiOption[]>([]);
     const [guruList, setGuruList] = useState<GuruOption[]>([]);
+    const [activeKitabId, setActiveKitabId] = useState<number>(0);
 
     // Filter & Form state
     const [filterKelas, setFilterKelas] = useState<number>(initialKelas);
@@ -77,7 +78,7 @@ export function JurnalPengajianPage() {
         tanggal: new Date().toISOString().split('T')[0],
         kelas_id: filterKelas || kelasList[0]?.id || 0,
         sesi_id: sesiList[0]?.id || 0,
-        kitab_id: kitabList[0]?.id || 0,
+        kitab_id: activeKitabId || kitabList[0]?.id || 0,
         jilid: 1,
         halaman: '',
         catatan: '',
@@ -131,6 +132,7 @@ export function JurnalPengajianPage() {
                 setSesiList(activeSesi);
                 setGuruList(gRes.data || []);
 
+                const resolvedKelasId = parseInt(searchParams.get('kelas_id') || '0') || klRes.data[0]?.id || 0;
                 if (klRes.data.length > 0) {
                     const fromUrl = parseInt(searchParams.get('kelas_id') || '0');
                     if (fromUrl) {
@@ -140,8 +142,19 @@ export function JurnalPengajianPage() {
                         setForm(f => ({ ...f, kelas_id: klRes.data[0].id }));
                     }
                 }
+                let defaultKitabId = kRes.data[0]?.id || 0;
+                if (resolvedKelasId) {
+                    try {
+                        const kkRes = await kelasService.getKitab(resolvedKelasId);
+                        const activePeriode = (kkRes.data || []).find((kk: { status?: string; kitab_id?: number }) => kk.status === 'aktif');
+                        if (activePeriode?.kitab_id) {
+                            defaultKitabId = activePeriode.kitab_id;
+                        }
+                    } catch { /* fallback to first kitab */ }
+                }
+                setActiveKitabId(defaultKitabId);
                 if (activeSesi.length > 0) setForm(f => ({ ...f, sesi_id: activeSesi[0].id }));
-                if (kRes.data.length > 0) setForm(f => ({ ...f, kitab_id: kRes.data[0].id }));
+                if (defaultKitabId) setForm(f => ({ ...f, kitab_id: defaultKitabId }));
                 if (user?.role === 'admin' && gRes.data.length > 0) setForm(f => ({ ...f, guru_id: gRes.data[0].id }));
             } catch { /* ignore metadata prefetch failure */ }
         };
