@@ -135,8 +135,16 @@ export function AbsensiPage() {
     const settingInputRef = useRef<HTMLInputElement | null>(null);
     const webNfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
     const [nfcListening, setNfcListening] = useState(false);
+    const nfcListeningRef = useRef(false);
     const nfcAbortRef = useRef<AbortController | null>(null);
     const onNfcUidRef = useRef<(uid: string) => void>(() => { });
+
+    const focusRfidInputIfDesktop = (ref: React.RefObject<HTMLInputElement | null>, delay = 60) => {
+        if (nfcListeningRef.current) return;
+        const isDesktop = typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(pointer: fine)').matches;
+        if (!isDesktop) return;
+        setTimeout(() => ref.current?.focus(), delay);
+    };
 
     const formatNfcSerial = (serialNumber: string): string => {
         const clean = String(serialNumber || '').trim().toLowerCase();
@@ -153,6 +161,7 @@ export function AbsensiPage() {
             nfcAbortRef.current.abort();
             nfcAbortRef.current = null;
         }
+        nfcListeningRef.current = false;
         setNfcListening(false);
     };
 
@@ -364,10 +373,10 @@ export function AbsensiPage() {
     useEffect(() => {
         if (tab === 'rfid') {
             if (rfidSubMode === 'scan') {
-                setTimeout(() => rfidInputRef.current?.focus(), 80);
+                focusRfidInputIfDesktop(rfidInputRef, 80);
             } else {
                 if (!settingSantriId && santriList.length > 0) setSettingSantriId(santriList[0].id);
-                setTimeout(() => settingInputRef.current?.focus(), 80);
+                focusRfidInputIfDesktop(settingInputRef, 80);
             }
         } else {
             stopNfcScan();
@@ -396,7 +405,7 @@ export function AbsensiPage() {
             setSettingRfidUid('');
         } finally {
             setSettingSaving(false);
-            setTimeout(() => settingInputRef.current?.focus(), 60);
+            focusRfidInputIfDesktop(settingInputRef, 60);
         }
     };
 
@@ -436,7 +445,7 @@ export function AbsensiPage() {
             setRfidUid('');
         } finally {
             setRfidScanning(false);
-            setTimeout(() => rfidInputRef.current?.focus(), 60);
+            focusRfidInputIfDesktop(rfidInputRef, 60);
         }
     };
 
@@ -471,8 +480,11 @@ export function AbsensiPage() {
             nfcAbortRef.current = controller;
             const ndef = new (window as any).NDEFReader();
             await ndef.scan({ signal: controller.signal });
+            nfcListeningRef.current = true;
             setNfcListening(true);
-            addToast('success', 'NFC Android aktif! Tempelkan kartu ke belakang HP.');
+            rfidInputRef.current?.blur();
+            settingInputRef.current?.blur();
+            addToast('success', 'NFC Android aktif! Tempelkan kartu di belakang HP.');
 
             ndef.addEventListener('readingerror', () => {
                 playBeep(false);
@@ -525,7 +537,7 @@ export function AbsensiPage() {
             addToast('error', err?.response?.data?.message || 'Gagal memasangkan kartu RFID');
         } finally {
             setPairing(false);
-            setTimeout(() => rfidInputRef.current?.focus(), 60);
+            focusRfidInputIfDesktop(rfidInputRef, 60);
         }
     };
 
@@ -871,7 +883,6 @@ export function AbsensiPage() {
                                         value={rfidUid}
                                         onChange={e => setRfidUid(e.target.value)}
                                         disabled={rfidScanning}
-                                        autoFocus
                                         style={{ flex: '1 1 240px', minHeight: 46, fontSize: 15, fontWeight: 700, letterSpacing: '0.03em' }}
                                     />
                                     <button type="submit" className="btn btn-primary" disabled={rfidScanning || !rfidUid.trim()} style={{ minHeight: 46, padding: '0 20px' }}>
