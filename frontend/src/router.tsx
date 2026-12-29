@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { isLimitedAdmin } from './utils/permissions';
@@ -6,33 +6,58 @@ import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { LandingPage } from './pages/public/LandingPage';
 
+function lazyWithRetry<T>(
+    factory: () => Promise<T>,
+    pick: (m: T) => ComponentType
+) {
+    return lazy(async () => {
+        const key = 'myalbana_chunk_reloaded';
+        try {
+            const mod = await factory();
+            if (!mod) throw new Error('Empty module');
+            const comp = pick(mod);
+            if (!comp) throw new Error('Missing component export');
+            sessionStorage.removeItem(key);
+            return { default: comp };
+        } catch (err) {
+            if (!sessionStorage.getItem(key)) {
+                sessionStorage.setItem(key, '1');
+                window.location.reload();
+                return new Promise<{ default: ComponentType }>(() => {});
+            }
+            sessionStorage.removeItem(key);
+            throw err;
+        }
+    });
+}
+
 // Public pages (lazy loaded)
-const LoginPage = lazy(() => import('./pages/public/LoginPage').then(m => ({ default: m.LoginPage })));
-const RegisterPage = lazy(() => import('./pages/public/RegisterPage').then(m => ({ default: m.RegisterPage })));
-const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
-const ResetPasswordPage = lazy(() => import('./pages/public/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
-const PortalOrtuPage = lazy(() => import('./pages/public/PortalOrtuPage').then(m => ({ default: m.PortalOrtuPage })));
+const LoginPage = lazyWithRetry(() => import('./pages/public/LoginPage'), m => m.LoginPage);
+const RegisterPage = lazyWithRetry(() => import('./pages/public/RegisterPage'), m => m.RegisterPage);
+const ForgotPasswordPage = lazyWithRetry(() => import('./pages/public/ForgotPasswordPage'), m => m.ForgotPasswordPage);
+const ResetPasswordPage = lazyWithRetry(() => import('./pages/public/ResetPasswordPage'), m => m.ResetPasswordPage);
+const PortalOrtuPage = lazyWithRetry(() => import('./pages/public/PortalOrtuPage'), m => m.PortalOrtuPage);
 
 // Dashboard pages (lazy loaded)
-const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
-const SantriPage = lazy(() => import('./pages/dashboard/SantriPage').then(m => ({ default: m.SantriPage })));
-const ValidasiSantriPage = lazy(() => import('./pages/dashboard/ValidasiSantriPage').then(m => ({ default: m.ValidasiSantriPage })));
-const GuruPage = lazy(() => import('./pages/dashboard/GuruPage').then(m => ({ default: m.GuruPage })));
-const KitabPage = lazy(() => import('./pages/dashboard/KitabPage').then(m => ({ default: m.KitabPage })));
-const AbsensiPage = lazy(() => import('./pages/dashboard/AbsensiPage').then(m => ({ default: m.AbsensiPage })));
-const JurnalPengajianPage = lazy(() => import('./pages/dashboard/JurnalPengajianPage').then(m => ({ default: m.JurnalPengajianPage })));
-const UserManagementPage = lazy(() => import('./pages/dashboard/UserManagementPage').then(m => ({ default: m.UserManagementPage })));
-const LandingContentPage = lazy(() => import('./pages/dashboard/LandingContentPage').then(m => ({ default: m.LandingContentPage })));
+const DashboardPage = lazyWithRetry(() => import('./pages/dashboard/DashboardPage'), m => m.DashboardPage);
+const SantriPage = lazyWithRetry(() => import('./pages/dashboard/SantriPage'), m => m.SantriPage);
+const ValidasiSantriPage = lazyWithRetry(() => import('./pages/dashboard/ValidasiSantriPage'), m => m.ValidasiSantriPage);
+const GuruPage = lazyWithRetry(() => import('./pages/dashboard/GuruPage'), m => m.GuruPage);
+const KitabPage = lazyWithRetry(() => import('./pages/dashboard/KitabPage'), m => m.KitabPage);
+const AbsensiPage = lazyWithRetry(() => import('./pages/dashboard/AbsensiPage'), m => m.AbsensiPage);
+const JurnalPengajianPage = lazyWithRetry(() => import('./pages/dashboard/JurnalPengajianPage'), m => m.JurnalPengajianPage);
+const UserManagementPage = lazyWithRetry(() => import('./pages/dashboard/UserManagementPage'), m => m.UserManagementPage);
+const LandingContentPage = lazyWithRetry(() => import('./pages/dashboard/LandingContentPage'), m => m.LandingContentPage);
 
 // New Dashboard pages (lazy loaded)
-const KelasDetailPage = lazy(() => import('./pages/dashboard/kelas/KelasDetailPage').then(m => ({ default: m.KelasDetailPage })));
-const SesiPage = lazy(() => import('./pages/dashboard/sesi/SesiPage').then(m => ({ default: m.SesiPage })));
-const TargetHarianPage = lazy(() => import('./pages/dashboard/TargetHarianPage').then(m => ({ default: m.TargetHarianPage })));
-const AlumniPage = lazy(() => import('./pages/dashboard/alumni/AlumniPage').then(m => ({ default: m.AlumniPage })));
-const PengajuanPage = lazy(() => import('./pages/dashboard/pengajuan/PengajuanPage').then(m => ({ default: m.PengajuanPage })));
-const ProfilePage = lazy(() => import('./pages/dashboard/ProfilePage').then(m => ({ default: m.ProfilePage })));
-const JadwalMengajarPage = lazy(() => import('./pages/dashboard/JadwalMengajarPage').then(m => ({ default: m.JadwalMengajarPage })));
-const TerobosanPage = lazy(() => import('./pages/dashboard/TerobosanPage').then(m => ({ default: m.TerobosanPage })));
+const KelasDetailPage = lazyWithRetry(() => import('./pages/dashboard/kelas/KelasDetailPage'), m => m.KelasDetailPage);
+const SesiPage = lazyWithRetry(() => import('./pages/dashboard/sesi/SesiPage'), m => m.SesiPage);
+const TargetHarianPage = lazyWithRetry(() => import('./pages/dashboard/TargetHarianPage'), m => m.TargetHarianPage);
+const AlumniPage = lazyWithRetry(() => import('./pages/dashboard/alumni/AlumniPage'), m => m.AlumniPage);
+const PengajuanPage = lazyWithRetry(() => import('./pages/dashboard/pengajuan/PengajuanPage'), m => m.PengajuanPage);
+const ProfilePage = lazyWithRetry(() => import('./pages/dashboard/ProfilePage'), m => m.ProfilePage);
+const JadwalMengajarPage = lazyWithRetry(() => import('./pages/dashboard/JadwalMengajarPage'), m => m.JadwalMengajarPage);
+const TerobosanPage = lazyWithRetry(() => import('./pages/dashboard/TerobosanPage'), m => m.TerobosanPage);
 
 function NotFound() {
     return (
