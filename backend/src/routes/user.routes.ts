@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, parsePermissions } from '../middleware/auth.middleware';
 import { successResponse, errorResponse, paginatedResponse, getPagination } from '../utils/response';
 import { hashPassword } from '../utils/password';
 
@@ -22,16 +22,21 @@ users.get('/', authMiddleware, requireRole('admin'), async (c) => {
         .bind(...params).first<{ count: number }>();
 
     const results = await c.env.DB.prepare(
-        `SELECT id, email, name, role, status, created_at, updated_at FROM users u ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`
+        `SELECT id, email, name, role, permissions, status, created_at, updated_at FROM users u ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`
     ).bind(...params, limit, offset).all();
 
-    return paginatedResponse(c, results.results, page, limit, total?.count || 0);
+    const mapped = (results.results || []).map((row: any) => ({
+        ...row,
+        permissions: parsePermissions(row.permissions),
+    }));
+
+    return paginatedResponse(c, mapped, page, limit, total?.count || 0);
 });
 
 // POST /api/users - Admin only (Create new user)
 users.post('/', authMiddleware, requireRole('admin'), async (c) => {
     try {
-        const { name, email, password, role, status } = await c.req.json();
+        const { name, email, password, role, status, permissions } = await c.req.json();
 
         if (!name || !email || !password || !role) {
             return errorResponse(c, 'Validation Error', 'Field wajib diisi', 422);
@@ -45,14 +50,17 @@ users.post('/', authMiddleware, requireRole('admin'), async (c) => {
 
         const hashedPassword = await hashPassword(password);
         
+        const normalizedPerms = role === 'admin' ? parsePermissions(permissions) : null;
+        const permsJson = normalizedPerms ? JSON.stringify(normalizedPerms) : null;
+
         const result = await c.env.DB.prepare(
-            "INSERT INTO users (name, email, password_hash, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
-        ).bind(name, email, hashedPassword, role, status || 'active').run();
+            "INSERT INTO users (name, email, password_hash, role, permissions, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
+        ).bind(name, email, hashedPassword, role, permsJson, status || 'active').run();
 
-        const newUser = await c.env.DB.prepare('SELECT id, name, email, role, status FROM users WHERE id = ?')
-            .bind(result.meta.last_row_id).first();
+        const newUser = await c.env.DB.prepare('SELECT id, name, email, role, permissions, status FROM users WHERE id = ?')
+            .bind(result.meta.last_row_id).first<any>();
 
-        return successResponse(c, newUser, 'User baru berhasil ditambahkan', 201);
+        return successResponse(c, newUser ? { ...newUser, permissions: parsePermissions(newUser.permissions) } : null, 'User baru berhasil ditambahkan', 201);
     } catch (err) {
         console.error('Create user error:', err);
         return errorResponse(c, 'Server Error', 'Gagal menambahkan user', 500);
@@ -62,17 +70,25 @@ users.post('/', authMiddleware, requireRole('admin'), async (c) => {
 // PUT /api/users/:id
 users.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
     const id = parseInt(c.req.param('id'));
-    const { name, email, role, status } = await c.req.json();
+    const { name, email, role, status, permissions } = await c.req.json();
 
-    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(id).first();
+    const existing = await c.env.DB.prepare('SELECT id, permissions FROM users WHERE id = ?').bind(id).first<{ id: number; permissions: string | null }>();
     if (!existing) return errorResponse(c, 'Not Found', 'User tidak ditemukan', 404);
 
-    await c.env.DB.prepare(
-        "UPDATE users SET name=?, email=?, role=?, status=?, updated_at=datetime('now') WHERE id=?"
-    ).bind(name, email, role, status, id).run();
+    let permsJson = existing.permissions;
+    if (role !== 'admin') {
+        permsJson = null;
+    } else if (permissions !== undefined) {
+        const normalized = parsePermissions(permissions);
+        permsJson = normalized ? JSON.stringify(normalized) : null;
+    }
 
-    const updated = await c.env.DB.prepare('SELECT id, email, name, role, status FROM users WHERE id = ?').bind(id).first();
-    return successResponse(c, updated, 'User berhasil diperbarui');
+    await c.env.DB.prepare(
+        "UPDATE users SET name=?, email=?, role=?, permissions=?, status=?, updated_at=datetime('now') WHERE id=?"
+    ).bind(name, email, role, permsJson, status, id).run();
+
+    const updated = await c.env.DB.prepare('SELECT id, email, name, role, permissions, status FROM users WHERE id = ?').bind(id).first<any>();
+    return successResponse(c, updated ? { ...updated, permissions: parsePermissions(updated.permissions) } : null, 'User berhasil diperbarui');
 });
 
 // DELETE /api/users/:id - Soft delete

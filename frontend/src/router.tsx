@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { isLimitedAdmin } from './utils/permissions';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { LandingPage } from './pages/public/LandingPage';
@@ -51,6 +52,9 @@ function NotFound() {
 function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {
     const { user } = useAuth();
     if (user?.role && !roles.includes(user.role)) {
+        return <Navigate to="/dashboard" replace />;
+    }
+    if (user?.role === 'admin' && isLimitedAdmin(user) && roles.length === 1 && roles[0] === 'admin') {
         return <Navigate to="/dashboard" replace />;
     }
     return <>{children}</>;

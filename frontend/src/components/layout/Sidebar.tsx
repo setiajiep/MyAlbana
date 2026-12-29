@@ -7,6 +7,7 @@ import {
     ChevronDown, ChevronRight, X, Calendar, BookMarked, User
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { hasAdminAccess, isLimitedAdmin } from '../../utils/permissions';
 
 interface SidebarProps {
     open: boolean;
@@ -19,6 +20,7 @@ interface NavItem {
     icon: React.ComponentType<{ size: number }>;
     label: string;
     roles: string[];
+    permission?: string;
     section: 'Utama' | 'Akademik' | 'Administrasi';
     submenu?: NavItem[];
 }
@@ -46,13 +48,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
     const { user } = useAuth();
     const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
 
-    const filteredNavItems = navItems.filter(item =>
-        user?.role && item.roles.includes(user.role)
-    );
+    const canSeeItem = (item: NavItem) => {
+        if (!user?.role || !item.roles.includes(user.role)) return false;
+        if (user.role === 'admin' && isLimitedAdmin(user)) {
+            if (item.roles.length === 1 && item.roles[0] === 'admin') {
+                return hasAdminAccess(user, item.permission);
+            }
+            if (item.to === '/dashboard/pengajuan') {
+                return hasAdminAccess(user, 'pengajuan');
+            }
+        }
+        return true;
+    };
+
+    const filteredNavItems = navItems.filter(canSeeItem);
 
     const filterSubmenuItems = (submenu: NavItem[] | undefined) => {
         if (!submenu) return [];
-        return submenu.filter(item => user?.role && item.roles.includes(user.role));
+        return submenu.filter(canSeeItem);
     };
 
     const toggleMenu = (to: string) => {

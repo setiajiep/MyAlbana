@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse, paginatedResponse, getPagination } from '../utils/response';
 import { hashPassword } from '../utils/password';
 
 const guru = new Hono<{ Bindings: Env }>();
 
 // GET /api/guru
-guru.get('/', authMiddleware, requireRole('admin'), async (c) => {
+guru.get('/', authMiddleware, requirePermission('terobosan', 'admin', 'guru'), async (c) => {
     const query = c.req.query();
     const { page, limit, offset } = getPagination(query);
     const search = query.search || '';

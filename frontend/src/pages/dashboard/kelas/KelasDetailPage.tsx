@@ -4,6 +4,7 @@ import { kelasService } from '../../../services/kelasService';
 import { santriService, guruService, kitabService, absensiService } from '../../../services/services';
 import { kegiatanService } from '../../../services/kegiatanService';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isFullAdmin } from '../../../utils/permissions';
 import { Modal, ConfirmDialog } from '../../../components/ui/Modal';
 import { GenerateJadwalModal } from '../../../components/ui/GenerateJadwalModal';
 import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
@@ -121,7 +122,7 @@ export function KelasDetailPage() {
     const [sesiForm, setSesiForm] = useState({ id: 0, nama_sesi: '', jam_mulai: '', jam_selesai: '', urutan: 0, aktif: 1 });
     const [liburRutinForm, setLiburRutinForm] = useState({ hari: 1, minggu_ke: 0, sesi_ids: [] as number[], keterangan: '' });
 
-    const isAdmin = user?.role === 'admin';
+    const isAdmin = isFullAdmin(user);
     const isGuru = user?.role === 'guru';
     const canManageJurnal = (j: any) => isAdmin || (isGuru && j.guru_user_id === user?.id);
 

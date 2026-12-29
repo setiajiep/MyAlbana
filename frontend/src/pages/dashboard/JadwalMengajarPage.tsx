@@ -4,6 +4,7 @@ import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
 import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
+import { isFullAdmin } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
@@ -16,7 +17,7 @@ const DEFAULT_KELAS_ID = 1;
 export function JadwalMengajarPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
-    const isAdmin = user?.role === 'admin';
+    const isAdmin = isFullAdmin(user);
 
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);

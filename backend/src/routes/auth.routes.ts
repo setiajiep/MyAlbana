@@ -3,7 +3,7 @@ import type { Env } from '../types/env.d';
 import { signJWT } from '../utils/jwt';
 import { hashPassword, comparePassword } from '../utils/password';
 import { successResponse, errorResponse } from '../utils/response';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, parsePermissions } from '../middleware/auth.middleware';
 import { sendEmail } from '../utils/email';
 
 const auth = new Hono<{ Bindings: Env }>();
@@ -93,8 +93,8 @@ auth.post('/login', async (c) => {
         }
 
         const user = await c.env.DB.prepare(
-            'SELECT id, email, password_hash, name, role, status FROM users WHERE email = ?'
-        ).bind(email).first<{ id: number; email: string; password_hash: string; name: string; role: string; status: string }>();
+            'SELECT id, email, password_hash, name, role, status, permissions FROM users WHERE email = ?'
+        ).bind(email).first<{ id: number; email: string; password_hash: string; name: string; role: string; status: string; permissions: string | null }>();
 
         if (!user) {
             return errorResponse(c, 'Invalid credentials', 'Email atau password salah', 401);
@@ -113,9 +113,12 @@ auth.post('/login', async (c) => {
             return errorResponse(c, 'Invalid credentials', 'Email atau password salah', 401);
         }
 
+        const permissions = parsePermissions(user.permissions);
+
         const payload = {
             userId: user.id,
             role: user.role as 'admin' | 'guru' | 'santri',
+            permissions,
             iat: Math.floor(Date.now() / 1000),
             exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60),
         };
@@ -124,7 +127,7 @@ auth.post('/login', async (c) => {
 
         return successResponse(c, {
             token,
-            user: { id: user.id, name: user.name, email: user.email, role: user.role },
+            user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
         }, 'Login berhasil');
     } catch (err) {
         console.error('Login error:', err);
@@ -136,11 +139,11 @@ auth.post('/login', async (c) => {
 auth.get('/me', authMiddleware, async (c) => {
     const jwtUser = c.get('user');
     const user = await c.env.DB.prepare(
-        'SELECT id, email, name, role FROM users WHERE id = ?'
-    ).bind(jwtUser.userId).first();
+        'SELECT id, email, name, role, permissions FROM users WHERE id = ?'
+    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; permissions: string | null }>();
 
     if (!user) return errorResponse(c, 'Not Found', 'User tidak ditemukan', 404);
-    return successResponse(c, user);
+    return successResponse(c, { ...user, permissions: parsePermissions(user.permissions) });
 });
 
 // POST /api/auth/impersonate - Admin preview as non-admin user (santri/guru)

@@ -284,10 +284,19 @@ export function UserManagementPage() {
                                         </div>
                                     </td>
                                     <td data-label="Peranan">
-                                        <Badge variant={roleBadge[u.role] as any || 'neutral'}>
-                                            <Shield size={11} style={{ marginRight: 4 }}/>
-                                            {roleLabel[u.role] || u.role}
-                                        </Badge>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                                            <Badge variant={roleBadge[u.role] as any || 'neutral'}>
+                                                <Shield size={11} style={{ marginRight: 4 }}/>
+                                                {u.role === 'admin' && Array.isArray((u as any).permissions) && (u as any).permissions.length > 0
+                                                    ? 'Admin Terbatas'
+                                                    : (roleLabel[u.role] || u.role)}
+                                            </Badge>
+                                            {u.role === 'admin' && Array.isArray((u as any).permissions) && (u as any).permissions.length > 0 && (
+                                                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                                    {(u as any).permissions.join(', ')}
+                                                </span>
+                                            )}
+                                        </div>
                                     </td>
                                     <td data-label="Status Aktif">
                                         <Badge variant={statusBadge(u.status)}>

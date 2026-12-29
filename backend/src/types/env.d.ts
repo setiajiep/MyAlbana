@@ -13,6 +13,7 @@ export interface Env {
 export interface JWTPayload {
     userId: number;
     role: 'admin' | 'guru' | 'santri';
+    permissions?: string[] | null;
     iat: number;
     exp: number;
 }

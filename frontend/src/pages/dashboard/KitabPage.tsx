@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { kitabService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
+import { isFullAdmin } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
@@ -17,7 +18,7 @@ const emptyForm = {
 
 export function KitabPage() {
     const { user } = useAuth();
-    const isAdmin = user?.role === 'admin';
+    const isAdmin = isFullAdmin(user);
     const [list, setList] = useState<Kitab[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);

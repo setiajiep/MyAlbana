@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse, paginatedResponse, getPagination } from '../utils/response';
 
 const absensi = new Hono<{ Bindings: Env }>();
@@ -58,7 +58,7 @@ absensi.get('/', authMiddleware, async (c) => {
 });
 
 // POST /api/absensi - Batch insert
-absensi.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.post('/', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const body = await c.req.json();
     const { tanggal, sesi_id, kelas_id, records = [] } = body;
 
@@ -123,7 +123,7 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru', 'santri'), as
 });
 
 // GET /api/absensi/heatmap - Matriks kehadiran santri x sesi & data atensi
-absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.get('/heatmap', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const query = c.req.query();
     const bulan = query.bulan;
     const startDate = query.start_date;
@@ -278,7 +278,7 @@ function buildRfidCandidates(rawUid: string): string[] {
 }
 
 // POST /api/absensi/rfid-tap - Record attendance via RFID card UID
-absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.post('/rfid-tap', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const { rfid_uid, kelas_id, sesi_id, tanggal, status = 'hadir' } = await c.req.json();
     const cleanUid = String(rfid_uid || '').trim();
 
@@ -321,7 +321,7 @@ absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c
 });
 
 // POST /api/absensi/pair-rfid - Quick pair RFID UID to a santri
-absensi.post('/pair-rfid', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.post('/pair-rfid', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const { santri_id, rfid_uid } = await c.req.json();
     const cleanUid = String(rfid_uid || '').trim();
     if (!santri_id || !cleanUid) {
@@ -344,7 +344,7 @@ absensi.post('/pair-rfid', authMiddleware, requireRole('admin', 'guru'), async (
 });
 
 // GET /api/absensi/izin - Daftar izin/cuti terjadwal
-absensi.get('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.get('/izin', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const { tanggal, santri_id } = c.req.query();
     let where = 'WHERE 1=1';
     const params: unknown[] = [];
@@ -372,7 +372,7 @@ absensi.get('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) => 
 });
 
 // POST /api/absensi/izin - Tambah izin/cuti terjadwal
-absensi.post('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.post('/izin', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const user = c.get('user');
     const { santri_id, jenis, tanggal_mulai, tanggal_selesai, keterangan = '' } = await c.req.json();
 
@@ -391,14 +391,14 @@ absensi.post('/izin', authMiddleware, requireRole('admin', 'guru'), async (c) =>
 });
 
 // DELETE /api/absensi/izin/:id - Hapus izin/cuti terjadwal
-absensi.delete('/izin/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.delete('/izin/:id', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const id = Number(c.req.param('id'));
     await c.env.DB.prepare('DELETE FROM izin_santri WHERE id = ?').bind(id).run();
     return successResponse(c, { id }, 'Izin/cuti berhasil dihapus');
 });
 
 // GET /api/absensi/koreksi - Daftar pengajuan koreksi absensi
-absensi.get('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.get('/koreksi', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const { status_approval } = c.req.query();
     let where = 'WHERE 1=1';
     const params: unknown[] = [];
@@ -426,7 +426,7 @@ absensi.get('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c) 
 });
 
 // POST /api/absensi/koreksi - Ajukan koreksi status absensi
-absensi.post('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.post('/koreksi', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const user = c.get('user');
     const { santri_id, kelas_id, sesi_id, tanggal, status_lama, status_baru, alasan } = await c.req.json();
     const valid = ['hadir', 'izin', 'sakit', 'alfa', 'cuti'];
@@ -444,7 +444,7 @@ absensi.post('/koreksi', authMiddleware, requireRole('admin', 'guru'), async (c)
 });
 
 // PUT /api/absensi/koreksi/:id - Setujui atau tolak koreksi absensi (Admin)
-absensi.put('/koreksi/:id', authMiddleware, requireRole('admin'), async (c) => {
+absensi.put('/koreksi/:id', authMiddleware, requirePermission('absensi', 'admin'), async (c) => {
     const id = Number(c.req.param('id'));
     const user = c.get('user');
     const { action } = await c.req.json();
@@ -478,7 +478,7 @@ absensi.put('/koreksi/:id', authMiddleware, requireRole('admin'), async (c) => {
 });
 
 // GET /api/absensi/my-scopes - Cakupan PJ Absen / Wali Gedung milik user aktif
-absensi.get('/my-scopes', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+absensi.get('/my-scopes', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const user = c.get('user');
     const res = await c.env.DB.prepare(
         `SELECT sc.*, kl.nama_kelas, kl.gedung as kelas_gedung, ses.nama_sesi
@@ -492,7 +492,7 @@ absensi.get('/my-scopes', authMiddleware, requireRole('admin', 'guru'), async (c
 });
 
 // GET /api/absensi/scopes - Daftar seluruh penugasan PJ Absen / Wali Gedung (Admin)
-absensi.get('/scopes', authMiddleware, requireRole('admin'), async (c) => {
+absensi.get('/scopes', authMiddleware, requirePermission('absensi', 'admin'), async (c) => {
     const [scopesRes, usersRes] = await Promise.all([
         c.env.DB.prepare(
             `SELECT sc.*, u.name as user_name, u.email as user_email, kl.nama_kelas, ses.nama_sesi
@@ -535,7 +535,7 @@ absensi.delete('/scopes/:id', authMiddleware, requireRole('admin'), async (c) =>
 });
 
 // GET /api/absensi/kode-ortu - Daftar kode akses orang tua per santri (Admin)
-absensi.get('/kode-ortu', authMiddleware, requireRole('admin'), async (c) => {
+absensi.get('/kode-ortu', authMiddleware, requirePermission('absensi', 'admin'), async (c) => {
     const res = await c.env.DB.prepare(
         "SELECT id, nama, wali, kode_akses FROM santri WHERE status = 'aktif' ORDER BY nama ASC"
     ).all();

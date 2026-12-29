@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
+import { isFullAdmin } from '../../utils/permissions';
 import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmDialog } from '../../components/ui/Modal';
@@ -25,7 +26,7 @@ const formatWaUrl = (raw?: string) => {
 export function SantriPage() {
     const navigate = useNavigate();
     const { user, startPreview } = useAuth();
-    const isAdmin = user?.role === 'admin';
+    const isAdmin = isFullAdmin(user);
     const [santriList, setSantriList] = useState<Santri[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);

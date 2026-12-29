@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse } from '../utils/response';
 
 const jadwalTerobosan = new Hono<{ Bindings: Env }>();
@@ -372,7 +372,7 @@ async function sendWaOtp(env: Env, target: string, message: string): Promise<{ s
 }
 
 // POST /api/kelas/:id/terobosan
-jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+jadwalTerobosan.post('/:id/terobosan', authMiddleware, requirePermission('terobosan', 'admin', 'guru'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
     const user = c.get('user');
     const body = await c.req.json();
@@ -409,7 +409,7 @@ jadwalTerobosan.post('/:id/terobosan', authMiddleware, requireRole('admin', 'gur
 });
 
 // POST /api/kelas/:id/terobosan/:item_id/kirim-wa
-jadwalTerobosan.post('/:id/terobosan/:item_id/kirim-wa', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+jadwalTerobosan.post('/:id/terobosan/:item_id/kirim-wa', authMiddleware, requirePermission('terobosan', 'admin', 'guru'), async (c) => {
     const item_id = parseInt(c.req.param('item_id'));
     const row = await c.env.DB.prepare(
         `SELECT lt.*, g.nama as nama_guru, g.nomor_whatsapp as guru_whatsapp, s.nama_sesi
@@ -440,7 +440,7 @@ jadwalTerobosan.post('/:id/terobosan/:item_id/kirim-wa', authMiddleware, require
 });
 
 // PUT /api/kelas/:id/terobosan/:item_id
-jadwalTerobosan.put('/:id/terobosan/:item_id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+jadwalTerobosan.put('/:id/terobosan/:item_id', authMiddleware, requirePermission('terobosan', 'admin', 'guru'), async (c) => {
     const kelas_id = parseInt(c.req.param('id'));
     const item_id = parseInt(c.req.param('item_id'));
     const user = c.get('user');
@@ -492,7 +492,7 @@ jadwalTerobosan.put('/:id/terobosan/:item_id', authMiddleware, requireRole('admi
 });
 
 // DELETE /api/kelas/:id/terobosan/:item_id
-jadwalTerobosan.delete('/:id/terobosan/:item_id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+jadwalTerobosan.delete('/:id/terobosan/:item_id', authMiddleware, requirePermission('terobosan', 'admin', 'guru'), async (c) => {
     const item_id = parseInt(c.req.param('item_id'));
     await c.env.DB.prepare('DELETE FROM lembar_terobosan WHERE id = ?').bind(item_id).run();
     return successResponse(c, null, 'Catatan terobosan dihapus');
