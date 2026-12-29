@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { getErrorMessage } from '../../utils/error';
 import { kegiatanService } from '../../services/kegiatanService';
 import { kitabService, guruService } from '../../services/services';
@@ -406,44 +406,100 @@ export function JurnalPengajianPage() {
                 }
             >
                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div className="grid-2-cols">
-                        <div className="form-group">
-                            <label className="form-label">Tanggal</label>
-                            <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Sesi</label>
-                            <select className="form-input" value={form.sesi_id} onChange={e => setForm(f => ({ ...f, sesi_id: parseInt(e.target.value) }))}>
-                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
-                            </select>
-                        </div>
-                    </div>
-                    <div className="form-group">
-                        <label className="form-label">Kelas</label>
-                        <select className="form-input" value={form.kelas_id} onChange={e => setForm(f => ({ ...f, kelas_id: parseInt(e.target.value) }))}>
-                            {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
-                        </select>
-                    </div>
-                    {user?.role === 'admin' && (
-                        <div className="form-group">
-                            <label className="form-label">Guru</label>
-                            <select className="form-input" value={form.guru_id} onChange={e => setForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
-                                {guruList.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
-                            </select>
-                        </div>
-                    )}
-                    <div className="grid-2-cols">
-                        <div className="form-group">
-                            <label className="form-label">Kitab</label>
-                            <select className="form-input" value={form.kitab_id} onChange={e => setForm(f => ({ ...f, kitab_id: parseInt(e.target.value) }))}>
-                                {kitabList.map(kt => <option key={kt.id} value={kt.id}>{kt.nama_kitab}</option>)}
-                            </select>
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Jilid</label>
-                            <input type="number" className="form-input" value={form.jilid} onChange={e => setForm(f => ({ ...f, jilid: parseInt(e.target.value) }))} />
-                        </div>
-                    </div>
+                    {(() => {
+                        const selectedKitab = kitabList.find(kt => kt.id === form.kitab_id);
+                        const selectedKelas = kelasList.find(kl => kl.id === form.kelas_id);
+                        const totalJilid = Math.max(1, selectedKitab?.jumlah_jilid || 1);
+                        const jilidOptions = Array.from({ length: totalJilid }, (_, idx) => idx + 1);
+                        const pillStyle = (active: boolean): CSSProperties => ({
+                            minHeight: 44,
+                            padding: '8px 14px',
+                            borderRadius: 10,
+                            border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                            background: active ? 'var(--primary-glow)' : 'var(--surface-hover)',
+                            color: active ? 'var(--primary)' : 'var(--text-primary)',
+                            fontWeight: active ? 700 : 600,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            transition: 'background-color 0.15s ease, border-color 0.15s ease',
+                        });
+                        return (
+                            <>
+                                <div style={{
+                                    padding: '10px 12px',
+                                    borderRadius: 10,
+                                    background: 'var(--surface-hover)',
+                                    border: '1px solid var(--border-light)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    fontSize: 13,
+                                    color: 'var(--text-secondary)',
+                                    flexWrap: 'wrap'
+                                }}>
+                                    <BookOpen size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                    <strong style={{ color: 'var(--text-primary)' }}>{selectedKelas?.nama_kelas || 'Hadits Besar'}</strong>
+                                    <span>·</span>
+                                    <span style={{ fontWeight: 600, color: 'var(--primary)' }}>{selectedKitab?.nama_kitab || 'Shohih Bukhori Kediri'}</span>
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">Tanggal</label>
+                                    <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">Sesi</label>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                        {sesiList.map(s => (
+                                            <button
+                                                key={s.id}
+                                                type="button"
+                                                onClick={() => setForm(f => ({ ...f, sesi_id: s.id }))}
+                                                style={pillStyle(form.sesi_id === s.id)}
+                                            >
+                                                {s.nama_sesi}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {user?.role === 'admin' && (
+                                    <div className="form-group">
+                                        <label className="form-label">Guru</label>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                            {guruList.map(g => (
+                                                <button
+                                                    key={g.id}
+                                                    type="button"
+                                                    onClick={() => setForm(f => ({ ...f, guru_id: g.id }))}
+                                                    style={pillStyle(form.guru_id === g.id)}
+                                                >
+                                                    {g.nama}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="form-group">
+                                    <label className="form-label">Jilid</label>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                        {jilidOptions.map(j => (
+                                            <button
+                                                key={j}
+                                                type="button"
+                                                onClick={() => setForm(f => ({ ...f, jilid: j }))}
+                                                style={pillStyle(form.jilid === j)}
+                                            >
+                                                Jilid {j}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </>
+                        );
+                    })()}
                     <div className="form-group">
                         <label className="form-label">Halaman (Progres Terakhir)</label>
                         <input className="form-input" placeholder="Contoh: 45 atau 45-50" value={form.halaman} onChange={e => setForm(f => ({ ...f, halaman: e.target.value }))} required />
