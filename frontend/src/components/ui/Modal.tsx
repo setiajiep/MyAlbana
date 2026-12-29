@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -49,7 +50,7 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
 
     if (!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div className={`modal-content modal-${size}`}>
                 <div className="modal-header">
@@ -67,7 +68,8 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
                 <div className="modal-body">{children}</div>
                 {footer && <div className="modal-footer">{footer}</div>}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
 
@@ -84,7 +86,7 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, confirmText = 'Konfirmasi', confirmVariant = 'danger', loading = false }: ConfirmDialogProps) {
     if (!isOpen) return null;
-    return (
+    return createPortal(
         <div className="modal-overlay">
             <div className="modal-content modal-sm">
                 <div className="modal-header">
@@ -101,6 +103,7 @@ export function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, con
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

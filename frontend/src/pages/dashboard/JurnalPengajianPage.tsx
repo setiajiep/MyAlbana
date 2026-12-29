@@ -405,10 +405,9 @@ export function JurnalPengajianPage() {
                     </>
                 }
             >
-                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {(() => {
                         const selectedKitab = kitabList.find(kt => kt.id === form.kitab_id);
-                        const selectedKelas = kelasList.find(kl => kl.id === form.kelas_id);
                         const totalJilid = Math.max(1, selectedKitab?.jumlah_jilid || 1);
                         const jilidOptions = Array.from({ length: totalJilid }, (_, idx) => idx + 1);
                         const pillStyle = (active: boolean): CSSProperties => ({
@@ -425,24 +424,6 @@ export function JurnalPengajianPage() {
                         });
                         return (
                             <>
-                                <div style={{
-                                    padding: '7px 12px',
-                                    borderRadius: 10,
-                                    background: 'var(--surface-hover)',
-                                    border: '1px solid var(--border-light)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                    fontSize: 12.5,
-                                    color: 'var(--text-secondary)',
-                                    flexWrap: 'wrap'
-                                }}>
-                                    <BookOpen size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                                    <strong style={{ color: 'var(--text-primary)' }}>{selectedKelas?.nama_kelas || 'Hadits Besar'}</strong>
-                                    <span>·</span>
-                                    <span style={{ fontWeight: 600, color: 'var(--primary)' }}>{selectedKitab?.nama_kitab || 'Shohih Bukhori Kediri'}</span>
-                                </div>
-
                                 <div className="grid-2-cols" style={{ gap: 10 }}>
                                     <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label">Tanggal</label>
