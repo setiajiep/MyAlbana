@@ -1179,49 +1179,58 @@ export function AbsensiPage() {
                             <div style={{
                                 flex: 1,
                                 minHeight: 0,
-                                width: '100%',
-                                background: 'var(--surface-hover)',
-                                borderRadius: 20,
-                                border: `2px solid ${lastTapped.alreadyRecorded ? '#d97706' : 'var(--primary)'}`,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 12,
-                                overflow: 'hidden'
+                                display: 'grid',
+                                gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)',
+                                gap: 'clamp(12px, 2.5vw, 28px)',
+                                alignItems: 'stretch'
                             }}>
-                                <SantriAvatar
-                                    key={`full-${lastTapped.santri?.id}-${lastTapped.time}`}
-                                    santri={lastTapped.santri}
-                                    width="100%"
-                                    height="100%"
-                                    size={180}
-                                    borderRadius={14}
-                                    objectFit="contain"
-                                    objectPosition="center"
-                                />
-                            </div>
+                                <div style={{
+                                    minHeight: 0,
+                                    height: '100%',
+                                    background: 'var(--surface-hover)',
+                                    borderRadius: 20,
+                                    border: `2px solid ${lastTapped.alreadyRecorded ? '#d97706' : 'var(--primary)'}`,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 'clamp(8px, 1.5vw, 16px)',
+                                    overflow: 'hidden'
+                                }}>
+                                    <SantriAvatar
+                                        key={`full-${lastTapped.santri?.id}-${lastTapped.time}`}
+                                        santri={lastTapped.santri}
+                                        width="100%"
+                                        height="100%"
+                                        size={180}
+                                        borderRadius={14}
+                                        objectFit="contain"
+                                        objectPosition="center"
+                                    />
+                                </div>
 
-                            <div style={{
-                                padding: '18px 20px',
-                                borderRadius: 20,
-                                background: 'var(--primary-glow)',
-                                border: '1px solid var(--border)',
-                                textAlign: 'center',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 6
-                            }}>
-                                <div style={{ fontSize: 14, fontWeight: 800, color: lastTapped.alreadyRecorded ? '#b45309' : 'var(--primary)' }}>
-                                    {lastTapped.alreadyRecorded ? 'Sudah Tercatat Sebelumnya' : 'Selamat Datang,'}
-                                </div>
-                                <div style={{ fontSize: 'clamp(24px, 4.5vw, 38px)', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.15, wordBreak: 'break-word' }}>
-                                    {lastTapped.santri?.nama}
-                                </div>
-                                <div style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                    {[lastTapped.santri?.desa !== '-' ? lastTapped.santri?.desa : '', lastTapped.santri?.daerah !== '-' ? lastTapped.santri?.daerah : ''].filter(Boolean).join(', ') || '-'}
-                                </div>
-                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                                    Tap layar untuk menutup atau langsung scan kartu berikutnya
+                                <div style={{
+                                    padding: 'clamp(16px, 3vw, 32px)',
+                                    borderRadius: 20,
+                                    background: 'var(--primary-glow)',
+                                    border: '1px solid var(--border)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'center',
+                                    gap: 'clamp(8px, 1.5vw, 14px)',
+                                    minWidth: 0
+                                }}>
+                                    <div style={{ fontSize: 'clamp(13px, 1.6vw, 18px)', fontWeight: 800, color: lastTapped.alreadyRecorded ? '#b45309' : 'var(--primary)' }}>
+                                        {lastTapped.alreadyRecorded ? 'Sudah Tercatat Sebelumnya' : 'Selamat Datang,'}
+                                    </div>
+                                    <div style={{ fontSize: 'clamp(20px, 3.8vw, 44px)', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.15, wordBreak: 'break-word' }}>
+                                        {lastTapped.santri?.nama}
+                                    </div>
+                                    <div style={{ fontSize: 'clamp(13px, 1.8vw, 20px)', color: 'var(--text-secondary)', fontWeight: 600, wordBreak: 'break-word' }}>
+                                        {[lastTapped.santri?.desa !== '-' ? lastTapped.santri?.desa : '', lastTapped.santri?.daerah !== '-' ? lastTapped.santri?.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                    </div>
+                                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
+                                        Tap layar untuk menutup atau langsung scan kartu berikutnya
+                                    </div>
                                 </div>
                             </div>
                         </div>
