@@ -239,6 +239,44 @@ absensi.get('/heatmap', authMiddleware, requireRole('admin', 'guru'), async (c) 
     });
 });
 
+/**
+ * Build normalized UID candidates so 4-byte Mifare cards work identically
+ * across USB keyboard-wedge readers (10-digit LE/BE decimal) and Android Web NFC (colon hex).
+ */
+function buildRfidCandidates(rawUid: string): string[] {
+    const clean = rawUid.trim().toLowerCase();
+    if (!clean) return [];
+    const set = new Set<string>([clean]);
+
+    const hexBytes = clean.split(/[:\-\s]+/).filter(Boolean);
+    if (hexBytes.length >= 4 && hexBytes.every(b => /^[0-9a-f]{2}$/.test(b))) {
+        set.add(hexBytes.join(':'));
+        set.add(hexBytes.join(''));
+        if (hexBytes.length === 4) {
+            const leNum = parseInt([...hexBytes].reverse().join(''), 16);
+            const beNum = parseInt(hexBytes.join(''), 16);
+            set.add(String(leNum));
+            set.add(String(leNum).padStart(10, '0'));
+            set.add(String(beNum));
+            set.add(String(beNum).padStart(10, '0'));
+        }
+    } else if (/^\d{1,10}$/.test(clean)) {
+        const num = Number(clean);
+        if (Number.isFinite(num) && num >= 0 && num <= 0xffffffff) {
+            const hex8 = num.toString(16).padStart(8, '0');
+            const pairs = hex8.match(/.{2}/g) || [];
+            set.add(String(num));
+            set.add(String(num).padStart(10, '0'));
+            set.add(hex8);
+            set.add(pairs.join(':'));
+            set.add([...pairs].reverse().join(''));
+            set.add([...pairs].reverse().join(':'));
+        }
+    }
+
+    return Array.from(set);
+}
+
 // POST /api/absensi/rfid-tap - Record attendance via RFID card UID
 absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const { rfid_uid, kelas_id, sesi_id, tanggal, status = 'hadir' } = await c.req.json();
@@ -248,9 +286,11 @@ absensi.post('/rfid-tap', authMiddleware, requireRole('admin', 'guru'), async (c
         return errorResponse(c, 'Validation Error', 'RFID UID, kelas, sesi, dan tanggal wajib diisi', 422);
     }
 
+    const candidates = buildRfidCandidates(cleanUid);
+    const placeholders = candidates.map(() => '?').join(', ');
     const santri = await c.env.DB.prepare(
-        'SELECT id, nama, daerah, desa, profil_lengkap, rfid_uid FROM santri WHERE TRIM(LOWER(rfid_uid)) = TRIM(LOWER(?))'
-    ).bind(cleanUid).first<any>();
+        `SELECT id, nama, daerah, desa, profil_lengkap, rfid_uid FROM santri WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders}) LIMIT 1`
+    ).bind(...candidates).first<any>();
 
     if (!santri) {
         return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
@@ -288,9 +328,11 @@ absensi.post('/pair-rfid', authMiddleware, requireRole('admin', 'guru'), async (
         return errorResponse(c, 'Validation Error', 'santri_id dan rfid_uid wajib diisi', 422);
     }
 
+    const candidates = buildRfidCandidates(cleanUid);
+    const placeholders = candidates.map(() => '?').join(', ');
     const conflict = await c.env.DB.prepare(
-        'SELECT id, nama FROM santri WHERE TRIM(LOWER(rfid_uid)) = TRIM(LOWER(?)) AND id != ?'
-    ).bind(cleanUid, Number(santri_id)).first<{ id: number; nama: string }>();
+        `SELECT id, nama FROM santri WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders}) AND id != ? LIMIT 1`
+    ).bind(...candidates, Number(santri_id)).first<{ id: number; nama: string }>();
     if (conflict) {
         return errorResponse(c, 'Conflict', `Kartu RFID sudah dipakai oleh ${conflict.nama}`, 409);
     }

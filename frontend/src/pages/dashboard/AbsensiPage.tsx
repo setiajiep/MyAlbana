@@ -8,7 +8,7 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle, ShieldCheck, KeyRound, Copy } from 'lucide-react';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle, ShieldCheck, KeyRound, Copy, Smartphone } from 'lucide-react';
 import type { Santri, RekapAbsensi } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -133,6 +133,28 @@ export function AbsensiPage() {
     const [settingRfidUid, setSettingRfidUid] = useState('');
     const [settingSaving, setSettingSaving] = useState(false);
     const settingInputRef = useRef<HTMLInputElement | null>(null);
+    const webNfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
+    const [nfcListening, setNfcListening] = useState(false);
+    const nfcAbortRef = useRef<AbortController | null>(null);
+    const onNfcUidRef = useRef<(uid: string) => void>(() => { });
+
+    const formatNfcSerial = (serialNumber: string): string => {
+        const clean = String(serialNumber || '').trim().toLowerCase();
+        const bytes = clean.split(/[:\-\s]+/).filter(Boolean);
+        if (bytes.length === 4 && bytes.every(b => /^[0-9a-f]{2}$/.test(b))) {
+            const num = parseInt([...bytes].reverse().join(''), 16);
+            return String(num).padStart(10, '0');
+        }
+        return clean;
+    };
+
+    const stopNfcScan = () => {
+        if (nfcAbortRef.current) {
+            nfcAbortRef.current.abort();
+            nfcAbortRef.current = null;
+        }
+        setNfcListening(false);
+    };
 
     const playBeep = (ok = true) => {
         try {
@@ -347,8 +369,14 @@ export function AbsensiPage() {
                 if (!settingSantriId && santriList.length > 0) setSettingSantriId(santriList[0].id);
                 setTimeout(() => settingInputRef.current?.focus(), 80);
             }
+        } else {
+            stopNfcScan();
         }
     }, [tab, rfidSubMode]);
+
+    useEffect(() => {
+        return () => stopNfcScan();
+    }, []);
 
     const handleSettingPair = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -372,9 +400,8 @@ export function AbsensiPage() {
         }
     };
 
-    const handleRfidSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const uid = rfidUid.trim();
+    const processRfidTap = async (rawUid: string) => {
+        const uid = rawUid.trim();
         if (!uid || !kelasId || !sesiId || !tanggal) return;
         setRfidScanning(true);
         setUnregisteredUid(null);
@@ -410,6 +437,66 @@ export function AbsensiPage() {
         } finally {
             setRfidScanning(false);
             setTimeout(() => rfidInputRef.current?.focus(), 60);
+        }
+    };
+
+    const handleRfidSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await processRfidTap(rfidUid);
+    };
+
+    onNfcUidRef.current = (uid: string) => {
+        if (rfidSubMode === 'setting') {
+            setSettingRfidUid(uid);
+            playBeep(true);
+            addToast('success', `UID NFC terbaca: ${uid}`);
+            return;
+        }
+        if (!rfidScanning) {
+            void processRfidTap(uid);
+        }
+    };
+
+    const toggleNfcScan = async () => {
+        if (nfcListening) {
+            stopNfcScan();
+            return;
+        }
+        if (!webNfcSupported) {
+            addToast('error', 'NFC HP hanya didukung di Google Chrome Android (HTTPS).');
+            return;
+        }
+        try {
+            const controller = new AbortController();
+            nfcAbortRef.current = controller;
+            const ndef = new (window as any).NDEFReader();
+            await ndef.scan({ signal: controller.signal });
+            setNfcListening(true);
+            addToast('success', 'NFC Android aktif! Tempelkan kartu ke belakang HP.');
+
+            ndef.addEventListener('readingerror', () => {
+                playBeep(false);
+                addToast('error', 'Gagal membaca chip NFC, coba tempel ulang.');
+            }, { signal: controller.signal });
+
+            ndef.addEventListener('reading', (event: any) => {
+                const uid = formatNfcSerial(event?.serialNumber || '');
+                if (uid) {
+                    onNfcUidRef.current(uid);
+                } else {
+                    playBeep(false);
+                    addToast('error', 'UID kartu NFC tidak terbaca.');
+                }
+            }, { signal: controller.signal });
+        } catch (err: any) {
+            stopNfcScan();
+            if (err?.name === 'NotAllowedError') {
+                addToast('error', 'Izin NFC ditolak. Aktifkan NFC di HP dan izinkan akses di Chrome.');
+            } else if (err?.name === 'NotSupportedError') {
+                addToast('error', 'Perangkat atau browser ini tidak mendukung Web NFC.');
+            } else {
+                addToast('error', err?.message || 'Gagal mengaktifkan NFC Android');
+            }
         }
     };
 
@@ -741,6 +828,32 @@ export function AbsensiPage() {
                                 >
                                     Setting Kartu
                                 </button>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    onClick={toggleNfcScan}
+                                    className={nfcListening ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
+                                    style={{
+                                        minHeight: 44,
+                                        padding: '0 14px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        borderColor: nfcListening ? 'var(--primary)' : 'var(--border)'
+                                    }}
+                                >
+                                    <Smartphone size={16} />
+                                    {nfcListening ? 'NFC Android Aktif (Ketuk untuk Matikan)' : 'Aktifkan Scan NFC HP (Android)'}
+                                </button>
+                                {!webNfcSupported && (
+                                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                        *Gunakan Google Chrome di HP Android (HTTPS) untuk scan NFC.
+                                    </span>
+                                )}
                             </div>
                         </div>
 
