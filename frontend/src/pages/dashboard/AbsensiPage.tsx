@@ -498,9 +498,17 @@ export function AbsensiPage() {
         }
     };
 
+    const lastTapRef = useRef<{ uid: string; at: number } | null>(null);
+
     const processRfidTap = async (rawUid: string) => {
         const uid = rawUid.trim();
-        if (!uid || !kelasId || !sesiId || !tanggal) return;
+        if (!uid || !kelasId || !sesiId || !tanggal || rfidScanning) return;
+        const nowMs = Date.now();
+        if (lastTapRef.current && lastTapRef.current.uid === uid && nowMs - lastTapRef.current.at < 2500) {
+            setRfidUid('');
+            return;
+        }
+        lastTapRef.current = { uid, at: nowMs };
         setRfidScanning(true);
         setUnregisteredUid(null);
         try {
@@ -513,6 +521,13 @@ export function AbsensiPage() {
             });
             const santri = res?.data?.santri;
             const nowStr = res?.data?.waktu_absen || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (res?.data?.already_recorded) {
+                playBeep(false);
+                setLastTapped({ santri, time: nowStr });
+                addToast('warning', res?.message || `${santri?.nama || 'Santri'} sudah tercatat absen pada sesi ini`);
+                setRfidUid('');
+                return;
+            }
             playBeep(true);
             setLastTapped({ santri, time: nowStr });
             setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);

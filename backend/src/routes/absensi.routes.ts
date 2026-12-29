@@ -296,6 +296,22 @@ absensi.post('/rfid-tap', authMiddleware, requirePermission('absensi', 'admin', 
         return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
     }
 
+    const existing = await c.env.DB.prepare(
+        'SELECT id, status, waktu_absen FROM absensi WHERE santri_id = ? AND kelas_id = ? AND sesi_id = ? AND tanggal = ? LIMIT 1'
+    ).bind(santri.id, Number(kelas_id), Number(sesi_id), tanggal).first<{ id: number; status: string; waktu_absen: string | null }>();
+
+    if (existing) {
+        return successResponse(c, {
+            santri,
+            status: existing.status,
+            tanggal,
+            waktu_absen: existing.waktu_absen,
+            sesi_id: Number(sesi_id),
+            kelas_id: Number(kelas_id),
+            already_recorded: true
+        }, `${santri.nama} sudah tercatat absen (${existing.status}) pada pukul ${existing.waktu_absen || '-'}`);
+    }
+
     const now = new Date();
     const waktuAbsen = now.toLocaleTimeString('id-ID', {
         timeZone: 'Asia/Jakarta',
@@ -306,7 +322,7 @@ absensi.post('/rfid-tap', authMiddleware, requirePermission('absensi', 'admin', 
     }).replace(/\./g, ':');
 
     await c.env.DB.prepare(
-        'INSERT OR REPLACE INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status, waktu_absen) VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO absensi (santri_id, kelas_id, sesi_id, tanggal, status, waktu_absen) VALUES (?, ?, ?, ?, ?, ?)'
     ).bind(santri.id, Number(kelas_id), Number(sesi_id), tanggal, status, waktuAbsen).run();
 
     return successResponse(c, {
@@ -316,6 +332,7 @@ absensi.post('/rfid-tap', authMiddleware, requirePermission('absensi', 'admin', 
         waktu_absen: waktuAbsen,
         sesi_id: Number(sesi_id),
         kelas_id: Number(kelas_id),
+        already_recorded: false,
         tapped_at: now.toISOString()
     }, `Selamat Datang, ${santri.nama}`);
 });
