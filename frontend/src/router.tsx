@@ -58,6 +58,7 @@ const PengajuanPage = lazyWithRetry(() => import('./pages/dashboard/pengajuan/Pe
 const ProfilePage = lazyWithRetry(() => import('./pages/dashboard/ProfilePage'), m => m.ProfilePage);
 const JadwalMengajarPage = lazyWithRetry(() => import('./pages/dashboard/JadwalMengajarPage'), m => m.JadwalMengajarPage);
 const TerobosanPage = lazyWithRetry(() => import('./pages/dashboard/TerobosanPage'), m => m.TerobosanPage);
+const PerizinanPage = lazyWithRetry(() => import('./pages/dashboard/PerizinanPage'), m => m.PerizinanPage);
 
 function NotFound() {
     return (
@@ -121,6 +122,7 @@ export function AppRouter() {
                         <Route path="profile" element={<ProfilePage />} />
                         <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
                         <Route path="terobosan" element={<TerobosanPage />} />
+                        <Route path="perizinan" element={<PerizinanPage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

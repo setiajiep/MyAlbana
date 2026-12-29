@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings, ClipboardList,
     BookText, Landmark, History, FileText,
-    ChevronDown, ChevronRight, X, Calendar, BookMarked, User
+    ChevronDown, ChevronRight, X, Calendar, BookMarked, User, DoorOpen
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { hasAdminAccess, isLimitedAdmin } from '../../utils/permissions';
@@ -36,6 +36,7 @@ const navItems: NavItem[] = [
     { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'], section: 'Akademik' },
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'], section: 'Akademik' },
     { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'], section: 'Administrasi' },
+    { to: '/dashboard/perizinan', icon: DoorOpen, label: 'Izin Keluar & Sambang', roles: ['admin', 'guru', 'santri'], section: 'Administrasi' },
     { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'], section: 'Administrasi' },
     { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'], section: 'Administrasi' },
     { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'], section: 'Administrasi' },

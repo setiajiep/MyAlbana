@@ -23,6 +23,7 @@ import targetHarianRoutes from './routes/target_harian.routes';
 import uploadRoutes from './routes/upload.routes';
 import jadwalTerobosanRoutes from './routes/jadwal_terobosan.routes';
 import ortuRoutes from './routes/ortu.routes';
+import perizinanRoutes from './routes/perizinan.routes';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -69,6 +70,7 @@ app.route('/api/libur-rutin', liburRutinRoutes);
 app.route('/api/target-harian', targetHarianRoutes);
 app.route('/api/upload', uploadRoutes);
 app.route('/api/ortu', ortuRoutes);
+app.route('/api/perizinan', perizinanRoutes);
 
 // 404 handler
 app.notFound((c) => c.json({ success: false, error: 'Not Found', message: 'Route not found' }, 404));
