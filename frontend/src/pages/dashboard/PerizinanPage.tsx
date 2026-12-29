@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
     DoorOpen, Users, Plus, Search, CheckCircle2, XCircle,
-    Clock, AlertTriangle, Trash2, Wifi, UserCheck
+    Clock, AlertTriangle, Trash2, Wifi, UserCheck, Smartphone
 } from 'lucide-react';
 import { perizinanService, type PerizinanKeluarItem, type SambangItem } from '../../services/perizinanService';
 import { santriService } from '../../services/services';
@@ -41,6 +41,33 @@ function nowWibComparable(): string {
     return `${d} ${t}`;
 }
 
+interface NDEFReadingEventLike {
+    serialNumber?: string;
+}
+
+interface NDEFReaderLike {
+    scan: (options?: { signal?: AbortSignal }) => Promise<void>;
+    addEventListener: (
+        type: string,
+        listener: (event: NDEFReadingEventLike) => void,
+        options?: { signal?: AbortSignal }
+    ) => void;
+}
+
+interface WindowWithNfc extends Window {
+    NDEFReader?: new () => NDEFReaderLike;
+}
+
+function formatNfcSerial(serialNumber: string): string {
+    const clean = String(serialNumber || '').trim().toLowerCase();
+    const bytes = clean.split(/[:\-\s]+/).filter(Boolean);
+    if (bytes.length === 4 && bytes.every(b => /^[0-9a-f]{2}$/.test(b))) {
+        const num = parseInt([...bytes].reverse().join(''), 16);
+        return String(num).padStart(10, '0');
+    }
+    return clean;
+}
+
 export function PerizinanPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
@@ -56,6 +83,11 @@ export function PerizinanPage() {
     const [search, setSearch] = useState('');
     const [rfidUid, setRfidUid] = useState('');
     const [rfidProcessing, setRfidProcessing] = useState(false);
+    const rfidInputRef = useRef<HTMLInputElement | null>(null);
+    const webNfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
+    const [nfcListening, setNfcListening] = useState(false);
+    const nfcAbortRef = useRef<AbortController | null>(null);
+    const onNfcUidRef = useRef<(uid: string) => void>(() => { });
 
     // Modals
     const [isKeluarModalOpen, setIsKeluarModalOpen] = useState(false);
@@ -154,21 +186,92 @@ export function PerizinanPage() {
         }
     };
 
-    const handleRfidReturn = async (e: FormEvent) => {
-        e.preventDefault();
-        const clean = rfidUid.trim();
+    const stopNfcScan = () => {
+        if (nfcAbortRef.current) {
+            nfcAbortRef.current.abort();
+            nfcAbortRef.current = null;
+        }
+        setNfcListening(false);
+    };
+
+    useEffect(() => {
+        return () => stopNfcScan();
+    }, []);
+
+    const processRfidScan = async (rawUid: string) => {
+        const clean = rawUid.trim();
         if (!clean || rfidProcessing) return;
         setRfidProcessing(true);
         try {
-            const res = await perizinanService.rfidReturn(clean);
-            addToast('success', res?.message || 'Santri tercatat sudah kembali');
-            setRfidUid('');
-            await fetchData();
+            const res = await perizinanService.rfidScan(clean, activeTab);
+            const data = res?.data;
+            if (data?.action === 'returned') {
+                addToast('success', res?.message || 'Santri tercatat sudah kembali');
+                setRfidUid('');
+                await fetchData();
+            } else if (data?.action === 'lookup' && data?.santri?.id) {
+                const santriId = Number(data.santri.id);
+                if (activeTab === 'keluar') {
+                    setKeluarForm(f => ({
+                        ...f,
+                        santri_id: santriId,
+                        waktu_keluar: defaultDateTimeLocal(0),
+                        estimasi_kembali: defaultDateTimeLocal(2),
+                    }));
+                    setIsKeluarModalOpen(true);
+                } else {
+                    setSambangForm(f => ({ ...f, santri_id: santriId }));
+                    setIsSambangModalOpen(true);
+                }
+                addToast('success', `Kartu terdeteksi: ${data.santri.nama}`);
+                setRfidUid('');
+            }
         } catch (err: unknown) {
-            addToast('error', getErrorMessage(err, 'Gagal memproses RFID kembali'));
+            addToast('error', getErrorMessage(err, 'Gagal memproses kartu RFID'));
             setRfidUid('');
         } finally {
             setRfidProcessing(false);
+        }
+    };
+
+    const handleRfidReturn = async (e: FormEvent) => {
+        e.preventDefault();
+        await processRfidScan(rfidUid);
+    };
+
+    onNfcUidRef.current = (uid: string) => {
+        void processRfidScan(uid);
+    };
+
+    const toggleNfcScan = async () => {
+        if (nfcListening) {
+            stopNfcScan();
+            return;
+        }
+        if (!webNfcSupported) {
+            addToast('error', 'NFC HP hanya didukung di Google Chrome Android (HTTPS).');
+            return;
+        }
+        try {
+            const controller = new AbortController();
+            nfcAbortRef.current = controller;
+            const NdefCtor = (window as WindowWithNfc).NDEFReader;
+            if (!NdefCtor) return;
+            const ndef = new NdefCtor();
+            await ndef.scan({ signal: controller.signal });
+            setNfcListening(true);
+            rfidInputRef.current?.blur();
+            addToast('success', 'NFC Android aktif! Tempelkan kartu santri di belakang HP.');
+            ndef.addEventListener('readingerror', () => {
+                addToast('error', 'Gagal membaca chip NFC, coba tempel ulang.');
+            }, { signal: controller.signal });
+            ndef.addEventListener('reading', (event: NDEFReadingEventLike) => {
+                const uid = formatNfcSerial(event?.serialNumber || '');
+                if (uid) onNfcUidRef.current(uid);
+            }, { signal: controller.signal });
+        } catch (err: unknown) {
+            stopNfcScan();
+            addToast('error', getErrorMessage(err, 'Gagal mengaktifkan NFC HP'));
         }
     };
 
@@ -321,24 +424,38 @@ export function PerizinanPage() {
                     </div>
                 </div>
 
-                {/* Quick Scan RFID Kembali */}
-                {activeTab === 'keluar' && canManage && (
+                {/* Smart RFID + NFC Scanner */}
+                {canManage && (
                     <form onSubmit={handleRfidReturn} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--border-light)', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>
-                            <Wifi size={16} /> Scan RFID Kembali:
+                            <Wifi size={16} />
+                            {activeTab === 'keluar' ? 'Scan RFID (Keluar / Kembali):' : 'Scan RFID Sambang:'}
                         </div>
                         <input
+                            ref={rfidInputRef}
                             type="text"
                             className="form-input"
-                            placeholder="Tap kartu RFID santri yang kembali ke pondok..."
+                            placeholder={activeTab === 'keluar'
+                                ? 'Tap kartu RFID: otomatis catat kembali atau buka form izin keluar...'
+                                : 'Tap kartu RFID santri untuk buka form sambang...'}
                             value={rfidUid}
                             onChange={e => setRfidUid(e.target.value)}
                             disabled={rfidProcessing}
                             style={{ flex: '1 1 220px', minHeight: 44 }}
                         />
                         <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={rfidProcessing || !rfidUid.trim()}>
-                            {rfidProcessing ? 'Memproses...' : 'Catat Kembali'}
+                            {rfidProcessing ? 'Memproses...' : 'Proses RFID'}
                         </button>
+                        {webNfcSupported && (
+                            <button
+                                type="button"
+                                className={`btn ${nfcListening ? 'btn-primary' : 'btn-ghost'}`}
+                                onClick={toggleNfcScan}
+                                style={{ minHeight: 44, border: '1px solid var(--border)' }}
+                            >
+                                <Smartphone size={16} /> {nfcListening ? 'NFC Aktif (Stop)' : 'Scan NFC HP'}
+                            </button>
+                        )}
                     </form>
                 )}
             </div>

@@ -62,6 +62,10 @@ export const perizinanService = {
         const res = await apiClient.post('/api/perizinan/keluar/rfid-return', { rfid_uid });
         return res.data;
     },
+    async rfidScan(rfid_uid: string, mode: 'keluar' | 'sambang' = 'keluar') {
+        const res = await apiClient.post('/api/perizinan/rfid-scan', { rfid_uid, mode });
+        return res.data;
+    },
     async deleteKeluar(id: number) {
         const res = await apiClient.delete(`/api/perizinan/keluar/${id}`);
         return res.data;

@@ -160,6 +160,53 @@ perizinan.put('/keluar/:id/status', authMiddleware, requirePermission('absensi',
     return successResponse(c, { id, status }, status === 'keluar' ? 'Izin keluar disetujui' : 'Pengajuan izin ditolak');
 });
 
+// POST /api/perizinan/rfid-scan - Smart RFID scan: auto-return if keluar, else return santri for izin/sambang
+perizinan.post('/rfid-scan', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
+    const { rfid_uid, mode = 'keluar' } = await c.req.json();
+    const cleanUid = String(rfid_uid || '').trim();
+    if (!cleanUid) {
+        return errorResponse(c, 'Validation Error', 'RFID UID wajib diisi', 422);
+    }
+
+    const candidates = buildRfidCandidates(cleanUid);
+    const placeholders = candidates.map(() => '?').join(', ');
+    const santri = await c.env.DB.prepare(
+        `SELECT id, nama, daerah, desa, profil_lengkap, rfid_uid FROM santri WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders}) LIMIT 1`
+    ).bind(...candidates).first<{ id: number; nama: string; daerah: string; desa: string; profil_lengkap: string | null; rfid_uid: string | null }>();
+
+    if (!santri) {
+        return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
+    }
+
+    if (mode === 'keluar') {
+        const activeIzin = await c.env.DB.prepare(
+            `SELECT id, kategori, tujuan, waktu_keluar, estimasi_kembali
+             FROM perizinan_keluar
+             WHERE santri_id = ? AND status = 'keluar'
+             ORDER BY id DESC LIMIT 1`
+        ).bind(santri.id).first<{ id: number; kategori: string; tujuan: string; waktu_keluar: string; estimasi_kembali: string }>();
+
+        if (activeIzin) {
+            const returnedAt = nowWibDateTime();
+            await c.env.DB.prepare(
+                'UPDATE perizinan_keluar SET status = ?, waktu_kembali = ? WHERE id = ?'
+            ).bind('kembali', returnedAt, activeIzin.id).run();
+
+            return successResponse(c, {
+                action: 'returned',
+                santri,
+                waktu_kembali: returnedAt,
+                izin: activeIzin
+            }, `${santri.nama} tercatat kembali pada ${returnedAt} WIB`);
+        }
+    }
+
+    return successResponse(c, {
+        action: 'lookup',
+        santri
+    }, `Kartu terdeteksi: ${santri.nama}`);
+});
+
 // POST /api/perizinan/keluar/rfid-return - Mark active izin keluar as returned via RFID card scan
 perizinan.post('/keluar/rfid-return', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const { rfid_uid } = await c.req.json();
