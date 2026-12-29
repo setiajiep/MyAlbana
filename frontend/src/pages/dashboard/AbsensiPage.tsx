@@ -213,6 +213,7 @@ export function AbsensiPage() {
     const [rfidUid, setRfidUid] = useState('');
     const [rfidScanning, setRfidScanning] = useState(false);
     const [lastTapped, setLastTapped] = useState<{ santri: SantriWithRfid; time: string; alreadyRecorded?: boolean } | null>(null);
+    const [showTappedFullscreen, setShowTappedFullscreen] = useState(false);
     const [rfidLogs, setRfidLogs] = useState<Array<{ santri: SantriWithRfid; time: string }>>([]);
     const [unregisteredUid, setUnregisteredUid] = useState<string | null>(null);
     const [pairSantriId, setPairSantriId] = useState<number>(0);
@@ -473,6 +474,15 @@ export function AbsensiPage() {
     }, [tab, rfidSubMode, santriList, settingSantriId]);
 
     useEffect(() => {
+        if (!showTappedFullscreen || !lastTapped) return;
+        const timer = setTimeout(() => {
+            setShowTappedFullscreen(false);
+            focusRfidInputIfDesktop(rfidInputRef, 60);
+        }, 4500);
+        return () => clearTimeout(timer);
+    }, [showTappedFullscreen, lastTapped]);
+
+    useEffect(() => {
         return () => stopNfcScan();
     }, []);
 
@@ -524,12 +534,14 @@ export function AbsensiPage() {
             if (res?.data?.already_recorded) {
                 playBeep(false);
                 setLastTapped({ santri, time: nowStr, alreadyRecorded: true });
+                setShowTappedFullscreen(true);
                 addToast('warning', res?.message || `${santri?.nama || 'Santri'} sudah tercatat absen pada sesi ini`);
                 setRfidUid('');
                 return;
             }
             playBeep(true);
             setLastTapped({ santri, time: nowStr, alreadyRecorded: false });
+            setShowTappedFullscreen(true);
             setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);
             if (santri?.id) {
                 setRecords(prev => ({
@@ -1124,6 +1136,92 @@ export function AbsensiPage() {
                                 </div>
                                 <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
                                     {[lastTapped.santri?.desa !== '-' ? lastTapped.santri?.desa : '', lastTapped.santri?.daerah !== '-' ? lastTapped.santri?.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {rfidSubMode === 'scan' && showTappedFullscreen && lastTapped && (
+                        <div
+                            onClick={() => {
+                                setShowTappedFullscreen(false);
+                                focusRfidInputIfDesktop(rfidInputRef, 60);
+                            }}
+                            style={{
+                                position: 'fixed',
+                                inset: 0,
+                                zIndex: 9999,
+                                background: 'var(--surface)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                padding: '20px',
+                                gap: 16
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                <Badge variant={lastTapped.alreadyRecorded ? 'warning' : 'success'}>
+                                    {lastTapped.alreadyRecorded ? 'SUDAH ABSEN' : 'HADIR'} · {lastTapped.time} WIB
+                                </Badge>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setShowTappedFullscreen(false);
+                                        focusRfidInputIfDesktop(rfidInputRef, 60);
+                                    }}
+                                    style={{ minHeight: 40, padding: '8px 14px', border: '1px solid var(--border)' }}
+                                >
+                                    Tutup
+                                </button>
+                            </div>
+
+                            <div style={{
+                                flex: 1,
+                                minHeight: 0,
+                                width: '100%',
+                                background: 'var(--surface-hover)',
+                                borderRadius: 20,
+                                border: `2px solid ${lastTapped.alreadyRecorded ? '#d97706' : 'var(--primary)'}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 12,
+                                overflow: 'hidden'
+                            }}>
+                                <SantriAvatar
+                                    key={`full-${lastTapped.santri?.id}-${lastTapped.time}`}
+                                    santri={lastTapped.santri}
+                                    width="100%"
+                                    height="100%"
+                                    size={180}
+                                    borderRadius={14}
+                                    objectFit="contain"
+                                    objectPosition="center"
+                                />
+                            </div>
+
+                            <div style={{
+                                padding: '18px 20px',
+                                borderRadius: 20,
+                                background: 'var(--primary-glow)',
+                                border: '1px solid var(--border)',
+                                textAlign: 'center',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 6
+                            }}>
+                                <div style={{ fontSize: 14, fontWeight: 800, color: lastTapped.alreadyRecorded ? '#b45309' : 'var(--primary)' }}>
+                                    {lastTapped.alreadyRecorded ? 'Sudah Tercatat Sebelumnya' : 'Selamat Datang,'}
+                                </div>
+                                <div style={{ fontSize: 'clamp(24px, 4.5vw, 38px)', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.15, wordBreak: 'break-word' }}>
+                                    {lastTapped.santri?.nama}
+                                </div>
+                                <div style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                    {[lastTapped.santri?.desa !== '-' ? lastTapped.santri?.desa : '', lastTapped.santri?.daerah !== '-' ? lastTapped.santri?.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                </div>
+                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                                    Tap layar untuk menutup atau langsung scan kartu berikutnya
                                 </div>
                             </div>
                         </div>
