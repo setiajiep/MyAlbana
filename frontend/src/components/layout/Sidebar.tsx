@@ -219,7 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
                         <div className="sidebar-user-avatar">{userInitials}</div>
                         <div className="sidebar-user-info">
                             <span className="sidebar-user-name">{user?.name || user?.email || 'Pengguna'}</span>
-                            <span className="sidebar-user-role">{user?.role || 'santri'} · v2.0.4</span>
+                            <span className="sidebar-user-role">{user?.role || 'santri'} · v2.0.5</span>
                         </div>
                     </NavLink>
                 </div>
