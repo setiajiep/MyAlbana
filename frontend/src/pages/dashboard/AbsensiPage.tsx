@@ -612,6 +612,9 @@ export function AbsensiPage() {
                 {/* Segmented Pill Switcher */}
                 <div style={{
                     display: 'inline-flex',
+                    flexWrap: 'wrap',
+                    maxWidth: '100%',
+                    gap: 4,
                     padding: 4,
                     borderRadius: 14,
                     background: 'var(--surface-hover)',
