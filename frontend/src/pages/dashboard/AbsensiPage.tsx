@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { absensiService } from '../../services/services';
 import { kelasService } from '../../services/kelasService';
 import { sesiService } from '../../services/sesiService';
@@ -50,7 +51,95 @@ const STATUS_META: Record<AbsenStatus, { code: string; label: string; bg: string
     cuti: { code: 'C', label: 'Cuti', bg: '#ede9fe', fg: '#5b21b6' },
 };
 
-function isSesiScheduledOnDate(sesi: any, isoDate: string): boolean {
+interface KelasOption {
+    id: number;
+    nama_kelas: string;
+    gedung?: string;
+}
+
+interface SesiOption {
+    id: number;
+    nama_sesi: string;
+    jam_mulai: string;
+    jam_selesai: string;
+    aktif?: number;
+    jadwal_tipe?: string;
+    jadwal_nilai?: string;
+}
+
+interface SantriWithRfid extends Santri {
+    rfid_uid?: string | null;
+    kode_akses?: string | null;
+}
+
+interface IzinRecord {
+    id: number;
+    santri_id: number;
+    santri_nama?: string;
+    jenis: 'izin' | 'cuti';
+    tanggal_mulai: string;
+    tanggal_selesai: string;
+    keterangan?: string;
+}
+
+interface KoreksiRecord {
+    id: number;
+    santri_id: number;
+    santri_nama?: string;
+    nama_kelas?: string;
+    nama_sesi?: string;
+    tanggal: string;
+    status_lama: AbsenStatus;
+    status_baru: AbsenStatus;
+    alasan?: string;
+    status_approval: string;
+}
+
+interface ScopeRecord {
+    id: number;
+    user_id: number;
+    user_nama?: string;
+    user_role?: string;
+    scope_type: 'pj_absen' | 'wali_gedung';
+    kelas_id?: number | null;
+    nama_kelas?: string | null;
+    gedung?: string | null;
+    sesi_id?: number | null;
+    nama_sesi?: string | null;
+}
+
+interface StaffOption {
+    id: number;
+    name: string;
+    role: string;
+}
+
+interface KodeOrtuRecord {
+    id: number;
+    nama: string;
+    kode_akses?: string | null;
+    daerah?: string;
+}
+
+interface NDEFReadingEventLike {
+    serialNumber?: string;
+}
+
+interface NDEFReaderLike {
+    scan: (options?: { signal?: AbortSignal }) => Promise<void>;
+    addEventListener: (
+        type: string,
+        listener: (event: NDEFReadingEventLike) => void,
+        options?: { signal?: AbortSignal }
+    ) => void;
+}
+
+interface WindowWithNfcAndAudio extends Window {
+    webkitAudioContext?: typeof AudioContext;
+    NDEFReader?: new () => NDEFReaderLike;
+}
+
+function isSesiScheduledOnDate(sesi: Pick<SesiOption, 'jadwal_tipe' | 'jadwal_nilai'> | null | undefined, isoDate: string): boolean {
     const tipe = sesi?.jadwal_tipe || 'harian';
     const raw = String(sesi?.jadwal_nilai || '').trim();
     if (tipe === 'harian' || !raw) return true;
@@ -77,11 +166,11 @@ export function AbsensiPage() {
     const { toasts, addToast, removeToast } = useToast();
 
     // Data lists
-    const [kelasList, setKelasList] = useState<any[]>([]);
-    const [sesiList, setSesiList] = useState<any[]>([]);
+    const [kelasList, setKelasList] = useState<KelasOption[]>([]);
+    const [sesiList, setSesiList] = useState<SesiOption[]>([]);
 
     // Input state
-    const [santriList, setSantriList] = useState<Santri[]>([]);
+    const [santriList, setSantriList] = useState<SantriWithRfid[]>([]);
     const [loading, setLoading] = useState(false);
     const [tanggal, setTanggal] = useState(searchParams.get('tanggal') || new Date().toISOString().split('T')[0]);
     const [sesiId, setSesiId] = useState<number>(0);
@@ -105,26 +194,26 @@ export function AbsensiPage() {
 
     // Izin terjadwal & Koreksi state
     const [activeIzinMap, setActiveIzinMap] = useState<Record<number, { jenis: 'izin' | 'cuti'; keterangan: string }>>({});
-    const [izinList, setIzinList] = useState<any[]>([]);
-    const [koreksiList, setKoreksiList] = useState<any[]>([]);
+    const [izinList, setIzinList] = useState<IzinRecord[]>([]);
+    const [koreksiList, setKoreksiList] = useState<KoreksiRecord[]>([]);
     const [kelolaLoading, setKelolaLoading] = useState(false);
     const [izinForm, setIzinForm] = useState({ santri_id: 0, jenis: 'izin' as 'izin' | 'cuti', tanggal_mulai: new Date().toISOString().split('T')[0], tanggal_selesai: new Date().toISOString().split('T')[0], keterangan: '' });
     const [koreksiForm, setKoreksiForm] = useState({ santri_id: 0, status_lama: 'alfa' as AbsenStatus, status_baru: 'sakit' as AbsenStatus, alasan: '' });
 
     // Scope PJ/Wali Gedung & Kode Akses Orang Tua
-    const [myScopes, setMyScopes] = useState<any[]>([]);
-    const [allScopes, setAllScopes] = useState<any[]>([]);
-    const [staffList, setStaffList] = useState<any[]>([]);
+    const [myScopes, setMyScopes] = useState<ScopeRecord[]>([]);
+    const [allScopes, setAllScopes] = useState<ScopeRecord[]>([]);
+    const [staffList, setStaffList] = useState<StaffOption[]>([]);
     const [scopeForm, setScopeForm] = useState({ user_id: 0, scope_type: 'pj_absen' as 'pj_absen' | 'wali_gedung', kelas_id: '', gedung: '', sesi_id: '' });
-    const [kodeOrtuList, setKodeOrtuList] = useState<any[]>([]);
+    const [kodeOrtuList, setKodeOrtuList] = useState<KodeOrtuRecord[]>([]);
     const [generatingKode, setGeneratingKode] = useState(false);
 
     // RFID state
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
     const [rfidUid, setRfidUid] = useState('');
     const [rfidScanning, setRfidScanning] = useState(false);
-    const [lastTapped, setLastTapped] = useState<{ santri: any; time: string } | null>(null);
-    const [rfidLogs, setRfidLogs] = useState<Array<{ santri: any; time: string }>>([]);
+    const [lastTapped, setLastTapped] = useState<{ santri: SantriWithRfid; time: string } | null>(null);
+    const [rfidLogs, setRfidLogs] = useState<Array<{ santri: SantriWithRfid; time: string }>>([]);
     const [unregisteredUid, setUnregisteredUid] = useState<string | null>(null);
     const [pairSantriId, setPairSantriId] = useState<number>(0);
     const [pairing, setPairing] = useState(false);
@@ -167,7 +256,7 @@ export function AbsensiPage() {
 
     const playBeep = (ok = true) => {
         try {
-            const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+            const Ctx = window.AudioContext || (window as WindowWithNfcAndAudio).webkitAudioContext;
             if (!Ctx) return;
             const ctx = new Ctx();
             const osc = ctx.createOscillator();
@@ -179,7 +268,7 @@ export function AbsensiPage() {
             gain.connect(ctx.destination);
             osc.start();
             osc.stop(ctx.currentTime + (ok ? 0.12 : 0.25));
-        } catch { }
+        } catch { /* audio playback optional */ }
     };
 
 
@@ -198,12 +287,12 @@ export function AbsensiPage() {
                 const scopes = scRes || [];
                 setMyScopes(scopes);
 
-                let availableKelas = kRes.data;
+                let availableKelas: KelasOption[] = kRes.data;
                 if (user?.role === 'guru' && scopes.length > 0) {
-                    const hasAll = scopes.some((sc: any) => !sc.kelas_id && !sc.gedung);
+                    const hasAll = scopes.some((sc: ScopeRecord) => !sc.kelas_id && !sc.gedung);
                     if (!hasAll) {
-                        availableKelas = kRes.data.filter((k: any) =>
-                            scopes.some((sc: any) =>
+                        availableKelas = kRes.data.filter((k: KelasOption) =>
+                            scopes.some((sc: ScopeRecord) =>
                                 (sc.kelas_id && sc.kelas_id === k.id) ||
                                 (sc.gedung && k.gedung && sc.gedung.toLowerCase() === k.gedung.toLowerCase())
                             )
@@ -211,7 +300,7 @@ export function AbsensiPage() {
                     }
                 }
                 setKelasList(availableKelas);
-                const activeSesi = sRes.data.filter((s: any) => s.aktif);
+                const activeSesi = sRes.data.filter((s: SesiOption) => s.aktif);
                 setSesiList(activeSesi);
                 if (activeSesi.length > 0) {
                     const sesiFromUrl = parseInt(searchParams.get('sesi_id') || '0');
@@ -224,28 +313,28 @@ export function AbsensiPage() {
             } catch { addToast('error', 'Gagal memuat metadata kelas/sesi'); }
         };
         fetchMeta();
-    }, []);
+    }, [addToast, canInput, searchParams, user?.role]);
 
-    const fetchSantriInKelas = async () => {
+    const fetchSantriInKelas = useCallback(async () => {
         if (!kelasId) return;
         setLoading(true);
         try {
             const res = await kelasService.getSantri(kelasId);
-            const list = res.data || [];
+            const list: SantriWithRfid[] = res.data || [];
             setSantriList(list);
 
             const init: Record<number, { status: AbsenStatus; catatan: string }> = {};
-            list.forEach((s: any) => {
+            list.forEach((s: SantriWithRfid) => {
                 init[s.id] = { status: 'hadir', catatan: '' };
             });
             setRecords(init);
         } catch { addToast('error', 'Gagal memuat santri'); }
         finally { setLoading(false); }
-    };
+    }, [kelasId, addToast]);
 
 
 
-    const fetchRekap = async () => {
+    const fetchRekap = useCallback(async () => {
         setRekapLoading(true);
         try {
             const params: Record<string, string> = {};
@@ -271,9 +360,9 @@ export function AbsensiPage() {
             }
         } catch { addToast('error', 'Gagal memuat rekap'); }
         finally { setRekapLoading(false); }
-    };
+    }, [rekapRange, bulan, kelasId, canInput, rekapView, addToast]);
 
-    useEffect(() => { if (canInput && kelasId) fetchSantriInKelas(); }, [canInput, kelasId]);
+    useEffect(() => { if (canInput && kelasId) fetchSantriInKelas(); }, [canInput, kelasId, fetchSantriInKelas]);
     useEffect(() => {
         if (!canInput || !kelasId || !sesiId || !tanggal || santriList.length === 0) return;
         Promise.all([
@@ -282,14 +371,14 @@ export function AbsensiPage() {
         ]).then(([res, izinAktif]) => {
             const existing = res?.data || [];
             const izinMap: Record<number, { jenis: 'izin' | 'cuti'; keterangan: string }> = {};
-            (izinAktif || []).forEach((iz: any) => {
+            (izinAktif || []).forEach((iz: IzinRecord) => {
                 izinMap[iz.santri_id] = { jenis: iz.jenis, keterangan: iz.keterangan || '' };
             });
             setActiveIzinMap(izinMap);
 
             setRecords(prev => {
                 const next = { ...prev };
-                existing.forEach((a: any) => {
+                existing.forEach((a: { santri_id: number; status: AbsenStatus }) => {
                     if (next[a.santri_id]) {
                         next[a.santri_id] = { status: a.status, catatan: next[a.santri_id].catatan || '' };
                     }
@@ -303,9 +392,9 @@ export function AbsensiPage() {
                 return next;
             });
         }).catch(() => { });
-    }, [kelasId, sesiId, tanggal, santriList.length]);
+    }, [canInput, kelasId, sesiId, tanggal, santriList.length]);
 
-    const fetchKelola = async () => {
+    const fetchKelola = useCallback(async () => {
         if (!canInput) return;
         setKelolaLoading(true);
         try {
@@ -331,7 +420,7 @@ export function AbsensiPage() {
             }
         } catch { addToast('error', 'Gagal memuat data izin & koreksi'); }
         finally { setKelolaLoading(false); }
-    };
+    }, [canInput, user?.role, santriList, addToast]);
 
     const handleAddScope = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -347,7 +436,7 @@ export function AbsensiPage() {
             addToast('success', 'Penugasan cakupan disimpan');
             setScopeForm(f => ({ ...f, kelas_id: '', gedung: '', sesi_id: '' }));
             fetchKelola();
-        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal menyimpan cakupan'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal menyimpan cakupan')); }
     };
 
     const handleDeleteScope = async (id: number) => {
@@ -368,8 +457,8 @@ export function AbsensiPage() {
         finally { setGeneratingKode(false); }
     };
 
-    useEffect(() => { if (tab === 'kelola') fetchKelola(); }, [tab, santriList.length]);
-    useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, bulan, kelasId, rekapView, rekapRange]);
+    useEffect(() => { if (tab === 'kelola') fetchKelola(); }, [tab, fetchKelola]);
+    useEffect(() => { if (tab === 'rekap') fetchRekap(); }, [tab, fetchRekap]);
     useEffect(() => {
         if (tab === 'rfid') {
             if (rfidSubMode === 'scan') {
@@ -381,7 +470,7 @@ export function AbsensiPage() {
         } else {
             stopNfcScan();
         }
-    }, [tab, rfidSubMode]);
+    }, [tab, rfidSubMode, santriList, settingSantriId]);
 
     useEffect(() => {
         return () => stopNfcScan();
@@ -399,9 +488,9 @@ export function AbsensiPage() {
             addToast('success', `Kartu RFID (${uid}) berhasil dipasangkan ke ${targetName}`);
             setSettingRfidUid('');
             await fetchSantriInKelas();
-        } catch (err: any) {
+        } catch (err: unknown) {
             playBeep(false);
-            addToast('error', err?.response?.data?.message || 'Gagal memasangkan kartu RFID');
+            addToast('error', getErrorMessage(err, 'Gagal memasangkan kartu RFID'));
             setSettingRfidUid('');
         } finally {
             setSettingSaving(false);
@@ -435,13 +524,14 @@ export function AbsensiPage() {
             }
             addToast('success', `Selamat Datang, ${santri?.nama || 'Santri'}!`);
             setRfidUid('');
-        } catch (err: any) {
+        } catch (err: unknown) {
             playBeep(false);
-            if (err?.response?.status === 404) {
+            const axiosErr = err as { response?: { status?: number } };
+            if (axiosErr?.response?.status === 404) {
                 setUnregisteredUid(uid);
                 if (!pairSantriId && santriList.length > 0) setPairSantriId(santriList[0].id);
             }
-            addToast('error', err?.response?.data?.message || 'Gagal membaca kartu RFID');
+            addToast('error', getErrorMessage(err, 'Gagal membaca kartu RFID'));
             setRfidUid('');
         } finally {
             setRfidScanning(false);
@@ -478,7 +568,9 @@ export function AbsensiPage() {
         try {
             const controller = new AbortController();
             nfcAbortRef.current = controller;
-            const ndef = new (window as any).NDEFReader();
+            const NdefCtor = (window as WindowWithNfcAndAudio).NDEFReader;
+            if (!NdefCtor) return;
+            const ndef = new NdefCtor();
             await ndef.scan({ signal: controller.signal });
             nfcListeningRef.current = true;
             setNfcListening(true);
@@ -491,7 +583,7 @@ export function AbsensiPage() {
                 addToast('error', 'Gagal membaca chip NFC, coba tempel ulang.');
             }, { signal: controller.signal });
 
-            ndef.addEventListener('reading', (event: any) => {
+            ndef.addEventListener('reading', (event: NDEFReadingEventLike) => {
                 const uid = formatNfcSerial(event?.serialNumber || '');
                 if (uid) {
                     onNfcUidRef.current(uid);
@@ -500,11 +592,12 @@ export function AbsensiPage() {
                     addToast('error', 'UID kartu NFC tidak terbaca.');
                 }
             }, { signal: controller.signal });
-        } catch (err: any) {
+        } catch (err: unknown) {
             stopNfcScan();
-            if (err?.name === 'NotAllowedError') {
+            const errObj = err as { name?: string };
+            if (errObj?.name === 'NotAllowedError') {
                 addToast('error', 'Izin NFC ditolak. Aktifkan NFC di HP dan izinkan akses di Chrome.');
-            } else if (err?.name === 'NotSupportedError') {
+            } else if (errObj?.name === 'NotSupportedError') {
                 addToast('error', 'Perangkat atau browser ini tidak mendukung Web NFC.');
             } else {
                 addToast('error', err?.message || 'Gagal mengaktifkan NFC Android');
@@ -533,8 +626,8 @@ export function AbsensiPage() {
             playBeep(true);
             setLastTapped({ santri, time: nowStr });
             setRfidLogs(prev => [{ santri, time: nowStr }, ...prev.slice(0, 29)]);
-        } catch (err: any) {
-            addToast('error', err?.response?.data?.message || 'Gagal memasangkan kartu RFID');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal memasangkan kartu RFID'));
         } finally {
             setPairing(false);
             focusRfidInputIfDesktop(rfidInputRef, 60);
@@ -551,7 +644,7 @@ export function AbsensiPage() {
         try {
             await absensiService.create({ tanggal, sesi_id: sesiId, kelas_id: kelasId, records: recordsArr });
             addToast('success', `Absensi berhasil disimpan`);
-        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan absensi'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal menyimpan absensi')); }
         finally { setSaving(false); }
     };
 
@@ -575,7 +668,7 @@ export function AbsensiPage() {
             addToast('success', 'Izin/cuti terjadwal ditambahkan');
             setIzinForm(f => ({ ...f, keterangan: '' }));
             fetchKelola();
-        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal menambah izin/cuti'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal menambah izin/cuti')); }
     };
 
     const handleDeleteIzin = async (id: number) => {
@@ -602,7 +695,7 @@ export function AbsensiPage() {
             addToast('success', 'Pengajuan koreksi dikirim');
             setKoreksiForm(f => ({ ...f, alasan: '' }));
             fetchKelola();
-        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal mengirim koreksi'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal mengirim koreksi')); }
     };
 
     const handleReviewKoreksi = async (id: number, action: 'disetujui' | 'ditolak') => {
@@ -610,7 +703,7 @@ export function AbsensiPage() {
             await absensiService.reviewKoreksi(id, action);
             addToast('success', `Koreksi ${action}`);
             fetchKelola();
-        } catch (err: any) { addToast('error', err?.response?.data?.message || 'Gagal memproses koreksi'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal memproses koreksi')); }
     };
 
     return (
@@ -943,7 +1036,7 @@ export function AbsensiPage() {
                                         >
                                             {santriList.map(s => (
                                                 <option key={s.id} value={s.id}>
-                                                    {s.nama} {(s as any).rfid_uid ? `(RFID: ${(s as any).rfid_uid})` : '(Belum ada kartu)'}
+                                                    {s.nama} {s.rfid_uid ? `(RFID: ${s.rfid_uid})` : '(Belum ada kartu)'}
                                                 </option>
                                             ))}
                                         </select>
@@ -1235,9 +1328,9 @@ export function AbsensiPage() {
                                                         <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                                                             {[s.desa !== '-' ? s.desa : '', s.daerah !== '-' ? s.daerah : ''].filter(Boolean).join(', ') || '-'}
                                                         </div>
-                                                        {(s as any).rfid_uid && (
+                                                        {s.rfid_uid && (
                                                             <div style={{ fontSize: 10.5, color: 'var(--primary)', fontWeight: 700, marginTop: 2 }}>
-                                                                RFID: {(s as any).rfid_uid}
+                                                                RFID: {s.rfid_uid}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1381,7 +1474,7 @@ export function AbsensiPage() {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 340, overflowY: 'auto' }}>
                                     {izinList.length === 0 ? (
                                         <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>Belum ada data izin/cuti terjadwal.</div>
-                                    ) : izinList.map((iz: any) => (
+                                    ) : izinList.map((iz: IzinRecord) => (
                                         <div key={iz.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                                             <div style={{ minWidth: 0 }}>
                                                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{iz.santri_nama}</div>
@@ -1428,7 +1521,7 @@ export function AbsensiPage() {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 340, overflowY: 'auto' }}>
                                     {koreksiList.length === 0 ? (
                                         <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>Belum ada pengajuan koreksi.</div>
-                                    ) : koreksiList.map((k: any) => (
+                                    ) : koreksiList.map((k: KoreksiRecord) => (
                                         <div key={k.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.santri_nama}</div>
@@ -1489,7 +1582,7 @@ export function AbsensiPage() {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
                                     {allScopes.length === 0 ? (
                                         <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: 14 }}>Belum ada penugasan khusus (semua guru akses penuh).</div>
-                                    ) : allScopes.map((sc: any) => (
+                                    ) : allScopes.map((sc: ScopeRecord) => (
                                         <div key={sc.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                             <div>
                                                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{sc.user_name}</div>
@@ -1521,7 +1614,7 @@ export function AbsensiPage() {
                                     </button>
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
-                                    {kodeOrtuList.slice(0, 60).map((s: any) => (
+                                    {kodeOrtuList.slice(0, 60).map((s: KodeOrtuRecord) => (
                                         <div key={s.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                             <div style={{ minWidth: 0 }}>
                                                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{s.nama}</div>

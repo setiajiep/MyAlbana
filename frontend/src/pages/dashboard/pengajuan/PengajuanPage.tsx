@@ -1,11 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { getErrorMessage } from '../../../utils/error';
 import { pengajuanService } from '../../../services/pengajuanService';
 import { useToast } from '../../../hooks/useToast';
 import { ToastContainer } from '../../../components/ui/Toast';
 import { FileText, CheckCircle, XCircle, Clock, UserCheck } from 'lucide-react';
 
 export function PengajuanPage() {
-    const [pengajuanList, setPengajuanList] = useState<any[]>([]);
+    interface PengajuanItem {
+        id: number;
+        status: string;
+        alasan?: string;
+        nama?: string;
+        created_at?: string;
+        [key: string]: unknown;
+    }
+    const [pengajuanList, setPengajuanList] = useState<PengajuanItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState<number | null>(null);
     const { toasts, addToast, removeToast } = useToast();
@@ -13,7 +22,7 @@ export function PengajuanPage() {
     const user = userJson ? JSON.parse(userJson) : null;
     const [alumniAlasan, setAlumniAlasan] = useState('');
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const res = await pengajuanService.getAll();
@@ -23,9 +32,9 @@ export function PengajuanPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [addToast]);
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const handleProcess = async (id: number, status: 'diterima' | 'ditolak') => {
         setSubmitting(id);
@@ -48,8 +57,8 @@ export function PengajuanPage() {
             addToast('success', 'Pengajuan kembali menjadi santri berhasil dikirim');
             setAlumniAlasan('');
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal mengirim pengajuan');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mengirim pengajuan'));
         } finally {
             setLoading(false);
         }

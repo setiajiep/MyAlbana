@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../../services/api';
 import {
@@ -17,11 +18,28 @@ export function TargetHarianPage() {
     const { toasts, addToast, removeToast } = useToast();
     const [loading, setLoading] = useState(true);
 
+    interface TargetAcuan {
+        nama_sesi: string;
+        avgPacing: number;
+    }
+    interface TargetScheduleItem {
+        date: string;
+        nama_sesi: string;
+        nama_kitab?: string;
+        guru_nama?: string;
+        start_page?: number;
+        end_page?: number;
+        [key: string]: unknown;
+    }
+    interface TargetStats {
+        totalSegments?: number;
+        totalActualSessions?: number;
+    }
     // Data state
-    const [kelasData, setKelasData] = useState<any>(null);
-    const [acuan, setAcuan] = useState<any[]>([]);
-    const [schedule, setSchedule] = useState<any[]>([]);
-    const [stats, setStats] = useState<any>(null);
+    const [kelasData, setKelasData] = useState<{ nama_kelas?: string } | null>(null);
+    const [acuan, setAcuan] = useState<TargetAcuan[]>([]);
+    const [schedule, setSchedule] = useState<TargetScheduleItem[]>([]);
+    const [stats, setStats] = useState<TargetStats | null>(null);
     const [sesiFilter, setSesiFilter] = useState<string>('all');
     const [rangeFilter, setRangeFilter] = useState<'upcoming' | 'all'>('upcoming');
 
@@ -39,14 +57,14 @@ export function TargetHarianPage() {
                 setAcuan(data.acuan || []);
                 setSchedule(data.schedule || []);
                 setStats(data.stats || null);
-            } catch (err: any) {
-                addToast('error', err.response?.data?.message || 'Gagal memuat data target harian');
+            } catch (err: unknown) {
+                addToast('error', getErrorMessage(err, 'Gagal memuat data target harian'));
             } finally {
                 setLoading(false);
             }
         };
         fetchData();
-    }, [id]);
+    }, [id, addToast]);
 
     const todayISO = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 

@@ -21,7 +21,34 @@ export function DashboardPage() {
     const isGuru = role === 'guru';
     const isSantri = role === 'santri';
     
-    const [stats, setStats] = useState<any>({});
+    interface RecentActivity {
+        id: number;
+        nama_kelas: string;
+        created_at: string;
+        guru_nama?: string;
+        nama_kitab: string;
+        halaman: number | string;
+    }
+    interface DashboardClassSummary {
+        id: number;
+        nama_kelas: string;
+        end_page?: number;
+    }
+    interface DashboardStats {
+        total_santri?: number;
+        total_guru?: number;
+        total_kelas?: number;
+        total_kitab?: number;
+        hadir_hari_ini?: number;
+        izin_hari_ini?: number;
+        sakit_hari_ini?: number;
+        alfa_hari_ini?: number;
+        recent_activities?: RecentActivity[];
+        current_session?: { nama_sesi: string; jam_mulai: string; jam_selesai: string } | null;
+        my_classes?: DashboardClassSummary[];
+        [key: string]: unknown;
+    }
+    const [stats, setStats] = useState<DashboardStats>({});
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -168,7 +195,7 @@ export function DashboardPage() {
                         <div style={{ padding: '4px 0' }}>
                             {stats.recent_activities?.length > 0 ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    {stats.recent_activities.map((act: any) => (
+                                    {stats.recent_activities.map((act: RecentActivity) => (
                                         <div key={act.id} style={{ display: 'flex', gap: '14px', padding: '14px', background: 'var(--surface-hover)', borderRadius: '14px', border: '1px solid var(--border-light)', alignItems: 'flex-start' }}>
                                             <div style={{ padding: '10px', background: 'var(--surface)', borderRadius: '10px', color: 'var(--primary)', boxShadow: 'var(--shadow-xs)', flexShrink: 0 }}>
                                                 <BookOpen size={18} />
@@ -242,7 +269,7 @@ export function DashboardPage() {
                     <Card title={isGuru ? 'Target Segmen Kita' : isSantri ? 'Ringkasan Kehadiran' : 'Aksi Cepat'}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             {isGuru && stats.my_classes?.length > 0 ? (
-                                stats.my_classes.map((cls: any) => (
+                                stats.my_classes.map((cls: DashboardClassSummary) => (
                                     <div key={cls.id} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{cls.nama_kelas}</span>

@@ -1,13 +1,36 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
-import { Badge, statusBadge, statusLabel } from './Badge';
+import { Badge } from './Badge';
+import { statusBadge, statusLabel } from '../../utils/badge';
 import { Edit, Phone, Mail, MapPin, User, GraduationCap, HeartPulse, Users, ExternalLink, FileText } from 'lucide-react';
-import { SantriAvatar, resolveMediaUrl, resolveSantriPhotoUrl } from './SantriAvatar';
+import { SantriAvatar } from './SantriAvatar';
+import { resolveMediaUrl, resolveSantriPhotoUrl } from '../../utils/media';
+
+import type { SantriMediaSource } from '../../utils/media';
+
+export interface SantriRecord extends SantriMediaSource {
+    id: number;
+    nama: string;
+    status?: string;
+    daerah?: string;
+    desa?: string;
+    kelompok?: string;
+    tanggal_lahir?: string;
+    alamat?: string;
+    wali?: string;
+    no_hp_santri?: string;
+    no_hp_wali?: string;
+    nomor_whatsapp?: string;
+    rfid_uid?: string;
+    kode_akses?: string;
+    email?: string;
+    [key: string]: unknown;
+}
 
 interface SantriDetailModalProps {
-    santri: any | null;
+    santri: SantriRecord | null;
     onClose: () => void;
-    onEdit?: (santri: any) => void;
+    onEdit?: (santri: SantriRecord) => void;
 }
 
 type DetailTab = 'identitas' | 'alamat' | 'pendidikan' | 'keluarga' | 'berkas';
@@ -20,12 +43,12 @@ const formatWaUrl = (raw?: string) => {
     return `https://wa.me/${normalized}`;
 };
 
-const parseProfil = (raw: unknown): Record<string, any> => {
+const parseProfil = (raw: unknown): Record<string, string | undefined> => {
     if (!raw) return {};
-    if (typeof raw === 'object') return raw as Record<string, any>;
+    if (typeof raw === 'object') return raw as Record<string, string | undefined>;
     if (typeof raw === 'string') {
         try {
-            return JSON.parse(raw) || {};
+            return (JSON.parse(raw) as Record<string, string | undefined>) || {};
         } catch {
             return {};
         }

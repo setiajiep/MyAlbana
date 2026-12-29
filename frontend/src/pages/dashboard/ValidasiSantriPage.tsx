@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { santriService } from '../../services/services';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
@@ -16,7 +16,7 @@ export function ValidasiSantriPage() {
     const [processing, setProcessing] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
 
-    const fetchPending = async () => {
+    const fetchPending = useCallback(async () => {
         setLoading(true);
         try {
             const data = await santriService.getPending();
@@ -26,9 +26,9 @@ export function ValidasiSantriPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [addToast]);
 
-    useEffect(() => { fetchPending(); }, []);
+    useEffect(() => { fetchPending(); }, [fetchPending]);
 
     const handleAction = async () => {
         if (!selected || !action) return;

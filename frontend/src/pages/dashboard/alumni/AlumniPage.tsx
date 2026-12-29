@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '../../../utils/error';
 import { alumniService } from '../../../services/alumniService';
 import { santriService } from '../../../services/services';
 import { Modal } from '../../../components/ui/Modal';
@@ -7,17 +8,32 @@ import { ToastContainer } from '../../../components/ui/Toast';
 import { GraduationCap, Search, UserPlus, MapPin, Briefcase, Calendar } from 'lucide-react';
 
 export function AlumniPage() {
-    const [alumniList, setAlumniList] = useState<any[]>([]);
+    interface AlumniItem {
+        id: number;
+        nama: string;
+        tahun_lulus?: number;
+        pekerjaan?: string;
+        alamat?: string;
+        kegiatan_setelah_lulus?: string;
+        [key: string]: unknown;
+    }
+    interface SantriOption {
+        id: number;
+        nama: string;
+        daerah?: string;
+        desa?: string;
+    }
+    const [alumniList, setAlumniList] = useState<AlumniItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [santriList, setSantriList] = useState<any[]>([]);
+    const [santriList, setSantriList] = useState<SantriOption[]>([]);
     const [selectedSantri, setSelectedSantri] = useState<number | null>(null);
     const [form, setForm] = useState({ tahun_lulus: new Date().getFullYear(), pekerjaan: '', alamat: '', kegiatan_setelah_lulus: '' });
     const [submitting, setSubmitting] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const res = await alumniService.getAll();
@@ -27,19 +43,19 @@ export function AlumniPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [addToast]);
 
-    const fetchSantri = async () => {
+    const fetchSantri = useCallback(async () => {
         try {
             const res = await santriService.getAll({ status: 'aktif', limit: 100 });
             setSantriList(res.data);
         } catch {
             addToast('error', 'Gagal memuat data santri');
         }
-    };
+    }, [addToast]);
 
-    useEffect(() => { fetchData(); }, []);
-    useEffect(() => { if (isAddModalOpen) fetchSantri(); }, [isAddModalOpen]);
+    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => { if (isAddModalOpen) fetchSantri(); }, [isAddModalOpen, fetchSantri]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -50,8 +66,8 @@ export function AlumniPage() {
             addToast('success', 'Santri berhasil dipindahkan ke daftar alumni');
             setIsAddModalOpen(false);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal memproses data alumni');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal memproses data alumni'));
         } finally {
             setSubmitting(false);
         }

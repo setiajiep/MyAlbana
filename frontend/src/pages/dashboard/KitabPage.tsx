@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { kitabService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { isFullAdmin } from '../../utils/permissions';
@@ -35,7 +35,7 @@ export function KitabPage() {
     const { toasts, addToast, removeToast } = useToast();
     const LIMIT = 10;
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const res = await kitabService.getAll({ page, limit: LIMIT, search });
@@ -44,9 +44,9 @@ export function KitabPage() {
             setTotalPages(res.meta?.totalPages || 1);
         } catch { addToast('error', 'Gagal memuat kitab'); }
         finally { setLoading(false); }
-    };
+    }, [page, search, addToast]);
 
-    useEffect(() => { fetchData(); }, [page, search]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const updateJilidCount = (count: number) => {
         const newJilid = Array.from({ length: count }, (_, i) => {

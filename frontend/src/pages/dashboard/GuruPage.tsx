@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { guruService, kitabService } from '../../services/services';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
@@ -29,7 +29,7 @@ export function GuruPage() {
         kitab_assignments: [] as Array<{ kitab_id: number; jilid_id?: number | null; halaman_awal?: number; halaman_akhir?: number }>,
     });
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [guruRes, kitabRes] = await Promise.all([
@@ -42,9 +42,9 @@ export function GuruPage() {
             setKitabList(kitabRes.data || []);
         } catch { addToast('error', 'Gagal memuat data'); }
         finally { setLoading(false); }
-    };
+    }, [page, search, addToast]);
 
-    useEffect(() => { fetchData(); }, [page, search]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const openCreate = () => {
         setEditTarget(null);

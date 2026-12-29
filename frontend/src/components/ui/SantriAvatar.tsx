@@ -1,58 +1,15 @@
 import React, { useState } from 'react';
 import { User } from 'lucide-react';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+import { resolveSantriPhotoUrl, type SantriMediaSource } from '../../utils/media';
 
 interface SantriAvatarProps {
-    santri: any;
+    santri: SantriMediaSource | null | undefined;
     size?: number;
     width?: number | string;
     height?: number | string;
     borderRadius?: number;
     objectPosition?: string;
     objectFit?: 'cover' | 'contain';
-}
-
-export function resolveMediaUrl(raw?: string | null): string | null {
-    if (!raw || typeof raw !== 'string') return null;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed === '-') return null;
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
-        return trimmed;
-    }
-    if (trimmed.startsWith('/api/')) {
-        return `${API_BASE}${trimmed}`;
-    }
-    const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-    return `https://generus.app${cleanPath}`;
-}
-
-export function resolveSantriPhotoUrl(santri: any): string | null {
-    if (!santri) return null;
-    let p: Record<string, any> = {};
-    if (santri.profil_lengkap) {
-        if (typeof santri.profil_lengkap === 'object') {
-            p = santri.profil_lengkap;
-        } else if (typeof santri.profil_lengkap === 'string') {
-            try {
-                p = JSON.parse(santri.profil_lengkap) || {};
-            } catch {
-                p = {};
-            }
-        }
-    }
-
-    const raw =
-        santri.foto_url ||
-        santri.foto ||
-        p.foto_url ||
-        p.foto ||
-        p.foto_profil ||
-        p.photo_url ||
-        p.avatar ||
-        null;
-
-    return resolveMediaUrl(raw);
 }
 
 export const SantriAvatar: React.FC<SantriAvatarProps> = ({

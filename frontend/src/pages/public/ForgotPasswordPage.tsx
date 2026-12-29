@@ -17,7 +17,7 @@ export function ForgotPasswordPage() {
         try {
             await authService.forgotPassword(email);
             setSuccess(true);
-        } catch (err: any) {
+        } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setError(msg || 'Terjadi kesalahan. Silakan coba lagi.');
         } finally {

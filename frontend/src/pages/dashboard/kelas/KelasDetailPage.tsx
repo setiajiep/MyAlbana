@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '../../../utils/error';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { kelasService } from '../../../services/kelasService';
 import { santriService, guruService, kitabService, absensiService } from '../../../services/services';
@@ -7,7 +8,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { isFullAdmin } from '../../../utils/permissions';
 import { Modal, ConfirmDialog } from '../../../components/ui/Modal';
 import { GenerateJadwalModal } from '../../../components/ui/GenerateJadwalModal';
-import { SantriDetailModal } from '../../../components/ui/SantriDetailModal';
+import { SantriDetailModal, type SantriRecord } from '../../../components/ui/SantriDetailModal';
 import { SantriAvatar } from '../../../components/ui/SantriAvatar';
 import { SantriEditModal } from '../../../components/ui/SantriEditModal';
 import { useToast } from '../../../hooks/useToast';
@@ -27,6 +28,187 @@ import { kalenderService, liburRutinService } from '../../../services/kalenderSe
 
 type TabType = 'overview' | 'santri' | 'guru' | 'kitab' | 'absensi' | 'jurnal' | 'progres_guru' | 'progres_materi' | 'sesi_kalender' | 'jadwal_mengajar' | 'terobosan';
 
+interface WindowWithModalFlags extends Window {
+    __albanaClosingModal?: boolean;
+    __albanaModalJustPopped?: boolean;
+}
+
+interface KelasInfo {
+    id: number;
+    nama_kelas: string;
+    gedung?: string;
+    keterangan?: string;
+}
+
+interface SantriInKelasItem extends SantriRecord {
+    santri_id?: number;
+    user_id?: number;
+    no_hp?: string;
+    is_ketua?: number;
+    status_validasi?: string;
+}
+
+interface GuruInKelasItem {
+    id: number;
+    guru_id?: number;
+    nama: string;
+    nama_guru?: string;
+    kitab_id?: number;
+    nama_kitab?: string;
+    jilid?: number;
+    start_page?: number;
+    end_page?: number;
+    target_label?: string;
+    start_date?: string;
+    target_date?: string;
+    start_sesi_id?: number;
+    target_sesi_id?: number;
+    periode_id?: number;
+    total_target_pages?: number;
+    expected_page_now?: number;
+    current_page?: number;
+    isBehind?: boolean;
+    [key: string]: unknown;
+}
+
+interface KitabJilidItem {
+    id?: number;
+    nomor_jilid: number;
+    halaman_awal: number;
+    halaman_akhir: number;
+}
+
+interface KitabLibraryItem {
+    id: number;
+    nama_kitab: string;
+    jumlah_jilid?: number;
+    jilid?: KitabJilidItem[];
+}
+
+interface KitabInKelasItem {
+    id: number;
+    kitab_id: number;
+    nama_kitab: string;
+    total_halaman?: number;
+    keterangan?: string;
+    tahun?: string | number;
+    status?: string;
+    start_date?: string;
+    target_date?: string;
+    start_sesi_id?: number;
+    target_sesi_id?: number;
+    start_sesi_nama?: string;
+    target_sesi_nama?: string;
+    current_page?: number;
+    expected_page_now?: number;
+    isBehind?: boolean;
+    jilidBreakdown?: GuruInKelasItem[];
+    [key: string]: unknown;
+}
+
+interface AbsensiHistoryItem {
+    id?: number;
+    santri_id: number;
+    santri_nama?: string;
+    nama?: string;
+    tanggal: string;
+    sesi_id?: number | null;
+    nama_sesi?: string;
+    status: string;
+    waktu_absen?: string;
+    catatan?: string;
+}
+
+interface JurnalItem {
+    id: number;
+    tanggal: string;
+    kelas_id?: number;
+    sesi_id?: number;
+    nama_sesi?: string;
+    kitab_id?: number;
+    nama_kitab?: string;
+    jilid?: number;
+    halaman?: string;
+    catatan?: string;
+    guru_id?: number;
+    guru_nama?: string;
+    guru_user_id?: number;
+    [key: string]: unknown;
+}
+
+interface SesiItem {
+    id: number;
+    nama_sesi: string;
+    jam_mulai: string;
+    jam_selesai: string;
+    urutan?: number;
+    aktif: number;
+}
+
+interface KalenderItem {
+    id: number;
+    tanggal: string;
+    sesi_id?: number | null;
+    nama_sesi?: string;
+    status: string;
+    keterangan?: string;
+}
+
+interface LiburRutinItem {
+    id: number;
+    hari: number;
+    minggu_ke: number;
+    sesi_ids?: number[] | null;
+    keterangan?: string;
+}
+
+interface JadwalMengajarItem {
+    id: number;
+    tanggal: string;
+    sesi_id: number;
+    nama_sesi?: string;
+    guru_id: number;
+    guru_nama?: string;
+    target_halaman?: string;
+    catatan?: string;
+}
+
+interface TerobosanItem {
+    id: number;
+    tanggal: string;
+    sesi_id: number;
+    nama_sesi?: string;
+    guru_id: number;
+    guru_nama?: string;
+    nama_guru?: string;
+    jilid?: string | number;
+    hadits_dari?: string;
+    hadits_sampai?: string;
+    keterangan?: string;
+}
+
+interface PeriodeProgress {
+    id: number;
+    kitab_id?: number;
+    nama_kitab?: string;
+    tahun?: string | number;
+    keterangan?: string;
+    status?: string;
+    start_date?: string;
+    target_date?: string;
+    start_sesi_id?: number;
+    target_sesi_id?: number;
+    total_halaman?: number;
+}
+
+interface ProgressDataState {
+    guru: GuruInKelasItem[];
+    kitab: KitabInKelasItem[];
+    periodes?: PeriodeProgress[];
+    active_periode?: PeriodeProgress | null;
+    current_sesi?: SesiItem | null;
+}
+
 export function KelasDetailPage() {
     const { id: paramId } = useParams();
     const kelasId = paramId ? parseInt(paramId, 10) : 1;
@@ -43,18 +225,18 @@ export function KelasDetailPage() {
             setActiveTab(urlTab);
         }
     }, [urlTab]);
-    const [kelasData, setKelasData] = useState<any>(null);
+    const [kelasData, setKelasData] = useState<KelasInfo | null>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
     // Tab Data
-    const [santriInKelas, setSantriInKelas] = useState<any[]>([]);
-    const [guruInKelas, setGuruInKelas] = useState<any[]>([]);
-    const [kitabInKelas, setKitabInKelas] = useState<any[]>([]);
-    const [absensiHistory, setAbsensiHistory] = useState<any[]>([]);
-    const [jurnalHistory, setJurnalHistory] = useState<any[]>([]);
-    const [editingJurnal, setEditingJurnal] = useState<any | null>(null);
-    const [deleteJurnalTarget, setDeleteJurnalTarget] = useState<any | null>(null);
+    const [santriInKelas, setSantriInKelas] = useState<SantriInKelasItem[]>([]);
+    const [guruInKelas, setGuruInKelas] = useState<GuruInKelasItem[]>([]);
+    const [kitabInKelas, setKitabInKelas] = useState<KitabInKelasItem[]>([]);
+    const [absensiHistory, setAbsensiHistory] = useState<AbsensiHistoryItem[]>([]);
+    const [jurnalHistory, setJurnalHistory] = useState<JurnalItem[]>([]);
+    const [editingJurnal, setEditingJurnal] = useState<JurnalItem | null>(null);
+    const [deleteJurnalTarget, setDeleteJurnalTarget] = useState<JurnalItem | null>(null);
     const [deleteJurnalLoading, setDeleteJurnalLoading] = useState(false);
     const [savingJurnal, setSavingJurnal] = useState(false);
     const [jurnalEditForm, setJurnalEditForm] = useState({
@@ -66,19 +248,19 @@ export function KelasDetailPage() {
         catatan: '',
         guru_id: 0
     });
-    const [progressData, setProgressData] = useState<{ guru: any[]; kitab: any[]; periodes?: any[]; active_periode?: any; current_sesi?: any }>({ guru: [], kitab: [] });
+    const [progressData, setProgressData] = useState<ProgressDataState>({ guru: [], kitab: [] });
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
-    const [sesiList, setSesiList] = useState<any[]>([]);
-    const [kalenderList, setKalenderList] = useState<any[]>([]);
-    const [liburRutinList, setLiburRutinList] = useState<any[]>([]);
-    const [jadwalMengajarList, setJadwalMengajarList] = useState<any[]>([]);
-    const [terobosanList, setTerobosanList] = useState<any[]>([]);
+    const [sesiList, setSesiList] = useState<SesiItem[]>([]);
+    const [kalenderList, setKalenderList] = useState<KalenderItem[]>([]);
+    const [liburRutinList, setLiburRutinList] = useState<LiburRutinItem[]>([]);
+    const [jadwalMengajarList, setJadwalMengajarList] = useState<JadwalMengajarItem[]>([]);
+    const [terobosanList, setTerobosanList] = useState<TerobosanItem[]>([]);
     const [jadwalFilter, setJadwalFilter] = useState<'upcoming' | 'all'>('upcoming');
     const [jadwalSearch, setJadwalSearch] = useState('');
     const [terobosanSearch, setTerobosanSearch] = useState('');
     const [isJadwalModalOpen, setIsJadwalModalOpen] = useState(false);
     const [isTerobosanModalOpen, setIsTerobosanModalOpen] = useState(false);
-    const [editingTerobosan, setEditingTerobosan] = useState<any | null>(null);
+    const [editingTerobosan, setEditingTerobosan] = useState<TerobosanItem | null>(null);
     const [jadwalForm, setJadwalForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, target_halaman: '4.36', catatan: '' });
     const [terobosanForm, setTerobosanForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: 0, guru_id: 0, jilid: '1', hadits_dari: '', hadits_sampai: '', keterangan: '' });
 
@@ -92,15 +274,15 @@ export function KelasDetailPage() {
     const [isLiburRutinModalOpen, setIsLiburRutinModalOpen] = useState(false);
     const [isGenerateJadwalModalOpen, setIsGenerateJadwalModalOpen] = useState(false);
 
-    const [availableSantri, setAvailableSantri] = useState<any[]>([]);
-    const [availableGuru, setAvailableGuru] = useState<any[]>([]);
-    const [libraryKitab, setLibraryKitab] = useState<any[]>([]);
+    const [availableSantri, setAvailableSantri] = useState<SantriInKelasItem[]>([]);
+    const [availableGuru, setAvailableGuru] = useState<GuruInKelasItem[]>([]);
+    const [libraryKitab, setLibraryKitab] = useState<KitabLibraryItem[]>([]);
 
     const [selectedSantri, setSelectedSantri] = useState<number[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [santriSearch, setSantriSearch] = useState('');
-    const [detailSantri, setDetailSantri] = useState<any>(null);
-    const [editSantriTarget, setEditSantriTarget] = useState<any>(null);
+    const [detailSantri, setDetailSantri] = useState<SantriRecord | null>(null);
+    const [editSantriTarget, setEditSantriTarget] = useState<SantriRecord | null>(null);
     const [progresFilter, setProgresFilter] = useState<'all' | 'ontrack' | 'behind'>('all');
     const [materiFilter, setMateriFilter] = useState<'all' | 'active' | 'ontrack' | 'behind'>('all');
     const [kitabTabFilter, setKitabTabFilter] = useState<'all' | 'aktif' | 'arsip'>('all');
@@ -124,20 +306,20 @@ export function KelasDetailPage() {
 
     const isAdmin = isFullAdmin(user);
     const isGuru = user?.role === 'guru';
-    const canManageJurnal = (j: any) => isAdmin || (isGuru && j.guru_user_id === user?.id);
+    const canManageJurnal = (j: JurnalItem) => isAdmin || (isGuru && j.guru_user_id === user?.id);
 
-    const openEditJurnalModal = async (j: any) => {
+    const openEditJurnalModal = async (j: JurnalItem) => {
         if (libraryKitab.length === 0) {
             try {
                 const ktRes = await kitabService.getAll({ limit: 100 });
                 setLibraryKitab(ktRes.data || []);
-            } catch { }
+            } catch { /* ignore kitab prefetch failure */ }
         }
         if (isAdmin && availableGuru.length === 0) {
             try {
                 const gRes = await guruService.getAll();
                 setAvailableGuru(gRes.data || []);
-            } catch { }
+            } catch { /* ignore kitab prefetch failure */ }
         }
         setJurnalEditForm({
             tanggal: String(j.tanggal || '').slice(0, 10) || new Date().toISOString().split('T')[0],
@@ -163,8 +345,8 @@ export function KelasDetailPage() {
             addToast('success', 'Jurnal pengajian berhasil diperbarui');
             setEditingJurnal(null);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal memperbarui jurnal');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal memperbarui jurnal'));
         } finally {
             setSavingJurnal(false);
         }
@@ -178,14 +360,14 @@ export function KelasDetailPage() {
             addToast('success', 'Jurnal pengajian berhasil dihapus');
             setDeleteJurnalTarget(null);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menghapus jurnal');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menghapus jurnal'));
         } finally {
             setDeleteJurnalLoading(false);
         }
     };
 
-    const fetchData = async (periodeOverride?: string) => {
+    const fetchData = useCallback(async (periodeOverride?: string) => {
         setLoading(true);
         const periodeParam = periodeOverride !== undefined ? periodeOverride : selectedPeriodeId;
         try {
@@ -228,14 +410,14 @@ export function KelasDetailPage() {
                 setJadwalForm(f => ({ ...f, sesi_id: f.sesi_id || sRes.data[0].id }));
                 setTerobosanForm(f => ({ ...f, sesi_id: f.sesi_id || sRes.data[0].id }));
             }
-        } catch (err: any) {
-            addToast('error', 'Gagal memuat detail kelas: ' + (err.message || 'Error Unknown'));
+        } catch (err: unknown) {
+            addToast('error', 'Gagal memuat detail kelas: ' + getErrorMessage(err, 'Error Unknown'));
         } finally {
             setLoading(false);
         }
-    };
+    }, [kelasId, selectedPeriodeId, addToast]);
 
-    useEffect(() => { fetchData(); }, [kelasId]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     // Hardware back button support: close modal first, then return to hub menu (1 step at a time)
     useEffect(() => {
@@ -245,12 +427,13 @@ export function KelasDetailPage() {
         let active = true;
 
         const handlePopState = () => {
-            if ((window as any).__albanaClosingModal) {
-                (window as any).__albanaClosingModal = false;
+            const win = window as WindowWithModalFlags;
+            if (win.__albanaClosingModal) {
+                win.__albanaClosingModal = false;
                 return;
             }
-            if ((window as any).__albanaModalJustPopped) {
-                (window as any).__albanaModalJustPopped = false;
+            if (win.__albanaModalJustPopped) {
+                win.__albanaModalJustPopped = false;
                 return;
             }
             active = false;
@@ -282,19 +465,19 @@ export function KelasDetailPage() {
         finally { setSubmitting(false); }
     };
 
-    const handleAddGuru = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddGuru = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const payload = {
                 ...guruForm,
-                kitab_id: parseInt(guruForm.kitab_id as any) || 0,
-                jilid: parseInt(guruForm.jilid as any) || 0,
+                kitab_id: parseInt(String(guruForm.kitab_id)) || 0,
+                jilid: parseInt(String(guruForm.jilid)) || 0,
                 start_page: parseInt(guruForm.start_page) || 0,
                 end_page: parseInt(guruForm.end_page) || 0,
-                start_sesi_id: parseInt(guruForm.start_sesi_id as any) || 0,
-                target_sesi_id: parseInt(guruForm.target_sesi_id as any) || 0,
-                periode_id: parseInt(guruForm.periode_id as any) || undefined
+                start_sesi_id: parseInt(String(guruForm.start_sesi_id)) || 0,
+                target_sesi_id: parseInt(String(guruForm.target_sesi_id)) || 0,
+                periode_id: parseInt(String(guruForm.periode_id)) || undefined
             };
             if (editingGuruId) {
                 await kelasService.updateGuru(kelasId, editingGuruId, payload);
@@ -310,18 +493,18 @@ export function KelasDetailPage() {
         finally { setSubmitting(false); }
     };
 
-    const handleAddKitab = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddKitab = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             await kelasService.addKitab(kelasId, {
                 ...kitabForm,
-                kitab_id: parseInt(kitabForm.kitab_id as any) || 0,
-                total_halaman: parseInt(kitabForm.total_halaman as any) || 0,
-                tahun: parseInt(kitabForm.tahun as any) || new Date().getFullYear(),
+                kitab_id: parseInt(String(kitabForm.kitab_id)) || 0,
+                total_halaman: parseInt(String(kitabForm.total_halaman)) || 0,
+                tahun: parseInt(String(kitabForm.tahun)) || new Date().getFullYear(),
                 status: kitabForm.status,
-                start_sesi_id: (parseInt(kitabForm.start_sesi_id as any) || undefined) as any,
-                target_sesi_id: (parseInt(kitabForm.target_sesi_id as any) || undefined) as any
+                start_sesi_id: parseInt(String(kitabForm.start_sesi_id)) || undefined,
+                target_sesi_id: parseInt(String(kitabForm.target_sesi_id)) || undefined
             });
             addToast('success', 'Materi berhasil ditambahkan');
             setIsKitabModalOpen(false);
@@ -330,23 +513,25 @@ export function KelasDetailPage() {
         finally { setSubmitting(false); }
     };
 
-    const handleAddAgenda = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddAgenda = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             await kalenderService.create({
-                ...agendaForm,
+                tanggal: agendaForm.tanggal,
+                status: agendaForm.status as 'aktif' | 'libur',
+                keterangan: agendaForm.keterangan,
                 sesi_id: agendaForm.sesi_id ? parseInt(agendaForm.sesi_id) : null
-            } as any);
+            });
             addToast('success', 'Agenda berhasil disimpan');
             setIsAgendaModalOpen(false);
             await fetchData();
-        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan agenda'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal menyimpan agenda')); }
         finally { setSubmitting(false); }
     };
 
-    const handleUpdateSesi = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleUpdateSesi = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             if (sesiForm.id) {
@@ -362,8 +547,8 @@ export function KelasDetailPage() {
         finally { setSubmitting(false); }
     };
 
-    const handleAddLiburRutin = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddLiburRutin = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const payload = {
@@ -374,16 +559,13 @@ export function KelasDetailPage() {
                 keterangan: liburRutinForm.keterangan
             };
             
-            console.log('Sending libur rutin payload:', payload);
             await liburRutinService.create(payload);
             
             addToast('success', 'Libur rutin berhasil ditambahkan');
             setIsLiburRutinModalOpen(false);
             await fetchData();
-        } catch (err: any) { 
-            console.error('Error adding libur rutin:', err);
-            const msg = err.response?.data?.message || err.message || 'Gagal menyimpan libur rutin';
-            addToast('error', msg); 
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan libur rutin'));
         }
         finally { setSubmitting(false); }
     };
@@ -434,8 +616,8 @@ export function KelasDetailPage() {
         } catch { addToast('error', 'Gagal menghapus'); }
     };
 
-    const handleAddJadwal = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddJadwal = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
@@ -463,7 +645,7 @@ export function KelasDetailPage() {
         } catch { addToast('error', 'Gagal menghapus jadwal'); }
     };
 
-    const openEditTerobosanModal = async (t: any) => {
+    const openEditTerobosanModal = async (t: TerobosanItem) => {
         const gRes = await guruService.getAll().catch(() => ({ data: [] }));
         setAvailableGuru(gRes.data || []);
         setEditingTerobosan(t);
@@ -479,8 +661,8 @@ export function KelasDetailPage() {
         setIsTerobosanModalOpen(true);
     };
 
-    const handleAddTerobosan = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleAddTerobosan = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
@@ -523,10 +705,10 @@ export function KelasDetailPage() {
         setIsSantriModalOpen(true);
         const res = await santriService.getAll({ status: 'aktif', limit: 200 });
         const existingIds = new Set(santriInKelas.map(s => s.id));
-        setAvailableSantri(res.data.filter((s: any) => !existingIds.has(s.id)));
+        setAvailableSantri(res.data.filter((s: SantriInKelasItem) => !existingIds.has(s.id)));
     };
 
-    const openGuruModal = async (editItem?: any) => {
+    const openGuruModal = async (editItem?: GuruInKelasItem) => {
         const isEdit = Boolean(editItem && typeof editItem.id === 'number');
         setEditingGuruId(isEdit ? editItem.id : null);
         setIsGuruModalOpen(true);
@@ -545,9 +727,9 @@ export function KelasDetailPage() {
         // Prefer currently selected periode (or active periode) for auto-fill
         const activePeriode =
             (selectedPeriodeId && selectedPeriodeId !== 'all'
-                ? kitsInClass.find((k: any) => String(k.id) === selectedPeriodeId)
+                ? kitsInClass.find((k: KitabInKelasItem) => String(k.id) === selectedPeriodeId)
                 : null) ||
-            kitsInClass.find((k: any) => k.status !== 'arsip') ||
+            kitsInClass.find((k: KitabInKelasItem) => k.status !== 'arsip') ||
             kitsInClass[0];
 
         if (isEdit) {
@@ -569,7 +751,7 @@ export function KelasDetailPage() {
 
         const initialGuruId = gurus.length > 0 ? gurus[0].id : 0;
         const initialKitabId = activePeriode ? activePeriode.kitab_id : 0;
-        const kitabData = libs.find((k: any) => k.id === initialKitabId);
+        const kitabData = libs.find((k: KitabLibraryItem) => k.id === initialKitabId);
         const firstJilid = kitabData?.jilid?.[0];
 
         setGuruForm({
@@ -587,10 +769,10 @@ export function KelasDetailPage() {
         });
     };
 
-    const calculateKitabTotalPages = (kitabId: number, kits: any[]) => {
+    const calculateKitabTotalPages = (kitabId: number, kits: KitabLibraryItem[]) => {
         const kitab = kits.find(k => k.id === kitabId);
         if (!kitab || !kitab.jilid || kitab.jilid.length === 0) return '100';
-        const total = kitab.jilid.reduce((acc: number, j: any) => {
+        const total = kitab.jilid.reduce((acc: number, j: KitabJilidItem & { jumlah_halaman?: number }) => {
             const pages = j.jumlah_halaman || (j.halaman_akhir - j.halaman_awal + 1) || 0;
             return acc + pages;
         }, 0);
@@ -674,7 +856,7 @@ export function KelasDetailPage() {
                                 fetchData(val);
                             }}
                         >
-                            {progressData.periodes.map((p: any) => {
+                            {progressData.periodes.map((p: PeriodeProgress) => {
                                 const yr = p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '');
                                 const shortTitle = p.keterangan || (p.nama_kitab || '').replace(/\s*\(.*?\)/g, '').trim();
                                 return (
@@ -721,7 +903,7 @@ export function KelasDetailPage() {
                         glowColor="rgba(245, 158, 11, 0.4)"
                         iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
                         title="Absensi Santri"
-                        badge={absensiHistory.length > 0 ? `${new Set(absensiHistory.map((a: any) => `${a.tanggal}__${a.sesi_id ?? a.nama_sesi}`)).size} Sesi` : undefined}
+                        badge={absensiHistory.length > 0 ? `${new Set(absensiHistory.map((a: AbsensiHistoryItem) => `${a.tanggal}__${a.sesi_id ?? a.nama_sesi}`)).size} Sesi` : undefined}
                         footerText={(isAdmin || isGuru) ? "Kelola Absen" : "Lihat Kehadiran"}
                         onClick={() => setActiveTab('absensi')}
                     />
@@ -848,7 +1030,7 @@ export function KelasDetailPage() {
                                 gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 265px), 1fr))',
                                 gap: 16
                             }}>
-                                {santriInKelas.filter((s: any) =>
+                                {santriInKelas.filter((s: SantriInKelasItem) =>
                                     !santriSearch.trim() ||
                                     s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
                                     s.daerah?.toLowerCase().includes(santriSearch.toLowerCase()) ||
@@ -862,18 +1044,18 @@ export function KelasDetailPage() {
                                     </div>
                                 ) : (
                                     santriInKelas
-                                        .filter((s: any) =>
+                                        .filter((s: SantriInKelasItem) =>
                                             !santriSearch.trim() ||
                                             s.nama?.toLowerCase().includes(santriSearch.toLowerCase()) ||
                                             s.daerah?.toLowerCase().includes(santriSearch.toLowerCase()) ||
                                             s.desa?.toLowerCase().includes(santriSearch.toLowerCase())
                                         )
-                                        .map((s: any, idx: number) => {
-                                            let p: Record<string, any> = {};
+                                        .map((s: SantriInKelasItem, idx: number) => {
+                                            let p: Record<string, string | undefined> = {};
                                             try {
                                                 p = typeof s.profil_lengkap === 'string'
-                                                    ? (JSON.parse(s.profil_lengkap) || {})
-                                                    : (s.profil_lengkap || {});
+                                                    ? (JSON.parse(s.profil_lengkap) as Record<string, string | undefined>) || {}
+                                                    : ((s.profil_lengkap as Record<string, string | undefined>) || {});
                                             } catch {
                                                 p = {};
                                             }
@@ -1001,7 +1183,7 @@ export function KelasDetailPage() {
 
                     {/* PROGRES GURU SECTION */}
                     {activeTab === 'progres_guru' && (() => {
-                        const enriched = progressData.guru.map((g: any) => {
+                        const enriched = progressData.guru.map((g: GuruInKelasItem) => {
                             const start = g.start_page || 0;
                             const end = g.end_page || 0;
                             const last = g.last_page ?? start;
@@ -1015,9 +1197,9 @@ export function KelasDetailPage() {
                             const diffPages = Math.max(0, Math.round(targetShould - last));
                             return { ...g, last, targetShould, percent, tPercent, isBehind, diffPages };
                         });
-                        const onTrackCount = enriched.filter((g: any) => !g.isBehind).length;
-                        const behindCount = enriched.filter((g: any) => g.isBehind).length;
-                        const filteredGuru = enriched.filter((g: any) =>
+                        const onTrackCount = enriched.filter((g) => !g.isBehind).length;
+                        const behindCount = enriched.filter((g) => g.isBehind).length;
+                        const filteredGuru = enriched.filter((g) =>
                             progresFilter === 'all' ? true : progresFilter === 'ontrack' ? !g.isBehind : g.isBehind
                         );
 
@@ -1077,7 +1259,7 @@ export function KelasDetailPage() {
                                             {enriched.length === 0 ? 'Belum ada data progres guru.' : 'Tidak ada guru pada filter ini.'}
                                         </p>
                                     ) : (
-                                        filteredGuru.map((g: any, idx: number) => (
+                                        filteredGuru.map((g, idx: number) => (
                                             <div key={g.id} className="card" style={{
                                                 ...kelasDetailStyles.progresItemCard,
                                                 padding: '18px',
@@ -1176,7 +1358,7 @@ export function KelasDetailPage() {
                         };
 
                         const enrichedKitab = [...progressData.kitab]
-                            .map((k: any) => {
+                            .map((k: KitabInKelasItem) => {
                                 const totalHal = k.total_halaman || 0;
                                 const currentHal = k.current_page || 0;
                                 const targetHal = k.target_page_should || 0;
@@ -1188,8 +1370,8 @@ export function KelasDetailPage() {
                                 const diffPages = Math.max(0, Math.round(targetHal - currentHal));
                                 const aheadPages = Math.max(0, Math.round(currentHal - targetHal));
                                 const jilidBreakdown = progressData.guru
-                                    .filter((g: any) => g.kitab_id === k.kitab_id && g.jilid)
-                                    .sort((a: any, b: any) => (a.jilid || 0) - (b.jilid || 0));
+                                    .filter((g: GuruInKelasItem) => g.kitab_id === k.kitab_id && g.jilid)
+                                    .sort((a: GuruInKelasItem, b: GuruInKelasItem) => (a.jilid || 0) - (b.jilid || 0));
                                 return {
                                     ...k,
                                     totalHal,
@@ -1306,7 +1488,7 @@ export function KelasDetailPage() {
                                             </p>
                                         </div>
                                     ) : (
-                                        filteredKitab.map((k: any, idx: number) => (
+                                        filteredKitab.map((k, idx: number) => (
                                             <div key={k.id} style={{
                                                 padding: '18px',
                                                 borderRadius: '18px',
@@ -1440,7 +1622,7 @@ export function KelasDetailPage() {
                                                             gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
                                                             gap: 10
                                                         }}>
-                                                            {k.jilidBreakdown.map((g: any) => {
+                                                            {k.jilidBreakdown.map((g: GuruInKelasItem) => {
                                                                 const gEnd = g.end_page || 0;
                                                                 const gLast = g.last_page || 0;
                                                                 const gPct = gEnd > 0 ? Math.min(100, (gLast / gEnd) * 100) : 0;
@@ -1543,7 +1725,7 @@ export function KelasDetailPage() {
                                             <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru pada periode ini.</p>
                                         </div>
                                     ) : (
-                                        guruInKelas.map((g: any, idx: number) => {
+                                        guruInKelas.map((g: GuruInKelasItem, idx: number) => {
                                             const totalHlm = Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1);
                                             return (
                                             <div key={g.id} style={{
@@ -1732,7 +1914,7 @@ export function KelasDetailPage() {
                                             </p>
                                         </div>
                                     ) : (
-                                        filteredKurikulum.map((k: any, idx: number) => {
+                                        filteredKurikulum.map((k: KitabInKelasItem, idx: number) => {
                                             const isArsip = k.status === 'arsip';
                                             const yr = k.tahun || (k.start_date ? k.start_date.slice(0, 4) : '-');
                                             return (
@@ -1870,7 +2052,7 @@ export function KelasDetailPage() {
                                     )}
                                 </div>
                                 <div style={kelasDetailStyles.sesiGrid}>
-                                    {sesiList.map((s: any, idx: number) => {
+                                    {sesiList.map((s: SesiItem, idx: number) => {
                                         const isCurrent = !!s.aktif && s.jam_mulai && s.jam_selesai && nowHHMM >= s.jam_mulai && nowHHMM <= s.jam_selesai;
                                         return (
                                         <div
@@ -1931,7 +2113,7 @@ export function KelasDetailPage() {
                                             <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Tidak ada agenda khusus.</p>
                                         </div>
                                     ) : (
-                                        kalenderList.map((kl: any, idx: number) => (
+                                        kalenderList.map((kl: KalenderItem, idx: number) => (
                                             <div key={kl.id} className="card" style={{
                                                 ...kelasDetailStyles.kalenderCard(kl.status === 'libur' ? '#ef4444' : 'var(--primary)'),
                                                 padding: '16px',
@@ -2018,7 +2200,7 @@ export function KelasDetailPage() {
                                             <p style={{ marginTop: 16, color: 'var(--text-muted)' }}>Tidak ada libur rutin.</p>
                                         </div>
                                     ) : (
-                                        liburRutinList.map((lr: any, idx: number) => {
+                                        liburRutinList.map((lr: LiburRutinItem, idx: number) => {
                                             const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
                                             const mingguLabels = ['Tiap Minggu', 'Ke-1', 'Ke-2', 'Ke-3', 'Ke-4', 'Ke-5'];
                                             const sesiName = lr.nama_sesi || 'Full Day';
@@ -2084,13 +2266,13 @@ export function KelasDetailPage() {
                         };
 
                         const q = jadwalSearch.trim().toLowerCase();
-                        const filtered = jadwalMengajarList.filter((j: any) => {
+                        const filtered = jadwalMengajarList.filter((j: JadwalMengajarItem) => {
                             if (jadwalFilter === 'upcoming' && j.tanggal < todayIso) return false;
                             if (q && !j.nama_guru?.toLowerCase().includes(q) && !j.nama_sesi?.toLowerCase().includes(q) && !j.tanggal?.includes(q)) return false;
                             return true;
                         });
 
-                        const grouped = filtered.reduce((acc: Record<string, any[]>, item: any) => {
+                        const grouped = filtered.reduce((acc: Record<string, JadwalMengajarItem[]>, item: JadwalMengajarItem) => {
                             if (!acc[item.tanggal]) acc[item.tanggal] = [];
                             acc[item.tanggal].push(item);
                             return acc;
@@ -2203,7 +2385,7 @@ export function KelasDetailPage() {
                                                     {isToday && <Badge variant="success">Hari Ini</Badge>}
                                                 </div>
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 8 }}>
-                                                    {grouped[tgl].map((item: any) => (
+                                                    {grouped[tgl].map((item: JadwalMengajarItem) => (
                                                         <div key={item.id} style={{
                                                             padding: '10px 12px',
                                                             borderRadius: 12,
@@ -2255,7 +2437,7 @@ export function KelasDetailPage() {
                         };
 
                         const q = terobosanSearch.trim().toLowerCase();
-                        const filtered = terobosanList.filter((t: any) =>
+                        const filtered = terobosanList.filter((t: TerobosanItem) =>
                             !q ||
                             t.nama_guru?.toLowerCase().includes(q) ||
                             t.keterangan?.toLowerCase().includes(q) ||
@@ -2313,7 +2495,7 @@ export function KelasDetailPage() {
                                     </div>
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                        {filtered.map((t: any) => (
+                                        {filtered.map((t: TerobosanItem) => (
                                             <div key={t.id} style={{
                                                 padding: '16px',
                                                 borderRadius: 16,
@@ -2392,7 +2574,7 @@ export function KelasDetailPage() {
                             return tgl;
                         };
                         const statusLabelMap: Record<string, string> = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alfa: 'Alfa' };
-                        const groupedMap: Record<string, { key: string; tanggal: string; sesi_id: number | null; nama_sesi: string; students: any[] }> = {};
+                        const groupedMap: Record<string, { key: string; tanggal: string; sesi_id: number | null; nama_sesi: string; students: AbsensiHistoryItem[] }> = {};
                         for (const curr of absensiHistory) {
                             const tgl = (curr.tanggal || '').split('T')[0];
                             const key = `${tgl}__${curr.sesi_id ?? curr.nama_sesi ?? 'sesi'}`;
@@ -2411,7 +2593,7 @@ export function KelasDetailPage() {
                             if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal);
                             return (b.sesi_id || 0) - (a.sesi_id || 0);
                         });
-                        const totalCounts = absensiHistory.reduce((c: { hadir: number; izin: number; sakit: number; alfa: number }, item: any) => {
+                        const totalCounts = absensiHistory.reduce((c: { hadir: number; izin: number; sakit: number; alfa: number }, item: AbsensiHistoryItem) => {
                             const st = (item.status || 'hadir').toLowerCase() as 'hadir' | 'izin' | 'sakit' | 'alfa';
                             if (c[st] !== undefined) c[st] += 1;
                             return c;
@@ -2486,14 +2668,14 @@ export function KelasDetailPage() {
                             ) : (
                                 <div style={kelasDetailStyles.absensiList}>
                                     {sessions.map((session, idx: number) => {
-                                        const counts = session.students.reduce((c: any, item: any) => {
+                                        const counts = session.students.reduce((c: Record<string, number>, item: AbsensiHistoryItem) => {
                                             const st = (item.status || 'hadir').toLowerCase();
                                             c[st] = (c[st] || 0) + 1;
                                             return c;
                                         }, { hadir: 0, izin: 0, sakit: 0, alfa: 0 });
                                         const filteredStudents = absensiStatusFilter === 'all'
                                             ? session.students
-                                            : session.students.filter((a: any) => (a.status || 'hadir').toLowerCase() === absensiStatusFilter);
+                                            : session.students.filter((a: AbsensiHistoryItem) => (a.status || 'hadir').toLowerCase() === absensiStatusFilter);
                                         if (absensiStatusFilter !== 'all' && filteredStudents.length === 0) return null;
                                         const isSessionOpen = !!expandedAbsensi[session.key] || absensiStatusFilter !== 'all';
                                         const displayTitle = `${formatTanggalAbsen(session.tanggal)} • ${session.nama_sesi}`;
@@ -2557,7 +2739,7 @@ export function KelasDetailPage() {
                                             </div>
                                             {isSessionOpen && (
                                                 <div style={{ ...kelasDetailStyles.absensiStudents, padding: '12px 16px 16px', borderTop: '1px solid var(--border-light)' }}>
-                                                    {filteredStudents.map((a: any, sIdx: number) => {
+                                                    {filteredStudents.map((a: AbsensiHistoryItem, sIdx: number) => {
                                                         const st = (a.status || 'hadir').toLowerCase();
                                                         const variant = st === 'hadir' ? 'success' : st === 'izin' ? 'warning' : st === 'sakit' ? 'info' : 'error';
                                                         const namaSantri = a.santri_nama || a.nama_santri || '-';
@@ -2622,7 +2804,7 @@ export function KelasDetailPage() {
                                 </div>
                             ) : (
                                 <div style={kelasDetailStyles.jurnalList}>
-                                    {jurnalHistory.map((j: any, idx: number) => (
+                                    {jurnalHistory.map((j: JurnalItem, idx: number) => (
                                         <div key={j.id} className="card" style={{
                                             ...kelasDetailStyles.jurnalCard,
                                             animationDelay: `${idx * 0.04}s`
@@ -2747,7 +2929,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => { setIsGuruModalOpen(false); setEditingGuruId(null); }}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddGuru as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddGuru()} disabled={submitting}>
                             <Save size={16} /> {editingGuruId ? 'Simpan Perubahan' : 'Simpan Konfigurasi'}
                         </button>
                     </>
@@ -2783,7 +2965,7 @@ export function KelasDetailPage() {
                         <select className="form-input" value={guruForm.jilid} onChange={e => {
                             const selectedJilid = parseInt(e.target.value);
                             const kitabData = libraryKitab.find(k => k.id === guruForm.kitab_id);
-                            const jilidDetail = kitabData?.jilid?.find((j: any) => j.nomor_jilid === selectedJilid);
+                            const jilidDetail = kitabData?.jilid?.find((j: KitabJilidItem) => j.nomor_jilid === selectedJilid);
                             setGuruForm(f => ({ 
                                 ...f, 
                                 jilid: selectedJilid,
@@ -2791,7 +2973,7 @@ export function KelasDetailPage() {
                                 end_page: jilidDetail ? jilidDetail.halaman_akhir.toString() : '100'
                             }));
                         }}>
-                             {libraryKitab.find(k => k.id === guruForm.kitab_id)?.jilid?.map((j: any) => (
+                             {libraryKitab.find(k => k.id === guruForm.kitab_id)?.jilid?.map((j: KitabJilidItem) => (
                                  <option key={j.nomor_jilid} value={j.nomor_jilid}>Jilid {j.nomor_jilid}</option>
                              )) || <option value="1">Jilid 1</option>}
                         </select>
@@ -2845,7 +3027,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsKitabModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddKitab as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddKitab()} disabled={submitting}>
                             <Save size={16} /> Simpan Materi
                         </button>
                     </>
@@ -2915,7 +3097,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsAgendaModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddAgenda as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddAgenda()} disabled={submitting}>
                             <Save size={16} /> Simpan Agenda
                         </button>
                     </>
@@ -2935,7 +3117,7 @@ export function KelasDetailPage() {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Status</label>
-                        <select className="form-input" value={agendaForm.status} onChange={e => setAgendaForm(f => ({ ...f, status: e.target.value as any }))}>
+                        <select className="form-input" value={agendaForm.status} onChange={e => setAgendaForm(f => ({ ...f, status: e.target.value as 'aktif' | 'libur' }))}>
                             <option value="libur">🛑 Libur / Off</option>
                             <option value="aktif">✅ Aktif / Masuk Luar Biasa</option>
                         </select>
@@ -2955,7 +3137,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsSesiEditModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleUpdateSesi as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleUpdateSesi()} disabled={submitting}>
                             <Save size={16} /> Simpan Sesi
                         </button>
                     </>
@@ -2998,7 +3180,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsLiburRutinModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddLiburRutin as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddLiburRutin()} disabled={submitting}>
                             <Save size={16} /> Simpan Libur Rutin
                         </button>
                     </>
@@ -3074,7 +3256,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsJadwalModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddJadwal as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddJadwal()} disabled={submitting}>
                             <Save size={16} /> Simpan Jadwal
                         </button>
                     </>
@@ -3134,7 +3316,7 @@ export function KelasDetailPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => { setIsTerobosanModalOpen(false); setEditingTerobosan(null); }}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleAddTerobosan as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleAddTerobosan()} disabled={submitting}>
                             <Save size={16} /> {editingTerobosan ? 'Simpan Perubahan' : 'Simpan Terobosan'}
                         </button>
                     </>
@@ -3269,7 +3451,17 @@ export function KelasDetailPage() {
 }
 
 // Premium Hub Card with Glowing Effects
-function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, badge }: any) {
+interface HubCardPremiumProps {
+    icon: React.ReactNode;
+    glowColor: string;
+    iconBg: string;
+    title: string;
+    footerText: string;
+    onClick: () => void;
+    badge?: string;
+}
+
+function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, badge }: HubCardPremiumProps) {
     return (
         <div className="hub-card" onClick={onClick} style={hubCardStyles.card}>
             <div style={{ ...hubCardStyles.glowEffect, background: glowColor }} data-glow />
@@ -3295,7 +3487,7 @@ function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, b
 }
 
 // Inline Styles for Premium Glassmorphism Design
-const kelasDetailStyles: any = {
+const kelasDetailStyles: Record<string, React.CSSProperties> = {
     pageContent: {
         padding: '20px',
         maxWidth: '1200px',
@@ -4391,7 +4583,7 @@ const kelasDetailStyles: any = {
     }
 };
 
-const hubCardStyles: any = {
+const hubCardStyles: Record<string, React.CSSProperties> = {
     card: {
         padding: '18px',
         background: 'var(--surface)',

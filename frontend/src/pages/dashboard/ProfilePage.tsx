@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { useAuth } from '../../contexts/AuthContext';
 import { Avatar } from '../../components/ui/Avatar';
 import { Modal } from '../../components/ui/Modal';
@@ -45,8 +46,8 @@ export const ProfilePage: React.FC = () => {
             updateUser({ name: profileForm.name.trim(), email: profileForm.email.trim() });
             addToast('success', 'Profil berhasil diperbarui');
             setIsEditModalOpen(false);
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal memperbarui profil');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal memperbarui profil'));
         } finally {
             setLoading(false);
         }
@@ -69,8 +70,8 @@ export const ProfilePage: React.FC = () => {
             setIsPasswordModalOpen(false);
             setPasswordForm({ current: '', new: '', confirm: '' });
             setShowPasswords(false);
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal mengubah kata sandi');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mengubah kata sandi'));
         } finally {
             setLoading(false);
         }

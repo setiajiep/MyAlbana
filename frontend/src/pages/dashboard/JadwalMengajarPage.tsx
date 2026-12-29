@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Calendar, Plus, Trash2, Save, Clock, Search, Sparkles } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
@@ -19,18 +19,55 @@ export function JadwalMengajarPage() {
     const { toasts, addToast, removeToast } = useToast();
     const isAdmin = isFullAdmin(user);
 
+    interface PeriodeItem {
+        id: number;
+        nama?: string;
+        nama_periode?: string;
+        tahun?: string | number;
+        keterangan?: string;
+        nama_kitab?: string;
+        status?: string;
+        is_active?: number;
+        target_sesi_id?: number;
+        start_date?: string;
+        target_date?: string;
+        total_halaman?: number;
+    }
+    interface SesiItem {
+        id: number;
+        nama_sesi: string;
+        aktif?: number;
+        jam_mulai?: string;
+        jam_selesai?: string;
+    }
+    interface GuruItem {
+        id: number;
+        nama: string;
+    }
+    interface JadwalItem {
+        id: number;
+        tanggal: string;
+        sesi_id: number;
+        nama_sesi?: string;
+        guru_id: number;
+        guru_nama?: string;
+        target_halaman?: string;
+        catatan?: string;
+        [key: string]: unknown;
+    }
+
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [list, setList] = useState<any[]>([]);
-    const [periodes, setPeriodes] = useState<any[]>([]);
+    const [list, setList] = useState<JadwalItem[]>([]);
+    const [periodes, setPeriodes] = useState<PeriodeItem[]>([]);
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
-    const [sesiList, setSesiList] = useState<any[]>([]);
-    const [guruList, setGuruList] = useState<any[]>([]);
+    const [sesiList, setSesiList] = useState<SesiItem[]>([]);
+    const [guruList, setGuruList] = useState<GuruItem[]>([]);
     const [filterMode, setFilterMode] = useState<'upcoming' | 'all'>('upcoming');
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
-    const [activePeriodeData, setActivePeriodeData] = useState<any>(null);
+    const [activePeriodeData, setActivePeriodeData] = useState<PeriodeItem | null>(null);
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
         sesi_id: 0,
@@ -39,7 +76,7 @@ export function JadwalMengajarPage() {
         catatan: ''
     });
 
-    const loadData = async (periodeOverride?: string) => {
+    const loadData = useCallback(async (periodeOverride?: string) => {
         setLoading(true);
         const paramPeriode = periodeOverride !== undefined ? periodeOverride : selectedPeriodeId;
         try {
@@ -57,7 +94,7 @@ export function JadwalMengajarPage() {
                 setSelectedPeriodeId(resolvedPid);
             }
 
-            const activeSesi = (sRes?.data || []).filter((s: any) => s.aktif);
+            const activeSesi = (sRes?.data || []).filter((s: SesiItem) => s.aktif);
             setSesiList(activeSesi);
             setGuruList(gRes?.data || []);
 
@@ -77,12 +114,12 @@ export function JadwalMengajarPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [selectedPeriodeId, addToast]);
 
-    useEffect(() => { loadData(); }, []);
+    useEffect(() => { loadData(); }, [loadData]);
 
-    const handleSave = async (e: FormEvent) => {
-        e.preventDefault();
+    const handleSave = async (e?: FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
@@ -124,13 +161,13 @@ export function JadwalMengajarPage() {
     };
 
     const q = search.trim().toLowerCase();
-    const filtered = list.filter((j: any) => {
+    const filtered = list.filter((j: JadwalItem) => {
         if (filterMode === 'upcoming' && j.tanggal < todayIso) return false;
         if (q && !j.nama_guru?.toLowerCase().includes(q) && !j.nama_sesi?.toLowerCase().includes(q) && !j.tanggal?.includes(q)) return false;
         return true;
     });
 
-    const grouped = filtered.reduce((acc: Record<string, any[]>, item: any) => {
+    const grouped = filtered.reduce((acc: Record<string, JadwalItem[]>, item: JadwalItem) => {
         if (!acc[item.tanggal]) acc[item.tanggal] = [];
         acc[item.tanggal].push(item);
         return acc;
@@ -215,7 +252,7 @@ export function JadwalMengajarPage() {
                                 loadData(val);
                             }}
                         >
-                            {periodes.map((p: any) => {
+                            {periodes.map((p: PeriodeItem) => {
                                 const yr = p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '');
                                 const shortTitle = p.keterangan || (p.nama_kitab || '').replace(/\s*\(.*?\)/g, '').trim();
                                 return (
@@ -265,7 +302,7 @@ export function JadwalMengajarPage() {
                                     {isToday && <Badge variant="success">Hari Ini</Badge>}
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
-                                    {grouped[tgl].map((item: any) => (
+                                    {grouped[tgl].map((item: JadwalItem) => (
                                         <div key={item.id} style={{
                                             padding: '10px 12px',
                                             borderRadius: 12,
@@ -310,7 +347,7 @@ export function JadwalMengajarPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => setIsModalOpen(false)}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleSave as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleSave()} disabled={submitting}>
                             <Save size={16} /> Simpan Jadwal
                         </button>
                     </>

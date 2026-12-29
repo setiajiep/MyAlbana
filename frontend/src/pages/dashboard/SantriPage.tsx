@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { useNavigate } from 'react-router-dom';
 import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { isFullAdmin } from '../../utils/permissions';
-import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
+import { Badge } from '../../components/ui/Badge';
+import { statusBadge, statusLabel } from '../../utils/badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { SantriDetailModal } from '../../components/ui/SantriDetailModal';
@@ -44,7 +46,7 @@ export function SantriPage() {
     const debouncedSearch = useDebounce(search, 400);
     const LIMIT = 10;
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const params: Record<string, string | number> = { page, limit: LIMIT };
@@ -60,10 +62,10 @@ export function SantriPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [page, debouncedSearch, statusFilter, addToast]);
 
     useEffect(() => { setPage(1); }, [debouncedSearch, statusFilter]);
-    useEffect(() => { fetchData(); }, [page, debouncedSearch, statusFilter]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const handleDelete = async () => {
         if (!deleteConfirm) return;
@@ -286,8 +288,8 @@ export function SantriPage() {
                                                     try {
                                                         await startPreview({ santri_id: s.id });
                                                         navigate('/dashboard');
-                                                    } catch (err: any) {
-                                                        addToast('error', err.response?.data?.message || 'Gagal membuka preview santri');
+                                                    } catch (err: unknown) {
+                                                        addToast('error', getErrorMessage(err, 'Gagal membuka preview santri'));
                                                     }
                                                 }}
                                                 title="Preview Tampilan Santri"

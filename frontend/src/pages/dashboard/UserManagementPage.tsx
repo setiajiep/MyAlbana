@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { useNavigate } from 'react-router-dom';
 import { userService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,7 +8,8 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
-import { Badge, statusBadge, statusLabel } from '../../components/ui/Badge';
+import { Badge } from '../../components/ui/Badge';
+import { statusBadge, statusLabel } from '../../utils/badge';
 import { 
     Edit, Trash2, Settings, UserPlus, XCircle, Search, 
     AtSign, Shield, Filter, Users, UserCheck, ShieldAlert, Eye 
@@ -17,7 +19,8 @@ import type { UserModel } from '../../types/models';
 export function UserManagementPage() {
     const navigate = useNavigate();
     const { startPreview } = useAuth();
-    const [list, setList] = useState<UserModel[]>([]);
+    type UserWithPermissions = UserModel & { permissions?: string[] | null };
+    const [list, setList] = useState<UserWithPermissions[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
@@ -42,7 +45,7 @@ export function UserManagementPage() {
     const [isCreate, setIsCreate] = useState(false);
     const [showModal, setShowModal] = useState(false);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const params: Record<string, string | number> = { page, limit: LIMIT };
@@ -57,10 +60,10 @@ export function UserManagementPage() {
         } finally { 
             setLoading(false); 
         }
-    };
+    }, [page, search, roleFilter, addToast]);
 
     useEffect(() => { setPage(1); }, [search, roleFilter]);
-    useEffect(() => { fetchData(); }, [page, search, roleFilter]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const openEdit = (u: UserModel) => {
         setEditTarget(u);
@@ -101,9 +104,8 @@ export function UserManagementPage() {
             }
             setShowModal(false);
             fetchData();
-        } catch (err: any) {
-            const msg = err.response?.data?.message || 'Gagal menyimpan perubahan user';
-            addToast('error', msg);
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan perubahan user'));
         } finally { 
             setSaving(false); 
         }
@@ -132,9 +134,8 @@ export function UserManagementPage() {
             addToast('success', 'User ' + permanentTarget.name + ' telah dihapus permanen');
             setPermanentTarget(null);
             fetchData();
-        } catch (err: any) {
-            const msg = err.response?.data?.message || 'Gagal menghapus user secara permanen';
-            addToast('error', msg);
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menghapus user secara permanen'));
         } finally { 
             setDeleteLoading(false); 
         }
@@ -285,15 +286,15 @@ export function UserManagementPage() {
                                     </td>
                                     <td data-label="Peranan">
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                                            <Badge variant={roleBadge[u.role] as any || 'neutral'}>
+                                            <Badge variant={(roleBadge[u.role] as 'success' | 'warning' | 'error' | 'info' | 'neutral') || 'neutral'}>
                                                 <Shield size={11} style={{ marginRight: 4 }}/>
-                                                {u.role === 'admin' && Array.isArray((u as any).permissions) && (u as any).permissions.length > 0
+                                                {u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0
                                                     ? 'Admin Terbatas'
                                                     : (roleLabel[u.role] || u.role)}
                                             </Badge>
-                                            {u.role === 'admin' && Array.isArray((u as any).permissions) && (u as any).permissions.length > 0 && (
+                                            {u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0 && (
                                                 <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                                    {(u as any).permissions.join(', ')}
+                                                    {u.permissions.join(', ')}
                                                 </span>
                                             )}
                                         </div>
@@ -313,8 +314,8 @@ export function UserManagementPage() {
                                                         try {
                                                             await startPreview({ user_id: u.id });
                                                             navigate('/dashboard');
-                                                        } catch (err: any) {
-                                                            addToast('error', err.response?.data?.message || 'Gagal membuka mode preview');
+                                                        } catch (err: unknown) {
+                                                            addToast('error', getErrorMessage(err, 'Gagal membuka mode preview'));
                                                         }
                                                     }}
                                                     title={`Preview tampilan ${u.role}`}

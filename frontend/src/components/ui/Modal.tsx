@@ -10,9 +10,16 @@ interface ModalProps {
     footer?: React.ReactNode;
 }
 
+interface WindowWithModalFlags extends Window {
+    __albanaModalJustPopped?: boolean;
+    __albanaClosingModal?: boolean;
+}
+
 export function Modal({ isOpen, onClose, title, size = 'md', children, footer }: ModalProps) {
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
     const pushedRef = useRef(false);
 
     useEffect(() => {
@@ -24,7 +31,7 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
         const handlePop = () => {
             if (pushedRef.current) {
                 pushedRef.current = false;
-                (window as any).__albanaModalJustPopped = true;
+                (window as WindowWithModalFlags).__albanaModalJustPopped = true;
                 onCloseRef.current();
             }
         };
@@ -34,7 +41,7 @@ export function Modal({ isOpen, onClose, title, size = 'md', children, footer }:
             window.removeEventListener('popstate', handlePop, { capture: true });
             if (pushedRef.current) {
                 pushedRef.current = false;
-                (window as any).__albanaClosingModal = true;
+                (window as WindowWithModalFlags).__albanaClosingModal = true;
                 window.history.back();
             }
         };

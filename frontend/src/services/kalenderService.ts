@@ -20,7 +20,7 @@ export const liburRutinService = {
         const res = await apiClient.get('/api/libur-rutin');
         return res.data;
     },
-    async create(data: any) {
+    async create(data: { tipe: string; nilai: string; sesi_id?: number | null; keterangan?: string }) {
         const res = await apiClient.post('/api/libur-rutin', data);
         return res.data;
     },

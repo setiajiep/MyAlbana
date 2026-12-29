@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { kegiatanService } from '../../services/kegiatanService';
 import { kitabService, guruService } from '../../services/services';
 import { kelasService } from '../../services/kelasService';
@@ -15,11 +16,33 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 export function JurnalPengajianPage() {
     const { user } = useAuth();
     const navigate = useNavigate();
-    const [list, setList] = useState<any[]>([]);
+    interface JurnalItem {
+        id: number;
+        tanggal: string;
+        kelas_id: number;
+        nama_kelas?: string;
+        sesi_id: number;
+        nama_sesi?: string;
+        kitab_id: number;
+        nama_kitab?: string;
+        jilid?: number;
+        halaman?: string;
+        catatan?: string;
+        guru_id?: number;
+        guru_nama?: string;
+        guru_user_id?: number;
+        [key: string]: unknown;
+    }
+    interface KitabOption { id: number; nama_kitab: string; jumlah_jilid?: number }
+    interface KelasOption { id: number; nama_kelas: string }
+    interface SesiOption { id: number; nama_sesi: string; aktif?: number }
+    interface GuruOption { id: number; nama: string }
+
+    const [list, setList] = useState<JurnalItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<any | null>(null);
-    const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+    const [editingItem, setEditingItem] = useState<JurnalItem | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<JurnalItem | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [searchParams] = useSearchParams();
@@ -27,10 +50,10 @@ export function JurnalPengajianPage() {
     const { toasts, addToast, removeToast } = useToast();
 
     // Data lists for form & filter
-    const [kitabList, setKitabList] = useState<any[]>([]);
-    const [kelasList, setKelasList] = useState<any[]>([]);
-    const [sesiList, setSesiList] = useState<any[]>([]);
-    const [guruList, setGuruList] = useState<any[]>([]);
+    const [kitabList, setKitabList] = useState<KitabOption[]>([]);
+    const [kelasList, setKelasList] = useState<KelasOption[]>([]);
+    const [sesiList, setSesiList] = useState<SesiOption[]>([]);
+    const [guruList, setGuruList] = useState<GuruOption[]>([]);
 
     // Filter & Form state
     const [filterKelas, setFilterKelas] = useState<number>(initialKelas);
@@ -47,7 +70,7 @@ export function JurnalPengajianPage() {
     });
 
     const canInput = user?.role === 'admin' || user?.role === 'guru';
-    const canManageItem = (item: any) =>
+    const canManageItem = (item: JurnalItem) =>
         user?.role === 'admin' || (user?.role === 'guru' && item.guru_user_id === user?.id);
 
     const resetFormDefaults = () => ({
@@ -67,7 +90,7 @@ export function JurnalPengajianPage() {
         setIsModalOpen(true);
     };
 
-    const openEditModal = (item: any) => {
+    const openEditModal = (item: JurnalItem) => {
         setEditingItem(item);
         setForm({
             tanggal: String(item.tanggal || '').slice(0, 10) || new Date().toISOString().split('T')[0],
@@ -82,16 +105,16 @@ export function JurnalPengajianPage() {
         setIsModalOpen(true);
     };
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const params: Record<string, any> = {};
+            const params: Record<string, string | number> = {};
             if (filterKelas) params.kelas_id = filterKelas;
             const res = await kegiatanService.getAll(params);
             setList(res.data || []);
         } catch { addToast('error', 'Gagal memuat jurnal'); }
         finally { setLoading(false); }
-    };
+    }, [filterKelas, addToast]);
 
     useEffect(() => {
         const fetchMeta = async () => {
@@ -102,7 +125,7 @@ export function JurnalPengajianPage() {
                     sesiService.getAll(),
                     guruService.getAll()
                 ]);
-                const activeSesi = (sRes.data || []).filter((s: any) => s.aktif);
+                const activeSesi = (sRes.data || []).filter((s: SesiOption) => s.aktif);
                 setKitabList(kRes.data || []);
                 setKelasList(klRes.data || []);
                 setSesiList(activeSesi);
@@ -120,12 +143,12 @@ export function JurnalPengajianPage() {
                 if (activeSesi.length > 0) setForm(f => ({ ...f, sesi_id: activeSesi[0].id }));
                 if (kRes.data.length > 0) setForm(f => ({ ...f, kitab_id: kRes.data[0].id }));
                 if (user?.role === 'admin' && gRes.data.length > 0) setForm(f => ({ ...f, guru_id: gRes.data[0].id }));
-            } catch { }
+            } catch { /* ignore metadata prefetch failure */ }
         };
         fetchMeta();
-    }, []);
+    }, [searchParams, user?.role]);
 
-    useEffect(() => { fetchData(); }, [filterKelas]);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     useEffect(() => {
         const action = searchParams.get('action');
@@ -149,7 +172,7 @@ export function JurnalPengajianPage() {
             setIsModalOpen(false);
             setEditingItem(null);
             fetchData();
-        } catch (err: any) { addToast('error', err.response?.data?.message || 'Gagal menyimpan'); }
+        } catch (err: unknown) { addToast('error', getErrorMessage(err, 'Gagal menyimpan')); }
         finally { setSaving(false); }
     };
 
@@ -161,8 +184,8 @@ export function JurnalPengajianPage() {
             addToast('success', 'Jurnal pengajian berhasil dihapus');
             setDeleteTarget(null);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menghapus jurnal');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menghapus jurnal'));
         } finally {
             setDeleteLoading(false);
         }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { landingService } from '../../services/services';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
@@ -24,25 +24,25 @@ export function LandingContentPage() {
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({ title: '', content: '', is_active: 1, sort_order: 0 });
 
-    const fetchAll = async () => {
-        setLoading(true);
-        try {
-            const data = await landingService.getAllAdmin();
-            const map: Record<string, LandingContent> = {};
-            data.forEach((c: LandingContent) => { map[c.section_key] = c; });
-            setContents(map);
-            updateForm(map, activeSection);
-        } catch { addToast('error', 'Gagal memuat konten'); }
-        finally { setLoading(false); }
-    };
-
     const updateForm = (map: Record<string, LandingContent>, key: string) => {
         const c = map[key];
         if (c) setForm({ title: c.title, content: c.content, is_active: c.is_active, sort_order: c.sort_order });
         else setForm({ title: '', content: '', is_active: 1, sort_order: 0 });
     };
 
-    useEffect(() => { fetchAll(); }, []);
+    const fetchAll = useCallback(async (sectionKey = 'profil') => {
+        setLoading(true);
+        try {
+            const data = await landingService.getAllAdmin();
+            const map: Record<string, LandingContent> = {};
+            data.forEach((c: LandingContent) => { map[c.section_key] = c; });
+            setContents(map);
+            updateForm(map, sectionKey);
+        } catch { addToast('error', 'Gagal memuat konten'); }
+        finally { setLoading(false); }
+    }, [addToast]);
+
+    useEffect(() => { fetchAll(); }, [fetchAll]);
 
     const switchSection = (key: string) => {
         setActiveSection(key);

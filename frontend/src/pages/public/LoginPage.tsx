@@ -19,7 +19,7 @@ export function LoginPage() {
         try {
             await login(email, password);
             navigate('/dashboard');
-        } catch (err: any) {
+        } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setError(msg || 'Email atau password salah. Silakan periksa kembali.');
         } finally {

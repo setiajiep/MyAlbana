@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { authService } from '../../services/authService';
 import apiClient from '../../services/api';
-import { resolveMediaUrl } from '../../components/ui/SantriAvatar';
+import { resolveMediaUrl } from '../../utils/media';
 import { ChevronRight, ChevronLeft, Phone, Mail, Lock, CheckCircle2, GraduationCap, Upload, ExternalLink } from 'lucide-react';
 
 interface FormData {
@@ -56,8 +56,9 @@ export function RegisterPage() {
             });
             const url = res.data?.data?.url;
             if (url) setForm(prev => ({ ...prev, [key]: url }));
-        } catch (err: any) {
-            setError(err?.response?.data?.message || 'Gagal mengunggah berkas (maks 5 MB)');
+        } catch (err: unknown) {
+            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+            setError(msg || 'Gagal mengunggah berkas (maks 5 MB)');
         } finally {
             setUploadingKey(null);
         }

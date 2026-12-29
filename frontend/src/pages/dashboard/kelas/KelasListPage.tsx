@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '../../../utils/error';
 import { useNavigate } from 'react-router-dom';
 import { kelasService } from '../../../services/kelasService';
 import { Modal } from '../../../components/ui/Modal';
@@ -11,17 +12,26 @@ export function KelasListPage() {
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';
 
-    const [kelasList, setKelasList] = useState<any[]>([]);
+    interface KelasListItem {
+        id: number;
+        nama_kelas: string;
+        gedung?: string;
+        keterangan?: string;
+        jumlah_santri?: number;
+        jumlah_guru?: number;
+        jumlah_kitab?: number;
+    }
+    const [kelasList, setKelasList] = useState<KelasListItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingKelas, setEditingKelas] = useState<any>(null);
+    const [editingKelas, setEditingKelas] = useState<KelasListItem | null>(null);
     const [form, setForm] = useState({ nama_kelas: '', gedung: '', keterangan: '' });
     const [submitting, setSubmitting] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
     const navigate = useNavigate();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const res = await kelasService.getAll();
@@ -31,9 +41,9 @@ export function KelasListPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [addToast]);
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -50,14 +60,14 @@ export function KelasListPage() {
             setEditingKelas(null);
             setForm({ nama_kelas: '', gedung: '', keterangan: '' });
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menyimpan data');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan data'));
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleEdit = (kelas: any) => {
+    const handleEdit = (kelas: KelasListItem) => {
         setEditingKelas(kelas);
         setForm({ nama_kelas: kelas.nama_kelas, gedung: kelas.gedung || '', keterangan: kelas.keterangan || '' });
         setIsModalOpen(true);
@@ -279,7 +289,7 @@ export function KelasListPage() {
     );
 }
 
-const listStyles: any = {
+const listStyles: Record<string, React.CSSProperties> = {
     header: {
         marginBottom: '32px',
         display: 'flex',

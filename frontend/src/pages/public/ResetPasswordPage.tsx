@@ -42,7 +42,7 @@ export function ResetPasswordPage() {
         try {
             await authService.resetPassword(token, newPassword);
             setSuccess(true);
-        } catch (err: any) {
+        } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setError(msg || 'Gagal mereset password. Silakan coba lagi.');
         } finally {

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '../../../utils/error';
 import { sesiService } from '../../../services/sesiService';
 import { kalenderService, liburRutinService } from '../../../services/kalenderService';
 import { Modal, ConfirmDialog } from '../../../components/ui/Modal';
@@ -15,10 +16,36 @@ type ViewMode = 'sesi' | 'kalender' | 'libur_rutin';
 export function SesiPage() {
     const [viewMode, setViewMode] = useState<ViewMode>('sesi');
     
+    interface SesiRecord {
+        id: number;
+        nama_sesi: string;
+        jam_mulai: string;
+        jam_selesai: string;
+        aktif: number;
+        urutan?: number;
+        jadwal_tipe?: string;
+        jadwal_nilai?: string;
+    }
+    interface KalenderRecord {
+        id: number;
+        tanggal: string;
+        sesi_id?: number | null;
+        nama_sesi?: string;
+        status: string;
+        keterangan?: string;
+    }
+    interface LiburRutinRecord {
+        id: number;
+        hari: number;
+        minggu_ke: number;
+        sesi_ids?: number[] | null;
+        keterangan?: string;
+    }
+
     // Data States
-    const [sesiList, setSesiList] = useState<any[]>([]);
-    const [kalenderList, setKalenderList] = useState<any[]>([]);
-    const [liburRutinList, setLiburRutinList] = useState<any[]>([]);
+    const [sesiList, setSesiList] = useState<SesiRecord[]>([]);
+    const [kalenderList, setKalenderList] = useState<KalenderRecord[]>([]);
+    const [liburRutinList, setLiburRutinList] = useState<LiburRutinRecord[]>([]);
     const [loading, setLoading] = useState(true);
     
     // UI States
@@ -26,8 +53,8 @@ export function SesiPage() {
     const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
     const [isLiburRutinModalOpen, setIsLiburRutinModalOpen] = useState(false);
     
-    const [editingSesi, setEditingSesi] = useState<any>(null);
-    const [deleteConfirm, setDeleteConfirm] = useState<any>(null);
+    const [editingSesi, setEditingSesi] = useState<SesiRecord | null>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<SesiRecord | null>(null);
     const [submitting, setSubmitting] = useState(false);
     
     // Form States
@@ -37,7 +64,7 @@ export function SesiPage() {
     
     const { toasts, addToast, removeToast } = useToast();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [sRes, kRes, lRes] = await Promise.all([
@@ -53,9 +80,9 @@ export function SesiPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [addToast]);
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     // Handlers
     const handleSesiSubmit = async (e: React.FormEvent) => {
@@ -71,8 +98,8 @@ export function SesiPage() {
             }
             setIsSesiModalOpen(false);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menyimpan sesi');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan sesi'));
         } finally {
             setSubmitting(false);
         }
@@ -85,8 +112,8 @@ export function SesiPage() {
             addToast('success', 'Sesi berhasil dihapus');
             setDeleteConfirm(null);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menghapus sesi. Mungkin karena sudah digunakan.');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menghapus sesi. Mungkin karena sudah digunakan.'));
         }
     };
 
@@ -95,14 +122,16 @@ export function SesiPage() {
         setSubmitting(true);
         try {
             await kalenderService.create({
-                ...agendaForm,
+                tanggal: agendaForm.tanggal,
+                status: agendaForm.status as 'aktif' | 'libur',
+                keterangan: agendaForm.keterangan,
                 sesi_id: agendaForm.sesi_id ? parseInt(agendaForm.sesi_id) : null
-            } as any);
+            });
             addToast('success', 'Agenda berhasil disimpan');
             setIsAgendaModalOpen(false);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menyimpan agenda');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan agenda'));
         } finally {
             setSubmitting(false);
         }
@@ -125,8 +154,8 @@ export function SesiPage() {
             addToast('success', 'Libur rutin berhasil disimpan');
             setIsLiburRutinModalOpen(false);
             fetchData();
-        } catch (err: any) {
-            addToast('error', err.response?.data?.message || 'Gagal menyimpan libur rutin');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal menyimpan libur rutin'));
         } finally {
             setSubmitting(false);
         }
@@ -154,7 +183,7 @@ export function SesiPage() {
         }
     };
 
-    const openEditSesi = (sesi: any) => {
+    const openEditSesi = (sesi: SesiRecord) => {
         setEditingSesi(sesi);
         setSesiForm({
             nama_sesi: sesi.nama_sesi,
@@ -485,7 +514,7 @@ export function SesiPage() {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Status</label>
-                        <select className="form-input" value={agendaForm.status} onChange={e => setAgendaForm(f => ({ ...f, status: e.target.value as any }))}>
+                        <select className="form-input" value={agendaForm.status} onChange={e => setAgendaForm(f => ({ ...f, status: e.target.value as 'aktif' | 'libur' }))}>
                             <option value="libur">🛑 Libur / Off</option>
                             <option value="aktif">✅ Aktif / Masuk Luar Biasa</option>
                         </select>

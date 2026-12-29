@@ -2,15 +2,33 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Modal } from './Modal';
 import { kelasService } from '../../services/kelasService';
+import { getErrorMessage } from '../../utils/error';
+
+interface PeriodeSummary {
+    target_sesi_id?: number;
+    start_date?: string;
+    target_date?: string;
+    total_halaman?: number;
+}
+
+interface GuruOption {
+    id: number;
+    nama: string;
+}
+
+interface SesiOption {
+    id: number;
+    nama_sesi: string;
+}
 
 interface GenerateJadwalModalProps {
     isOpen: boolean;
     onClose: () => void;
     kelasId: number;
     periodeId?: number;
-    activePeriode?: any;
-    guruList: any[];
-    sesiList: any[];
+    activePeriode?: PeriodeSummary | null;
+    guruList: GuruOption[];
+    sesiList: SesiOption[];
     onSuccess: (message: string) => void;
     onError: (message: string) => void;
 }
@@ -43,7 +61,7 @@ export function GenerateJadwalModal({
     useEffect(() => {
         if (!isOpen) return;
         const findGuruByName = (keyword: string) =>
-            guruList.find((g: any) => String(g.nama || '').toLowerCase().includes(keyword))?.id || 0;
+            guruList.find((g: GuruOption) => String(g.nama || '').toLowerCase().includes(keyword))?.id || 0;
 
         const defaultFajar = findGuruByName('setiaji') || 0;
         const defaultR1 = findGuruByName('zurdan') || guruList[0]?.id || 0;
@@ -84,8 +102,8 @@ export function GenerateJadwalModal({
             const totalJam = res?.data?.total_jam ?? 0;
             onSuccess(`Berhasil generate ${count} jadwal mengajar (${totalJam} jam efektif)`);
             onClose();
-        } catch (err: any) {
-            onError(err?.response?.data?.message || 'Gagal generate jadwal mengajar');
+        } catch (err: unknown) {
+            onError(getErrorMessage(err, 'Gagal generate jadwal mengajar'));
         } finally {
             setSubmitting(false);
         }
@@ -146,7 +164,7 @@ export function GenerateJadwalModal({
                         onChange={e => setFajarGuruId(Number(e.target.value))}
                     >
                         <option value={0}>Tidak ada (Ikut rotasi penuh setiap hari)</option>
-                        {guruList.map((g: any) => (
+                        {guruList.map((g: GuruOption) => (
                             <option key={g.id} value={g.id}>{g.nama}</option>
                         ))}
                     </select>
@@ -160,21 +178,21 @@ export function GenerateJadwalModal({
                         <div className="form-group">
                             <label className="form-label">Rotasi 1 (Malam / Minggu Fajar)</label>
                             <select className="form-input" value={rotasi1} onChange={e => setRotasi1(Number(e.target.value))}>
-                                {guruList.map((g: any) => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                                {guruList.map((g: GuruOption) => <option key={g.id} value={g.id}>{g.nama}</option>)}
                             </select>
                         </div>
                         <div className="form-group">
                             <label className="form-label">Rotasi 2 (Siang Hari-1)</label>
                             <select className="form-input" value={rotasi2} onChange={e => setRotasi2(Number(e.target.value))}>
                                 <option value={0}>-- Lewati --</option>
-                                {guruList.map((g: any) => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                                {guruList.map((g: GuruOption) => <option key={g.id} value={g.id}>{g.nama}</option>)}
                             </select>
                         </div>
                         <div className="form-group">
                             <label className="form-label">Rotasi 3 (Pagi Hari-1)</label>
                             <select className="form-input" value={rotasi3} onChange={e => setRotasi3(Number(e.target.value))}>
                                 <option value={0}>-- Lewati --</option>
-                                {guruList.map((g: any) => <option key={g.id} value={g.id}>{g.nama}</option>)}
+                                {guruList.map((g: GuruOption) => <option key={g.id} value={g.id}>{g.nama}</option>)}
                             </select>
                         </div>
                     </div>
@@ -196,7 +214,7 @@ export function GenerateJadwalModal({
                     <div className="form-group">
                         <label className="form-label">Sesi Terakhir (Tgl Selesai)</label>
                         <select className="form-input" value={sesiAkhirId} onChange={e => setSesiAkhirId(Number(e.target.value))}>
-                            {sesiList.map((s: any) => (
+                            {sesiList.map((s: SesiOption) => (
                                 <option key={s.id} value={s.id}>{s.nama_sesi}</option>
                             ))}
                         </select>

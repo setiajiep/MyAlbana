@@ -1,7 +1,33 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ortuService } from '../../services/services';
+import { getErrorMessage } from '../../utils/error';
 import { ArrowLeft, KeyRound, CalendarDays, CheckCircle2, Clock } from 'lucide-react';
+
+interface OrtuRiwayatItem {
+    tanggal: string;
+    status: string;
+    nama_sesi: string;
+    nama_kelas: string;
+    waktu_absen?: string;
+}
+
+interface OrtuIzinItem {
+    id: number;
+    jenis: string;
+    tanggal_mulai: string;
+    tanggal_selesai: string;
+    keterangan?: string;
+}
+
+interface OrtuLookupData {
+    bulan: string;
+    santri: { nama: string; kelas?: string; [key: string]: unknown };
+    ringkasan: Record<string, number>;
+    riwayat: OrtuRiwayatItem[];
+    izin?: OrtuIzinItem[];
+    [key: string]: unknown;
+}
 
 const STATUS_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
     hadir: { label: 'Hadir', bg: '#dcfce7', fg: '#166534' },
@@ -16,7 +42,7 @@ export function PortalOrtuPage() {
     const [bulan, setBulan] = useState(new Date().toISOString().substring(0, 7));
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [data, setData] = useState<any>(null);
+    const [data, setData] = useState<OrtuLookupData | null>(null);
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const fetchChild = async (kodeVal: string, bulanVal: string) => {
@@ -28,9 +54,9 @@ export function PortalOrtuPage() {
             const res = await ortuService.lookup(clean, bulanVal);
             setData(res);
             setSelectedDate(null);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setData(null);
-            setError(err?.response?.data?.message || 'Kode akses tidak ditemukan');
+            setError(getErrorMessage(err, 'Kode akses tidak ditemukan'));
         } finally {
             setLoading(false);
         }
@@ -118,13 +144,13 @@ export function PortalOrtuPage() {
                             const [yy, mm] = String(data.bulan).split('-').map(Number);
                             const daysInMonth = new Date(yy, mm, 0).getDate();
                             const firstDow = new Date(yy, mm - 1, 1).getDay();
-                            const byDate: Record<string, any[]> = {};
-                            (data.riwayat || []).forEach((r: any) => {
+                            const byDate: Record<string, OrtuRiwayatItem[]> = {};
+                            (data.riwayat || []).forEach((r: OrtuRiwayatItem) => {
                                 if (!byDate[r.tanggal]) byDate[r.tanggal] = [];
                                 byDate[r.tanggal].push(r);
                             });
 
-                            const dayTone = (items?: any[]) => {
+                            const dayTone = (items?: OrtuRiwayatItem[]) => {
                                 if (!items || items.length === 0) return { bg: 'var(--surface-hover)', fg: 'var(--text-muted)', dot: '' };
                                 const hasAlfa = items.some(x => x.status === 'alfa');
                                 const hasSakit = items.some(x => x.status === 'sakit');
@@ -201,7 +227,7 @@ export function PortalOrtuPage() {
                                 <div style={{ fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
                                     <CalendarDays size={16} style={{ color: 'var(--primary)' }} /> Jadwal Izin &amp; Cuti
                                 </div>
-                                {data.izin.map((iz: any) => (
+                                {data.izin.map((iz: OrtuIzinItem) => (
                                     <div key={iz.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', fontSize: 13 }}>
                                         <strong>{iz.jenis.toUpperCase()}</strong>: {iz.tanggal_mulai} s/d {iz.tanggal_selesai}
                                         {iz.keterangan ? ` — ${iz.keterangan}` : ''}
@@ -219,8 +245,8 @@ export function PortalOrtuPage() {
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                     {data.riwayat
-                                        .filter((r: any) => !selectedDate || r.tanggal === selectedDate)
-                                        .map((r: any, idx: number) => {
+                                        .filter((r: OrtuRiwayatItem) => !selectedDate || r.tanggal === selectedDate)
+                                        .map((r: OrtuRiwayatItem, idx: number) => {
                                         const st = STATUS_STYLE[r.status] || STATUS_STYLE.hadir;
                                         return (
                                             <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 10, background: 'var(--surface-hover)' }}>

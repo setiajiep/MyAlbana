@@ -1,25 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from './Modal';
-import { SantriAvatar, resolveMediaUrl } from './SantriAvatar';
+import { SantriAvatar } from './SantriAvatar';
+import { resolveMediaUrl } from '../../utils/media';
 import { santriService } from '../../services/services';
 import apiClient from '../../services/api';
 import { Upload, ExternalLink, Trash2, Save, User, MapPin, GraduationCap, Users, FileText } from 'lucide-react';
 
+import { getErrorMessage } from '../../utils/error';
+import type { SantriRecord } from './SantriDetailModal';
+
+interface SantriEditForm {
+    nama?: string;
+    tanggal_lahir?: string;
+    alamat?: string;
+    daerah?: string;
+    desa?: string;
+    kelompok?: string;
+    wali?: string;
+    nomor_whatsapp?: string;
+    no_hp_santri?: string;
+    no_hp_wali?: string;
+    rfid_uid?: string;
+}
+
 interface SantriEditModalProps {
-    santri: any | null;
+    santri: SantriRecord | null;
     onClose: () => void;
-    onSaved: (updated: any) => void;
+    onSaved: (updated: SantriRecord) => void;
     onError?: (msg: string) => void;
 }
 
 type EditTab = 'identitas' | 'alamat' | 'pendidikan' | 'keluarga' | 'berkas';
 
-const parseProfil = (raw: unknown): Record<string, any> => {
+type ProfilValue = string | string[] | number | boolean | null | undefined;
+type ProfilRecord = Record<string, ProfilValue>;
+
+const parseProfil = (raw: unknown): ProfilRecord => {
     if (!raw) return {};
-    if (typeof raw === 'object') return { ...(raw as Record<string, any>) };
+    if (typeof raw === 'object') return { ...(raw as ProfilRecord) };
     if (typeof raw === 'string') {
         try {
-            return JSON.parse(raw) || {};
+            return (JSON.parse(raw) as ProfilRecord) || {};
         } catch {
             return {};
         }
@@ -43,8 +64,8 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
     const [tab, setTab] = useState<EditTab>('identitas');
     const [saving, setSaving] = useState(false);
     const [uploadingKey, setUploadingKey] = useState<string | null>(null);
-    const [form, setForm] = useState<any>({});
-    const [profil, setProfil] = useState<Record<string, any>>({});
+    const [form, setForm] = useState<SantriEditForm>({});
+    const [profil, setProfil] = useState<ProfilRecord>({});
 
     useEffect(() => {
         if (!santri) return;
@@ -73,7 +94,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
 
     if (!santri) return null;
 
-    const setP = (key: string, val: any) => setProfil(prev => ({ ...prev, [key]: val }));
+    const setP = (key: string, val: ProfilValue) => setProfil(prev => ({ ...prev, [key]: val }));
 
     const handleUploadR2 = async (fieldKey: string, file?: File) => {
         if (!file) return;
@@ -88,8 +109,8 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
             if (url) {
                 setProfil(prev => ({ ...prev, [fieldKey]: url }));
             }
-        } catch (err: any) {
-            onError?.(err?.response?.data?.message || 'Gagal mengunggah berkas ke R2');
+        } catch (err: unknown) {
+            onError?.(getErrorMessage(err, 'Gagal mengunggah berkas ke R2'));
         } finally {
             setUploadingKey(null);
         }
@@ -100,7 +121,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
         setSaving(true);
         try {
             const { bahasa_makna_text, riwayat_penyakit_text, alergi_text, ...restProfil } = profil;
-            const splitComma = (s?: string) => (s || '').split(',').map(x => x.trim()).filter(Boolean);
+            const splitComma = (s?: ProfilValue) => (typeof s === 'string' ? s : '').split(',').map(x => x.trim()).filter(Boolean);
             const cleanProfil = {
                 ...restProfil,
                 bahasa_makna: splitComma(bahasa_makna_text),
@@ -121,8 +142,8 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
             });
             onSaved(res?.data || { ...santri, ...form, profil_lengkap: cleanProfil });
             onClose();
-        } catch (err: any) {
-            onError?.(err?.response?.data?.message || 'Gagal memperbarui data santri');
+        } catch (err: unknown) {
+            onError?.(getErrorMessage(err, 'Gagal memperbarui data santri'));
         } finally {
             setSaving(false);
         }
@@ -152,13 +173,13 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
             footer={
                 <>
                     <button type="button" className="btn btn-ghost btn-md" onClick={onClose}>Batal</button>
-                    <button type="button" className="btn btn-primary btn-md" onClick={handleSubmit as any} disabled={saving || !!uploadingKey}>
+                    <button type="submit" form="santriEditForm" className="btn btn-primary btn-md" disabled={saving || !!uploadingKey}>
                         <Save size={16} /> {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
                     </button>
                 </>
             }
         >
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form id="santriEditForm" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {/* Compact Header */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
                     <SantriAvatar santri={{ ...santri, profil_lengkap: profil }} size={48} borderRadius={12} objectFit="contain" objectPosition="center" />
@@ -206,7 +227,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Nama Lengkap</label>
-                                <input required type="text" className="form-input" value={form.nama || ''} onChange={e => setForm((p: any) => ({ ...p, nama: e.target.value }))} />
+                                <input required type="text" className="form-input" value={form.nama || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, nama: e.target.value }))} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Nama Panggilan</label>
@@ -220,7 +241,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Tanggal Lahir</label>
-                                <input type="date" className="form-input" value={form.tanggal_lahir || ''} onChange={e => setForm((p: any) => ({ ...p, tanggal_lahir: e.target.value }))} />
+                                <input type="date" className="form-input" value={form.tanggal_lahir || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, tanggal_lahir: e.target.value }))} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
@@ -276,7 +297,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">RFID Card UID</label>
-                                <input type="text" className="form-input" placeholder="Tap kartu RFID / ketik UID" value={form.rfid_uid || ''} onChange={e => setForm((p: any) => ({ ...p, rfid_uid: e.target.value }))} />
+                                <input type="text" className="form-input" placeholder="Tap kartu RFID / ketik UID" value={form.rfid_uid || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, rfid_uid: e.target.value }))} />
                             </div>
                         </div>
                     </div>
@@ -287,26 +308,26 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Daerah Sambung</label>
-                                <input type="text" className="form-input" value={form.daerah || ''} onChange={e => setForm((p: any) => ({ ...p, daerah: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.daerah || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, daerah: e.target.value }))} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Desa Sambung</label>
-                                <input type="text" className="form-input" value={form.desa || ''} onChange={e => setForm((p: any) => ({ ...p, desa: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.desa || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, desa: e.target.value }))} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Kelompok Sambung</label>
-                                <input type="text" className="form-input" value={form.kelompok || ''} onChange={e => setForm((p: any) => ({ ...p, kelompok: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.kelompok || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, kelompok: e.target.value }))} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">No. HP / WA Santri</label>
-                                <input type="text" className="form-input" value={form.no_hp_santri || ''} onChange={e => setForm((p: any) => ({ ...p, no_hp_santri: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.no_hp_santri || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, no_hp_santri: e.target.value }))} />
                             </div>
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label">Alamat Lengkap</label>
-                            <textarea rows={2} className="form-input" value={form.alamat || ''} onChange={e => setForm((p: any) => ({ ...p, alamat: e.target.value }))} />
+                            <textarea rows={2} className="form-input" value={form.alamat || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, alamat: e.target.value }))} />
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -414,11 +435,11 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Wali / Penanggung Jawab</label>
-                                <input type="text" className="form-input" value={form.wali || ''} onChange={e => setForm((p: any) => ({ ...p, wali: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.wali || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, wali: e.target.value }))} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">WhatsApp Wali</label>
-                                <input type="text" className="form-input" value={form.nomor_whatsapp || ''} onChange={e => setForm((p: any) => ({ ...p, nomor_whatsapp: e.target.value }))} />
+                                <input type="text" className="form-input" value={form.nomor_whatsapp || ''} onChange={e => setForm((p: SantriEditForm) => ({ ...p, nomor_whatsapp: e.target.value }))} />
                             </div>
                         </div>
                         <div className="grid-2-cols">

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { getErrorMessage } from '../../utils/error';
 import { BookMarked, Plus, Trash2, Save, Search, MessageCircle, Edit } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
@@ -17,16 +18,51 @@ export function TerobosanPage() {
     const { toasts, addToast, removeToast } = useToast();
     const canEdit = user?.role === 'admin' || user?.role === 'guru';
 
+    interface PeriodeItem {
+        id: number;
+        nama?: string;
+        nama_periode?: string;
+        tahun?: string | number;
+        start_date?: string;
+        keterangan?: string;
+        nama_kitab?: string;
+        status?: string;
+        is_active?: number;
+    }
+    interface SesiItem {
+        id: number;
+        nama_sesi: string;
+        aktif?: number;
+    }
+    interface GuruItem {
+        id: number;
+        nama: string;
+    }
+    interface TerobosanItem {
+        id: number;
+        tanggal: string;
+        sesi_id: number;
+        nama_sesi?: string;
+        guru_id: number;
+        guru_nama?: string;
+        nama_guru?: string;
+        jilid?: string | number;
+        hadits_dari?: string;
+        hadits_sampai?: string;
+        keterangan?: string;
+        [key: string]: unknown;
+    }
+
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [list, setList] = useState<any[]>([]);
-    const [periodes, setPeriodes] = useState<any[]>([]);
+    const [list, setList] = useState<TerobosanItem[]>([]);
+    const [periodes, setPeriodes] = useState<PeriodeItem[]>([]);
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
-    const [sesiList, setSesiList] = useState<any[]>([]);
-    const [guruList, setGuruList] = useState<any[]>([]);
+    const [sesiList, setSesiList] = useState<SesiItem[]>([]);
+    const [guruList, setGuruList] = useState<GuruItem[]>([]);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<any | null>(null);
+    const [editingItem, setEditingItem] = useState<TerobosanItem | null>(null);
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
         sesi_id: 0,
@@ -37,7 +73,7 @@ export function TerobosanPage() {
         keterangan: ''
     });
 
-    const loadData = async (periodeOverride?: string) => {
+    const loadData = useCallback(async (periodeOverride?: string) => {
         setLoading(true);
         const paramPeriode = periodeOverride !== undefined ? periodeOverride : selectedPeriodeId;
         try {
@@ -54,7 +90,7 @@ export function TerobosanPage() {
                 setSelectedPeriodeId(resolvedPid);
             }
 
-            const activeSesi = (sRes?.data || []).filter((s: any) => s.aktif);
+            const activeSesi = (sRes?.data || []).filter((s: SesiItem) => s.aktif);
             setSesiList(activeSesi);
             setGuruList(gRes?.data || []);
 
@@ -74,9 +110,9 @@ export function TerobosanPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [selectedPeriodeId, addToast]);
 
-    useEffect(() => { loadData(); }, []);
+    useEffect(() => { loadData(); }, [loadData]);
 
     const [sendingWaId, setSendingWaId] = useState<number | null>(null);
 
@@ -94,7 +130,7 @@ export function TerobosanPage() {
         setIsModalOpen(true);
     };
 
-    const openEditModal = (item: any) => {
+    const openEditModal = (item: TerobosanItem) => {
         setEditingItem(item);
         setForm({
             tanggal: item.tanggal || new Date().toISOString().split('T')[0],
@@ -147,8 +183,8 @@ export function TerobosanPage() {
         try {
             const res = await kelasService.sendTerobosanWa(DEFAULT_KELAS_ID, itemId);
             addToast('success', res?.message || 'Laporan WA terkirim ke guru');
-        } catch (err: any) {
-            addToast('error', err?.response?.data?.message || 'Gagal mengirim WA ke guru');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mengirim WA ke guru'));
         } finally {
             setSendingWaId(null);
         }
@@ -173,7 +209,7 @@ export function TerobosanPage() {
     };
 
     const q = search.trim().toLowerCase();
-    const filtered = list.filter((t: any) =>
+    const filtered = list.filter((t: TerobosanItem) =>
         !q ||
         t.nama_guru?.toLowerCase().includes(q) ||
         t.keterangan?.toLowerCase().includes(q) ||
@@ -225,7 +261,7 @@ export function TerobosanPage() {
                             loadData(val);
                         }}
                     >
-                        {periodes.map((p: any) => {
+                        {periodes.map((p: PeriodeItem) => {
                             const yr = p.tahun || (p.start_date ? p.start_date.slice(0, 4) : '');
                             const shortTitle = p.keterangan || (p.nama_kitab || '').replace(/\s*\(.*?\)/g, '').trim();
                             return (
@@ -247,7 +283,7 @@ export function TerobosanPage() {
                 </div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {filtered.map((t: any) => (
+                    {filtered.map((t: TerobosanItem) => (
                         <div key={t.id} className="card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -338,7 +374,7 @@ export function TerobosanPage() {
                 footer={
                     <>
                         <button className="btn btn-ghost btn-md" onClick={() => { setIsModalOpen(false); setEditingItem(null); }}>Batal</button>
-                        <button className="btn btn-primary btn-md" onClick={handleSave as any} disabled={submitting}>
+                        <button className="btn btn-primary btn-md" onClick={() => handleSave()} disabled={submitting}>
                             <Save size={16} /> {editingItem ? 'Simpan Perubahan' : 'Simpan Terobosan'}
                         </button>
                     </>
