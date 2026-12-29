@@ -395,7 +395,7 @@ export function JurnalPengajianPage() {
                 isOpen={isModalOpen}
                 onClose={() => { setIsModalOpen(false); setEditingItem(null); }}
                 title={editingItem ? 'Edit Jurnal Pengajian' : 'Input Jurnal Pengajian'}
-                size="md"
+                size="lg"
                 footer={
                     <>
                         <button className="btn btn-ghost" onClick={() => { setIsModalOpen(false); setEditingItem(null); }}>Batal</button>
@@ -405,7 +405,7 @@ export function JurnalPengajianPage() {
                     </>
                 }
             >
-                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {(() => {
                         const selectedKitab = kitabList.find(kt => kt.id === form.kitab_id);
                         const selectedKelas = kelasList.find(kl => kl.id === form.kelas_id);
@@ -413,7 +413,7 @@ export function JurnalPengajianPage() {
                         const jilidOptions = Array.from({ length: totalJilid }, (_, idx) => idx + 1);
                         const pillStyle = (active: boolean): CSSProperties => ({
                             minHeight: 44,
-                            padding: '8px 14px',
+                            padding: '6px 12px',
                             borderRadius: 10,
                             border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
                             background: active ? 'var(--primary-glow)' : 'var(--surface-hover)',
@@ -426,73 +426,81 @@ export function JurnalPengajianPage() {
                         return (
                             <>
                                 <div style={{
-                                    padding: '10px 12px',
+                                    padding: '7px 12px',
                                     borderRadius: 10,
                                     background: 'var(--surface-hover)',
                                     border: '1px solid var(--border-light)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 8,
-                                    fontSize: 13,
+                                    fontSize: 12.5,
                                     color: 'var(--text-secondary)',
                                     flexWrap: 'wrap'
                                 }}>
-                                    <BookOpen size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                    <BookOpen size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                                     <strong style={{ color: 'var(--text-primary)' }}>{selectedKelas?.nama_kelas || 'Hadits Besar'}</strong>
                                     <span>·</span>
                                     <span style={{ fontWeight: 600, color: 'var(--primary)' }}>{selectedKitab?.nama_kitab || 'Shohih Bukhori Kediri'}</span>
                                 </div>
 
-                                <div className="form-group">
-                                    <label className="form-label">Tanggal</label>
-                                    <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="form-label">Sesi</label>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                                        {sesiList.map(s => (
-                                            <button
-                                                key={s.id}
-                                                type="button"
-                                                onClick={() => setForm(f => ({ ...f, sesi_id: s.id }))}
-                                                style={pillStyle(form.sesi_id === s.id)}
-                                            >
-                                                {s.nama_sesi}
-                                            </button>
-                                        ))}
+                                <div className="grid-2-cols" style={{ gap: 10 }}>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="form-label">Tanggal</label>
+                                        <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                                    </div>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="form-label">Halaman (Progres Terakhir)</label>
+                                        <input className="form-input" placeholder="Contoh: 45 atau 45-50" value={form.halaman} onChange={e => setForm(f => ({ ...f, halaman: e.target.value }))} required />
                                     </div>
                                 </div>
 
-                                {user?.role === 'admin' && (
-                                    <div className="form-group">
-                                        <label className="form-label">Guru</label>
-                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                                            {guruList.map(g => (
+                                <div className="grid-2-cols" style={{ gap: 10 }}>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="form-label">Sesi</label>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                            {sesiList.map(s => (
                                                 <button
-                                                    key={g.id}
+                                                    key={s.id}
                                                     type="button"
-                                                    onClick={() => setForm(f => ({ ...f, guru_id: g.id }))}
-                                                    style={pillStyle(form.guru_id === g.id)}
+                                                    onClick={() => setForm(f => ({ ...f, sesi_id: s.id }))}
+                                                    style={pillStyle(form.sesi_id === s.id)}
                                                 >
-                                                    {g.nama}
+                                                    {s.nama_sesi}
                                                 </button>
                                             ))}
                                         </div>
                                     </div>
-                                )}
 
-                                <div className="form-group">
+                                    {user?.role === 'admin' && (
+                                        <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <label className="form-label">Guru</label>
+                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                                {guruList.map(g => (
+                                                    <button
+                                                        key={g.id}
+                                                        type="button"
+                                                        onClick={() => setForm(f => ({ ...f, guru_id: g.id }))}
+                                                        style={pillStyle(form.guru_id === g.id)}
+                                                    >
+                                                        {g.nama}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label className="form-label">Jilid</label>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                                         {jilidOptions.map(j => (
                                             <button
                                                 key={j}
                                                 type="button"
                                                 onClick={() => setForm(f => ({ ...f, jilid: j }))}
-                                                style={pillStyle(form.jilid === j)}
+                                                style={{ ...pillStyle(form.jilid === j), minWidth: 44 }}
                                             >
-                                                Jilid {j}
+                                                {j}
                                             </button>
                                         ))}
                                     </div>
@@ -500,13 +508,9 @@ export function JurnalPengajianPage() {
                             </>
                         );
                     })()}
-                    <div className="form-group">
-                        <label className="form-label">Halaman (Progres Terakhir)</label>
-                        <input className="form-input" placeholder="Contoh: 45 atau 45-50" value={form.halaman} onChange={e => setForm(f => ({ ...f, halaman: e.target.value }))} required />
-                    </div>
-                    <div className="form-group">
-                        <label className="form-label">Catatan</label>
-                        <textarea className="form-input" rows={3} value={form.catatan} onChange={e => setForm(f => ({ ...f, catatan: e.target.value }))} />
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Catatan (Opsional)</label>
+                        <input className="form-input" placeholder="Catatan singkat jika ada..." value={form.catatan} onChange={e => setForm(f => ({ ...f, catatan: e.target.value }))} />
                     </div>
                 </form>
             </Modal>
