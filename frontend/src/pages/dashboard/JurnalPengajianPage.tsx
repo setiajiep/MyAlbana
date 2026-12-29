@@ -37,6 +37,7 @@ export function JurnalPengajianPage() {
     interface KelasOption { id: number; nama_kelas: string }
     interface SesiOption { id: number; nama_sesi: string; aktif?: number }
     interface GuruOption { id: number; nama: string }
+    interface PeriodeOption { id: number; kitab_id: number; nama_kitab?: string; keterangan?: string; tahun?: number; status?: string }
 
     const [list, setList] = useState<JurnalItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -54,10 +55,12 @@ export function JurnalPengajianPage() {
     const [kelasList, setKelasList] = useState<KelasOption[]>([]);
     const [sesiList, setSesiList] = useState<SesiOption[]>([]);
     const [guruList, setGuruList] = useState<GuruOption[]>([]);
+    const [periodeList, setPeriodeList] = useState<PeriodeOption[]>([]);
     const [activeKitabId, setActiveKitabId] = useState<number>(0);
 
     // Filter & Form state
     const [filterKelas, setFilterKelas] = useState<number>(initialKelas);
+    const [filterPeriode, setFilterPeriode] = useState<string>('');
     const [search, setSearch] = useState('');
     const [form, setForm] = useState({
         tanggal: new Date().toISOString().split('T')[0],
@@ -107,15 +110,16 @@ export function JurnalPengajianPage() {
     };
 
     const fetchData = useCallback(async () => {
+        if (!filterPeriode) return;
         setLoading(true);
         try {
-            const params: Record<string, string | number> = {};
+            const params: Record<string, string | number> = { periode_id: filterPeriode };
             if (filterKelas) params.kelas_id = filterKelas;
             const res = await kegiatanService.getAll(params);
             setList(res.data || []);
         } catch { addToast('error', 'Gagal memuat jurnal'); }
         finally { setLoading(false); }
-    }, [filterKelas, addToast]);
+    }, [filterKelas, filterPeriode, addToast]);
 
     useEffect(() => {
         const fetchMeta = async () => {
@@ -143,15 +147,22 @@ export function JurnalPengajianPage() {
                     }
                 }
                 let defaultKitabId = kRes.data[0]?.id || 0;
+                let defaultPeriode = 'all';
                 if (resolvedKelasId) {
                     try {
                         const kkRes = await kelasService.getKitab(resolvedKelasId);
-                        const activePeriode = (kkRes.data || []).find((kk: { status?: string; kitab_id?: number }) => kk.status === 'aktif');
-                        if (activePeriode?.kitab_id) {
-                            defaultKitabId = activePeriode.kitab_id;
+                        const periodes = (kkRes.data || []) as PeriodeOption[];
+                        setPeriodeList(periodes);
+                        const activePeriode = periodes.find(kk => kk.status === 'aktif') || periodes[0];
+                        if (activePeriode) {
+                            defaultPeriode = String(activePeriode.id);
+                            if (activePeriode.kitab_id) {
+                                defaultKitabId = activePeriode.kitab_id;
+                            }
                         }
                     } catch { /* fallback to first kitab */ }
                 }
+                setFilterPeriode(defaultPeriode);
                 setActiveKitabId(defaultKitabId);
                 if (activeSesi.length > 0) setForm(f => ({ ...f, sesi_id: activeSesi[0].id }));
                 if (defaultKitabId) setForm(f => ({ ...f, kitab_id: defaultKitabId }));
@@ -242,6 +253,25 @@ export function JurnalPengajianPage() {
                         style={{ paddingLeft: 40, background: 'var(--surface-hover)', width: '100%' }}
                     />
                 </div>
+                {periodeList.length > 0 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 1 260px' }}>
+                        <BookOpen size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                        <select
+                            className="form-input"
+                            aria-label="Filter Periode"
+                            style={{ background: 'var(--surface-hover)', minHeight: 42 }}
+                            value={filterPeriode}
+                            onChange={e => setFilterPeriode(e.target.value)}
+                        >
+                            <option value="all">Semua Periode</option>
+                            {periodeList.map(p => (
+                                <option key={p.id} value={String(p.id)}>
+                                    {p.keterangan || p.nama_kitab || `Periode #${p.id}`}{p.status === 'aktif' ? ' (Aktif)' : ''}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
                 {kelasList.length > 1 && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 1 240px' }}>
                         <Landmark size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
