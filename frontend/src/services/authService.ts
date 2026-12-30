@@ -22,6 +22,11 @@ export const authService = {
         return res.data.data;
     },
 
+    async refresh(): Promise<{ token: string; user: User }> {
+        const res = await apiClient.post('/api/auth/refresh');
+        return res.data.data;
+    },
+
     async changePassword(current_password: string, new_password: string) {
         const res = await apiClient.post('/api/auth/change-password', { current_password, new_password });
         return res.data;

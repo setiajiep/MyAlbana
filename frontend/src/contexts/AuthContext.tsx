@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { User } from '../types/auth';
 import { authService } from '../services/authService';
 
@@ -33,6 +33,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     });
     const isLoading = false;
+
+    useEffect(() => {
+        if (!token || isPreviewing) return;
+        let cancelled = false;
+        authService.refresh().then((data) => {
+            if (cancelled) return;
+            setToken(data.token);
+            setUser(data.user);
+            localStorage.setItem('myalbana_token', data.token);
+            localStorage.setItem('myalbana_user', JSON.stringify(data.user));
+        }).catch(() => {
+            // Biarkan tetap login jika hanya gangguan jaringan
+        });
+        return () => { cancelled = true; };
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const login = async (email: string, password: string) => {
         const data = await authService.login(email, password);

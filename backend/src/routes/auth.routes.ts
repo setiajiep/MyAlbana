@@ -7,6 +7,7 @@ import { authMiddleware, requireRole, parsePermissions } from '../middleware/aut
 import { sendEmail } from '../utils/email';
 
 const auth = new Hono<{ Bindings: Env }>();
+const PERSISTENT_SESSION_SECONDS = 10 * 365 * 24 * 60 * 60; // 10 tahun (sampai logout manual)
 
 // Helper to generate random token
 function generateResetToken(): string {
@@ -115,12 +116,13 @@ auth.post('/login', async (c) => {
 
         const permissions = parsePermissions(user.permissions);
 
+        const now = Math.floor(Date.now() / 1000);
         const payload = {
             userId: user.id,
             role: user.role as 'admin' | 'guru' | 'santri',
             permissions,
-            iat: Math.floor(Date.now() / 1000),
-            exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60),
+            iat: now,
+            exp: now + PERSISTENT_SESSION_SECONDS,
         };
 
         const token = await signJWT(payload, c.env.JWT_SECRET);
@@ -144,6 +146,33 @@ auth.get('/me', authMiddleware, async (c) => {
 
     if (!user) return errorResponse(c, 'Not Found', 'User tidak ditemukan', 404);
     return successResponse(c, { ...user, permissions: parsePermissions(user.permissions) });
+});
+
+// POST /api/auth/refresh - Perpanjang sesi login otomatis agar tidak logout kecuali logout manual
+auth.post('/refresh', authMiddleware, async (c) => {
+    const jwtUser = c.get('user');
+    const user = await c.env.DB.prepare(
+        'SELECT id, email, name, role, status, permissions FROM users WHERE id = ?'
+    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; status: string; permissions: string | null }>();
+
+    if (!user || user.status !== 'active') {
+        return errorResponse(c, 'Unauthorized', 'Akun tidak ditemukan atau tidak aktif', 401);
+    }
+
+    const permissions = parsePermissions(user.permissions);
+    const now = Math.floor(Date.now() / 1000);
+    const token = await signJWT({
+        userId: user.id,
+        role: user.role as 'admin' | 'guru' | 'santri',
+        permissions,
+        iat: now,
+        exp: now + PERSISTENT_SESSION_SECONDS,
+    }, c.env.JWT_SECRET);
+
+    return successResponse(c, {
+        token,
+        user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
+    }, 'Sesi diperpanjang');
 });
 
 // POST /api/auth/impersonate - Admin preview as non-admin user (santri/guru)
