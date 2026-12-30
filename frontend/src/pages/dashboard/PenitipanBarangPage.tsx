@@ -360,12 +360,11 @@ export function PenitipanBarangPage() {
                         <input
                             ref={rfidInputRef}
                             type="text"
-                            className="form-input"
+                            className="form-input penitipan-rfid-input"
                             placeholder="Tempel kartu santri untuk cek, ambil, atau kembali..."
                             value={rfidUid}
                             onChange={e => setRfidUid(e.target.value)}
                             disabled={rfidProcessing}
-                            style={{ flex: '1 1 200px', minHeight: 44 }}
                         />
                         <div className="penitipan-rfid-actions">
                             <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={rfidProcessing || !rfidUid.trim()}>

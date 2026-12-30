@@ -74,6 +74,11 @@
   align-items: center;
 }
 
+.penitipan-rfid-input {
+  flex: 1 1 200px;
+  min-height: 44px;
+}
+
 .penitipan-rfid-actions {
   display: flex;
   gap: 8px;
@@ -186,6 +191,10 @@
     gap: 8px;
   }
 
+  .penitipan-tabs .btn {
+    border: 1px solid var(--border-light);
+  }
+
   .penitipan-toolbar {
     padding: 12px;
     gap: 12px;
@@ -225,6 +234,12 @@
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
+  }
+
+  .penitipan-rfid-input {
+    flex: none;
+    width: 100%;
+    height: 44px;
   }
 
   .penitipan-rfid-actions {
