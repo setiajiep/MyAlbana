@@ -50,10 +50,9 @@ export function JadwalMengajarPage() {
         sesi_id: number;
         nama_sesi?: string;
         guru_id: number;
-        guru_nama?: string;
-        target_halaman?: string;
+        nama_guru?: string;
+        target_halaman?: string | number;
         catatan?: string;
-        [key: string]: unknown;
     }
 
     const [loading, setLoading] = useState(true);
@@ -189,29 +188,29 @@ export function JadwalMengajarPage() {
                     </div>
                 </div>
                 {isAdmin && (
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <div className="jadwal-header-actions">
                         <button
                             type="button"
                             className="btn btn-secondary"
                             onClick={() => setIsGenerateModalOpen(true)}
-                            style={{ borderRadius: 14, padding: '12px 18px', fontWeight: 700, minHeight: 44 }}
+                            style={{ borderRadius: 12, padding: '10px 14px', fontWeight: 700, minHeight: 44, flex: '1 1 auto', justifyContent: 'center' }}
                         >
-                            <Sparkles size={18} /> Generate Jadwal
+                            <Sparkles size={17} /> Generate Jadwal
                         </button>
                         <button
                             type="button"
                             className="btn btn-primary"
                             onClick={() => setIsModalOpen(true)}
-                            style={{ borderRadius: 14, padding: '12px 20px', fontWeight: 700, minHeight: 44 }}
+                            style={{ borderRadius: 12, padding: '10px 16px', fontWeight: 700, minHeight: 44, flex: '1 1 auto', justifyContent: 'center' }}
                         >
-                            <Plus size={18} /> Tambah Jadwal
+                            <Plus size={17} /> Tambah Jadwal
                         </button>
                     </div>
                 )}
             </div>
 
-            <div className="card" style={{ padding: '14px 16px', marginBottom: 18, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="card jadwal-filter-card" style={{ padding: 14, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="jadwal-tabs">
                     {[
                         { id: 'upcoming' as const, label: 'Hari Ini & Mendatang' },
                         { id: 'all' as const, label: `Semua (${list.length})` }
@@ -224,14 +223,16 @@ export function JadwalMengajarPage() {
                                 onClick={() => setFilterMode(f.id)}
                                 style={{
                                     padding: '8px 14px',
-                                    minHeight: 40,
-                                    borderRadius: 999,
-                                    fontSize: 12.5,
+                                    minHeight: 44,
+                                    borderRadius: 10,
+                                    fontSize: 13,
                                     fontWeight: active ? 700 : 600,
                                     background: active ? 'var(--primary)' : 'var(--surface-hover)',
                                     color: active ? 'var(--ivory)' : 'var(--text-secondary)',
                                     border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
-                                    cursor: 'pointer'
+                                    cursor: 'pointer',
+                                    flex: '1 1 auto',
+                                    textAlign: 'center',
                                 }}
                             >
                                 {f.label}
@@ -240,11 +241,12 @@ export function JadwalMengajarPage() {
                     })}
                 </div>
 
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flex: '1 1 280px', justifyContent: 'flex-end' }}>
+                <div className="jadwal-search-row">
                     {periodes.length > 0 && (
                         <select
-                            className="form-input"
-                            style={{ width: 'auto', minWidth: 0, maxWidth: '100%', minHeight: 40, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}
+                            className="form-input jadwal-periode-select"
+                            aria-label="Filter Periode"
+                            style={{ minHeight: 44, padding: '8px 12px', fontSize: 13, fontWeight: 600 }}
                             value={selectedPeriodeId}
                             onChange={(e) => {
                                 const val = e.target.value;
@@ -264,7 +266,7 @@ export function JadwalMengajarPage() {
                             <option value="all">Semua Periode</option>
                         </select>
                     )}
-                    <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: 260, minWidth: 0 }}>
+                    <div className="jadwal-search-box" style={{ position: 'relative', minWidth: 0 }}>
                         <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                         <input
                             type="search"
@@ -272,7 +274,7 @@ export function JadwalMengajarPage() {
                             placeholder="Cari guru, sesi, tanggal..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            style={{ paddingLeft: 36, minHeight: 40 }}
+                            style={{ paddingLeft: 36, minHeight: 44, width: '100%' }}
                         />
                     </div>
                 </div>
@@ -285,52 +287,54 @@ export function JadwalMengajarPage() {
                     <EmptyState message="Belum ada jadwal mengajar untuk filter ini." />
                 </div>
             ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {dateKeys.slice(0, 60).map((tgl) => {
                         const isToday = tgl === todayIso;
                         return (
                             <div key={tgl} className="card" style={{
-                                padding: '16px',
+                                padding: 14,
                                 background: isToday ? 'var(--primary-glow)' : 'var(--surface)',
                                 border: isToday ? '1.5px solid var(--primary)' : '1px solid var(--border)'
                             }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
-                                        <Clock size={15} style={{ color: 'var(--primary)' }} />
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                                        <Clock size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                                         <span>{formatDateId(tgl)}</span>
                                     </div>
                                     {isToday && <Badge variant="success">Hari Ini</Badge>}
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
+                                <div className="jadwal-session-grid">
                                     {grouped[tgl].map((item: JadwalItem) => (
                                         <div key={item.id} style={{
-                                            padding: '10px 12px',
+                                            padding: '10px 11px',
                                             borderRadius: 12,
                                             background: isToday ? 'var(--surface)' : 'var(--surface-hover)',
                                             border: '1px solid var(--border-light)',
                                             display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: 8
+                                            flexDirection: 'column',
+                                            gap: 3,
+                                            minWidth: 0
                                         }}>
-                                            <div style={{ minWidth: 0 }}>
-                                                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)' }}>{item.nama_sesi}</div>
-                                                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{item.nama_guru}</div>
-                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                                                    Target: {item.target_halaman} hal
-                                                </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                                                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)' }}>{item.nama_sesi}</span>
+                                                {isAdmin && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-ghost btn-sm"
+                                                        onClick={() => handleDelete(item.id)}
+                                                        aria-label="Hapus jadwal"
+                                                        style={{ width: 28, height: 28, minWidth: 28, padding: 0, color: 'var(--danger)', borderRadius: 6 }}
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                )}
                                             </div>
-                                            {isAdmin && (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-ghost btn-sm"
-                                                    onClick={() => handleDelete(item.id)}
-                                                    aria-label="Hapus jadwal"
-                                                    style={{ width: 36, height: 36, padding: 0, color: 'var(--danger)' }}
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            )}
+                                            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word', lineHeight: 1.25 }}>
+                                                {item.nama_guru}
+                                            </div>
+                                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                                                Target: {item.target_halaman} hal
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
@@ -339,6 +343,52 @@ export function JadwalMengajarPage() {
                     })}
                 </div>
             )}
+
+            <style>{`
+                .jadwal-header-actions {
+                    display: flex;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                }
+                .jadwal-tabs {
+                    display: flex;
+                    gap: 8px;
+                    flex-wrap: wrap;
+                }
+                .jadwal-search-row {
+                    display: flex;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                }
+                .jadwal-periode-select {
+                    flex: 1 1 220px;
+                    min-width: 0;
+                    width: 100%;
+                }
+                .jadwal-search-box {
+                    flex: 1 1 220px;
+                    width: 100%;
+                }
+                .jadwal-session-grid {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 8px;
+                }
+                @media (min-width: 768px) {
+                    .jadwal-tabs {
+                        width: fit-content;
+                    }
+                    .jadwal-session-grid {
+                        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                        gap: 10px;
+                    }
+                }
+                @media (max-width: 768px) {
+                    .jadwal-header-actions {
+                        width: 100%;
+                    }
+                }
+            `}</style>
 
             <Modal
                 isOpen={isModalOpen}
