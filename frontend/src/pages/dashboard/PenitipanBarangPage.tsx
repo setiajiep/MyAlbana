@@ -132,9 +132,19 @@ export function PenitipanBarangPage() {
         setRfidProcessing(true);
         try {
             const res = await penitipanService.rfidScan(clean);
-            setRfidLookup(res.data);
-            setRfidModalOpen(true);
+            const lookup = res.data;
             setRfidUid('');
+            if (!lookup.barang || lookup.barang.length === 0) {
+                setRfidLookup(null);
+                setRfidModalOpen(false);
+                setEditingBarang(null);
+                setInitialSantriId(lookup.santri.id);
+                setBarangModalOpen(true);
+                addToast('info', `${lookup.santri.nama} belum punya barang terdaftar. Silakan daftarkan barang.`);
+            } else {
+                setRfidLookup(lookup);
+                setRfidModalOpen(true);
+            }
         } catch (err: unknown) {
             addToast('error', getErrorMessage(err, 'Kartu RFID tidak ditemukan'));
             setRfidUid('');
@@ -797,7 +807,7 @@ export function PenitipanBarangPage() {
                 initialSantriId={initialSantriId}
                 editingItem={editingBarang}
                 submitting={submitting}
-                onClose={() => { setBarangModalOpen(false); setEditingBarang(null); }}
+                onClose={() => { setBarangModalOpen(false); setEditingBarang(null); setInitialSantriId(undefined); }}
                 onSubmit={handleSaveBarang}
                 onCreateKategori={handleCreateKategori}
             />
