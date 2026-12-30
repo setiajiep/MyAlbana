@@ -15,13 +15,38 @@ export interface Santri {
     updated_at: string;
 }
 
+export interface GuruActiveAssignment {
+    id: number;
+    guru_id: number;
+    kitab_id: number | null;
+    nama_kitab: string | null;
+    jilid: number | null;
+    start_page: number | null;
+    end_page: number | null;
+    periode_id: number | null;
+    nama_kelas: string | null;
+    periode_keterangan: string | null;
+}
+
+export interface GuruActivePeriode {
+    id: number;
+    keterangan: string | null;
+    nama_kitab: string;
+    nama_kelas: string;
+    tahun: number | null;
+    status: string;
+}
+
 export interface Guru {
     id: number;
     user_id: number | null;
     nama: string;
     nomor_whatsapp: string | null;
     email?: string;
+    user_status?: 'active' | 'inactive' | 'pending' | null;
+    user_role?: 'admin' | 'guru' | 'santri' | null;
     kitab_assignments?: GuruKitab[];
+    active_assignments?: GuruActiveAssignment[];
     created_at: string;
     updated_at: string;
 }
