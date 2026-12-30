@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { getErrorMessage } from '../../utils/error';
 import { BookMarked, Plus, Trash2, Save, Search, MessageCircle, Edit } from 'lucide-react';
 import { kelasService } from '../../services/kelasService';
@@ -60,6 +60,8 @@ export function TerobosanPage() {
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
     const [sesiList, setSesiList] = useState<SesiItem[]>([]);
     const [guruList, setGuruList] = useState<GuruItem[]>([]);
+    const [guruJilidList, setGuruJilidList] = useState<Array<{ jilid?: number | string | null }>>([]);
+    const [customJilidOpen, setCustomJilidOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<TerobosanItem | null>(null);
@@ -93,6 +95,7 @@ export function TerobosanPage() {
             const activeSesi = (sRes?.data || []).filter((s: SesiItem) => s.aktif);
             setSesiList(activeSesi);
             setGuruList(gRes?.data || []);
+            setGuruJilidList(Array.isArray(pRes?.data?.guru) ? pRes.data.guru : []);
 
             const tbRes = await kelasService.getTerobosan(
                 DEFAULT_KELAS_ID,
@@ -118,6 +121,7 @@ export function TerobosanPage() {
 
     const openAddModal = () => {
         setEditingItem(null);
+        setCustomJilidOpen(false);
         setForm({
             tanggal: new Date().toISOString().split('T')[0],
             sesi_id: sesiList[0]?.id || 0,
@@ -132,6 +136,7 @@ export function TerobosanPage() {
 
     const openEditModal = (item: TerobosanItem) => {
         setEditingItem(item);
+        setCustomJilidOpen(false);
         setForm({
             tanggal: item.tanggal || new Date().toISOString().split('T')[0],
             sesi_id: item.sesi_id || sesiList[0]?.id || 0,
@@ -144,8 +149,23 @@ export function TerobosanPage() {
         setIsModalOpen(true);
     };
 
-    const handleSave = async (e: FormEvent) => {
-        e.preventDefault();
+    const jilidOptions = useMemo(() => {
+        let maxJ = 4;
+        for (const g of guruJilidList) {
+            const j = Number(g?.jilid);
+            if (Number.isFinite(j) && j > maxJ) maxJ = j;
+        }
+        for (const item of list) {
+            const j = Number(item?.jilid);
+            if (Number.isFinite(j) && j > maxJ) maxJ = j;
+        }
+        const cur = Number(form.jilid);
+        if (Number.isFinite(cur) && cur > maxJ) maxJ = cur;
+        return Array.from({ length: Math.min(maxJ, 20) }, (_, i) => i + 1);
+    }, [guruJilidList, list, form.jilid]);
+
+    const handleSave = async (e?: FormEvent) => {
+        e?.preventDefault();
         setSubmitting(true);
         try {
             const pid = selectedPeriodeId && selectedPeriodeId !== 'all' ? Number(selectedPeriodeId) : undefined;
@@ -384,26 +404,90 @@ export function TerobosanPage() {
                     <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Tanggal</label>
-                            <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
+                            <input type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required style={{ minHeight: 44 }} />
                         </div>
-                        <div className="form-group">
-                            <label className="form-label">Sesi</label>
-                            <select className="form-input" value={form.sesi_id} onChange={e => setForm(f => ({ ...f, sesi_id: parseInt(e.target.value) }))}>
-                                {sesiList.map(s => <option key={s.id} value={s.id}>{s.nama_sesi}</option>)}
-                            </select>
-                        </div>
-                    </div>
-                    <div className="grid-2-cols">
                         <div className="form-group">
                             <label className="form-label">Dewan Guru</label>
-                            <select className="form-input" value={form.guru_id} onChange={e => setForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))}>
+                            <select className="form-input" value={form.guru_id} onChange={e => setForm(f => ({ ...f, guru_id: parseInt(e.target.value) }))} style={{ minHeight: 44 }}>
                                 {guruList.map(g => <option key={g.id} value={g.id}>{g.nama}</option>)}
                             </select>
                         </div>
-                        <div className="form-group">
-                            <label className="form-label">Jilid</label>
-                            <input type="number" min="1" className="form-input" value={form.jilid} onChange={e => setForm(f => ({ ...f, jilid: e.target.value }))} required />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Sesi</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))', gap: 8 }}>
+                            {sesiList.map(s => {
+                                const active = Number(form.sesi_id) === s.id;
+                                return (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`}
+                                        onClick={() => setForm(f => ({ ...f, sesi_id: s.id }))}
+                                        style={{
+                                            minHeight: 44,
+                                            justifyContent: 'center',
+                                            fontWeight: active ? 700 : 600,
+                                            border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
+                                        }}
+                                    >
+                                        {s.nama_sesi}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Jilid</label>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            {jilidOptions.map(num => {
+                                const active = String(form.jilid) === String(num);
+                                return (
+                                    <button
+                                        key={num}
+                                        type="button"
+                                        className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`}
+                                        onClick={() => { setCustomJilidOpen(false); setForm(f => ({ ...f, jilid: String(num) })); }}
+                                        style={{
+                                            minWidth: 48,
+                                            minHeight: 44,
+                                            padding: '0 14px',
+                                            justifyContent: 'center',
+                                            fontWeight: active ? 700 : 600,
+                                            border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
+                                        }}
+                                    >
+                                        {num}
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                className={`btn ${customJilidOpen ? 'btn-primary' : 'btn-ghost'}`}
+                                aria-label="Isi nomor jilid lain"
+                                onClick={() => setCustomJilidOpen(v => !v)}
+                                style={{
+                                    minWidth: 44,
+                                    minHeight: 44,
+                                    padding: '0 12px',
+                                    justifyContent: 'center',
+                                    border: '1px solid var(--border)',
+                                }}
+                            >
+                                +
+                            </button>
+                        </div>
+                        {customJilidOpen && (
+                            <input
+                                type="number"
+                                min="1"
+                                className="form-input"
+                                placeholder="Nomor jilid lain"
+                                value={form.jilid}
+                                onChange={e => setForm(f => ({ ...f, jilid: e.target.value }))}
+                                style={{ marginTop: 8, minHeight: 44, maxWidth: 160 }}
+                            />
+                        )}
                     </div>
                     <div className="grid-2-cols">
                         <div className="form-group">
