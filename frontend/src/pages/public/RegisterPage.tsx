@@ -188,7 +188,7 @@ export function RegisterPage() {
                     background: 'var(--surface-hover)'
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                        <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Link to="/beranda" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <ChevronLeft size={16} /> Beranda
                         </Link>
                         <Link to="/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontSize: 13, fontWeight: 700 }}>

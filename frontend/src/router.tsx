@@ -45,6 +45,11 @@ function NotFound() {
     );
 }
 
+function RootEntry() {
+    const { isAuthenticated } = useAuth();
+    return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
+}
+
 function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {
     const { user } = useAuth();
     if (user?.role && !roles.includes(user.role)) {
@@ -62,7 +67,8 @@ export function AppRouter() {
             <AuthProvider>
                 <Routes>
                     {/* Public routes */}
-                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/" element={<RootEntry />} />
+                    <Route path="/beranda" element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/magic-login/:token" element={<MagicLoginPage />} />
                     <Route path="/daftar" element={<RegisterPage />} />

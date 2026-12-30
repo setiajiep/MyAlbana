@@ -22,13 +22,17 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        // [PERBAIKAN] Jangan hapus token & refresh jika asalnya dari percobaan login!
-        const isLoginAttempt = error.config?.url?.includes('/api/auth/login');
+        const url = String(error.config?.url || '');
+        const isAuthVerify = url.includes('/api/auth/me') || url.includes('/api/auth/refresh');
+        const isPreviewing = !!localStorage.getItem('myalbana_admin_token');
 
-        if (error.response?.status === 401 && !isLoginAttempt) {
+        // Hanya paksa logout jika verifikasi sesi inti (/me atau /refresh) menolak token (401)
+        if (error.response?.status === 401 && isAuthVerify && !isPreviewing) {
             localStorage.removeItem('myalbana_token');
             localStorage.removeItem('myalbana_user');
-            window.location.href = '/login';
+            if (window.location.pathname !== '/login') {
+                window.location.href = '/login';
+            }
         }
         return Promise.reject(error);
     }

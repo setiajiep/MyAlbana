@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft, LogIn, Smartphone } from 'lucide-react';
 
 const ANDROID_APK_URL = '/unduh';
 
 export function LoginPage() {
-    const { login } = useAuth();
+    const { login, isAuthenticated } = useAuth();
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -14,13 +14,17 @@ export function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    if (isAuthenticated) {
+        return <Navigate to="/dashboard" replace />;
+    }
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         setLoading(true);
         try {
             await login(email, password);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setError(msg || 'Email atau password salah. Silakan periksa kembali.');
@@ -161,7 +165,7 @@ export function LoginPage() {
                 </div>
 
                 <div style={{ padding: '16px 28px', background: 'var(--surface-hover)', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                    <Link to="/" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, minHeight: 44 }}>
+                    <Link to="/beranda" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, minHeight: 44 }}>
                         <ArrowLeft size={14} /> Kembali ke Beranda
                     </Link>
                     <a

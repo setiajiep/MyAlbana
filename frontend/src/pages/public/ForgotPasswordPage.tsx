@@ -149,7 +149,7 @@ export function ForgotPasswordPage() {
                 </div>
 
                 <div style={{ padding: '20px 40px', background: '#f8fafc', borderTop: '1px solid var(--border-light)', textAlign: 'center' }}>
-                    <Link to="/" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+                    <Link to="/beranda" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
                         <ArrowLeft size={14} /> Kembali ke Beranda
                     </Link>
                 </div>

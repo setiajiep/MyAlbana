@@ -2,7 +2,7 @@
   "name": "MyAlbana - Pesantren Burhan Albana",
   "short_name": "MyAlbana",
   "description": "Sistem Informasi Manajemen Pondok Pesantren Burhan Albana",
-  "start_url": "/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
