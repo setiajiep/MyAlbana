@@ -1674,7 +1674,15 @@ export function KelasDetailPage() {
                             return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                         };
 
-                        const totalPagesAssigned = guruInKelas.reduce((acc, g) => acc + Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1), 0);
+                        const sortedGuruInKelas = [...guruInKelas].sort((a, b) => {
+                            const byName = String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' });
+                            if (byName !== 0) return byName;
+                            const byJilid = (Number(a.jilid) || 0) - (Number(b.jilid) || 0);
+                            if (byJilid !== 0) return byJilid;
+                            return (Number(a.start_page) || 0) - (Number(b.start_page) || 0);
+                        });
+                        const uniqueGuruCount = new Set(sortedGuruInKelas.map(g => g.guru_id || g.nama)).size;
+                        const totalPagesAssigned = sortedGuruInKelas.reduce((acc, g) => acc + Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1), 0);
                         const activePeriodeLabel = progressData.active_periode
                             ? `${progressData.active_periode.tahun || (progressData.active_periode.start_date ? progressData.active_periode.start_date.slice(0, 4) : '')} · ${progressData.active_periode.keterangan || progressData.active_periode.nama_kitab}`
                             : 'Semua Periode';
@@ -1696,7 +1704,7 @@ export function KelasDetailPage() {
                                     )}
                                 </div>
 
-                                {guruInKelas.length > 0 && (
+                                {sortedGuruInKelas.length > 0 && (
                                     <div style={{
                                         display: 'grid',
                                         gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
@@ -1706,7 +1714,7 @@ export function KelasDetailPage() {
                                         <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>Penugasan Aktif</div>
                                             <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-                                                {guruInKelas.length} Guru
+                                                {uniqueGuruCount} Guru · {sortedGuruInKelas.length} Jilid
                                             </div>
                                         </div>
                                         <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--surface-hover)', border: '1px solid var(--border-light)' }}>
@@ -1719,13 +1727,13 @@ export function KelasDetailPage() {
                                 )}
 
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: 14 }}>
-                                    {guruInKelas.length === 0 ? (
+                                    {sortedGuruInKelas.length === 0 ? (
                                         <div style={kelasDetailStyles.emptyState}>
                                             <GraduationCap size={44} color="var(--text-muted)" style={{ opacity: 0.3 }} />
                                             <p style={{ marginTop: 12, color: 'var(--text-muted)' }}>Belum ada pembagian tugas guru pada periode ini.</p>
                                         </div>
                                     ) : (
-                                        guruInKelas.map((g: GuruInKelasItem, idx: number) => {
+                                        sortedGuruInKelas.map((g: GuruInKelasItem, idx: number) => {
                                             const totalHlm = Math.max(0, (g.end_page || 0) - (g.start_page || 0) + 1);
                                             return (
                                             <div key={g.id} style={{
@@ -1738,7 +1746,7 @@ export function KelasDetailPage() {
                                                 gap: 12,
                                                 animationDelay: `${idx * 0.04}s`
                                             }}>
-                                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
                                                         <div style={{
                                                             width: 42, height: 42, borderRadius: 12,
@@ -1749,15 +1757,9 @@ export function KelasDetailPage() {
                                                         }}>
                                                             <GraduationCap size={20} />
                                                         </div>
-                                                        <div style={{ minWidth: 0, flex: 1 }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                                                <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{g.nama}</span>
-                                                                {g.jilid && <Badge variant="success">Jilid {g.jilid}</Badge>}
-                                                            </div>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
-                                                                <BookOpen size={12} style={{ flexShrink: 0 }} />
-                                                                <span style={{ wordBreak: 'break-word' }}>{g.nama_kitab || '-'}</span>
-                                                            </div>
+                                                        <div style={{ minWidth: 0, flex: 1, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                                            <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>{g.nama}</span>
+                                                            {g.jilid && <Badge variant="success">Jilid {g.jilid}</Badge>}
                                                         </div>
                                                     </div>
                                                     {isAdmin && (
@@ -1824,12 +1826,6 @@ export function KelasDetailPage() {
                                                         </div>
                                                     </div>
                                                 </div>
-
-                                                {g.target_label && (
-                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
-                                                        <Badge variant="info">{g.target_label}</Badge>
-                                                    </div>
-                                                )}
                                             </div>
                                             );
                                         })
