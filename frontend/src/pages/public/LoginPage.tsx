@@ -166,6 +166,7 @@ export function LoginPage() {
                     </Link>
                     <a
                         href={ANDROID_APK_URL}
+                        download="MyAlbana-v2.0.5.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ color: 'var(--primary)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, minHeight: 44 }}

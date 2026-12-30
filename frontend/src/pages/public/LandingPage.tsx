@@ -197,7 +197,7 @@ export function LandingPage() {
                 <div className="mobile-drawer-actions">
                     <Link to="/login" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Login Portal</Link>
                     <Link to="/daftar" className="m-btn-register" onClick={() => setIsMenuOpen(false)}>Pendaftaran Santri Baru</Link>
-                    <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Unduh APK Android</a>
+                    <a href={ANDROID_APK_URL} download="MyAlbana-v2.0.5.apk" target="_blank" rel="noopener noreferrer" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Unduh APK Android</a>
                 </div>
             </div>
 
@@ -222,7 +222,7 @@ export function LandingPage() {
                                 <a href="#asatidz" className="hero-btn-secondary">
                                     <span>Kenali Dewan Asatidz</span>
                                 </a>
-                                <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="hero-btn-secondary">
+                                <a href={ANDROID_APK_URL} download="MyAlbana-v2.0.5.apk" target="_blank" rel="noopener noreferrer" className="hero-btn-secondary">
                                     <Smartphone size={17} />
                                     <span>Unduh APK Android</span>
                                 </a>
