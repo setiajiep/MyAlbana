@@ -85,6 +85,8 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
         tanggal_mulai,
         tanggal_selesai,
         fajar_guru_id,
+        fajar_days,
+        malam_days,
         rotasi_guru_ids,
         sesi_akhir_id,
         total_halaman,
@@ -113,10 +115,15 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
         resolvedPeriodeId = active?.id || null;
     }
 
-    const [sessionsRes, exceptionsRes, routineRes] = await Promise.all([
+    const [sessionsRes, exceptionsRes, routineRes, kelasGuruRes] = await Promise.all([
         c.env.DB.prepare('SELECT * FROM sesi WHERE aktif = 1 ORDER BY urutan ASC').all(),
         c.env.DB.prepare('SELECT * FROM kalender_kegiatan').all(),
-        c.env.DB.prepare('SELECT * FROM libur_rutin').all()
+        c.env.DB.prepare('SELECT * FROM libur_rutin').all(),
+        resolvedPeriodeId
+            ? c.env.DB.prepare(
+                'SELECT guru_id, start_page, end_page FROM kelas_guru WHERE kelas_id = ? AND periode_id = ?'
+            ).bind(kelas_id, resolvedPeriodeId).all()
+            : Promise.resolve({ results: [] })
     ]);
 
     const sesiList = (sessionsRes.results || []) as any[];
@@ -125,17 +132,28 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
     }
     const liburKhusus = (exceptionsRes.results || []) as any[];
     const liburRutin = (routineRes.results || []) as any[];
+    const kelasGuruRows = (kelasGuruRes.results || []) as { guru_id: number; start_page: number; end_page: number }[];
 
     const finalSesi = sesi_akhir_id
         ? sesiList.find((s: any) => s.id === Number(sesi_akhir_id))
         : sesiList[sesiList.length - 1];
     const finalUrutan = finalSesi ? Number(finalSesi.urutan) : Number(sesiList[sesiList.length - 1].urutan);
 
-    const rotasiIds = rotasi_guru_ids.map((id: any) => Number(id)).filter((id: number) => id > 0);
+    const rotasiIds = Array.from(new Set(rotasi_guru_ids.map((id: any) => Number(id)).filter((id: number) => id > 0)));
     if (rotasiIds.length === 0) {
         return errorResponse(c, 'Validation Error', 'Guru rotasi tidak valid', 422);
     }
     const fajarGuruId = fajar_guru_id ? Number(fajar_guru_id) : 0;
+    const fajarDaySet = new Set<number>(
+        Array.isArray(fajar_days)
+            ? fajar_days.map(Number).filter((d) => d >= 0 && d <= 6)
+            : (fajarGuruId ? [1, 2, 3, 4, 5, 6] : [])
+    );
+    const malamDaySet = new Set<number>(
+        Array.isArray(malam_days)
+            ? malam_days.map(Number).filter((d) => d >= 0 && d <= 6)
+            : []
+    );
     const totalHlm = Number(total_halaman) || 0;
 
     const getEffectiveHours = (date: Date, dateStr: string, sesi: any): number => {
@@ -172,12 +190,30 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
         return mins > 0 ? mins / 60 : 1.0;
     };
 
-    const entries: { tanggal: string; sesi_id: number; guru_id: number; jam: number }[] = [];
+    // Hitung bobot proporsional dari jatah jilid kelas_guru (jika tersedia)
+    const jatahMap = new Map<number, number>();
+    for (const row of kelasGuruRows) {
+        const span = Math.max(0, Number(row.end_page || 0) - Number(row.start_page || 0) + 1);
+        jatahMap.set(row.guru_id, (jatahMap.get(row.guru_id) || 0) + span);
+    }
+    const totalRotasiJatah = rotasiIds.reduce((sum, gid) => sum + (jatahMap.get(gid) || 0), 0);
+    const weightMap = new Map<number, number>();
+    for (const gid of rotasiIds) {
+        weightMap.set(
+            gid,
+            totalRotasiJatah > 0 && (jatahMap.get(gid) || 0) > 0
+                ? (jatahMap.get(gid) as number) / totalRotasiJatah
+                : 1 / rotasiIds.length
+        );
+    }
+
+    // Tahap 1: Kumpulkan seluruh slot aktif dan pisahkan slot tetap (fajar_guru_id) vs rotasi
+    type Slot = { tanggal: string; sesi_id: number; jam: number; fixed_guru_id?: number };
+    const daySlotsList: { dateStr: string; slots: Slot[] }[] = [];
     let totalJam = 0;
-    const n = rotasiIds.length;
+    let totalRotasiJam = 0;
 
     const curr = new Date(startDate);
-    let dayIdx = 0;
     while (curr <= endDate) {
         const y = curr.getFullYear();
         const m = String(curr.getMonth() + 1).padStart(2, '0');
@@ -185,36 +221,163 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
         const dateStr = `${y}-${m}-${d}`;
         const dOfWeek = curr.getDay();
 
-        const idxFM = (0 - (dayIdx % n) + n) % n;
-        const idxS = (1 % n - (dayIdx % n) + n) % n;
-        const idxP = (2 % n - (dayIdx % n) + n) % n;
-
+        const slots: Slot[] = [];
         for (const sesi of sesiList) {
             const jam = getEffectiveHours(curr, dateStr, sesi);
             if (jam <= 0) continue;
 
             const sName = String(sesi.nama_sesi || '').toLowerCase();
-            let guruId = rotasiIds[dayIdx % n];
-            if (sName.includes('fajar')) {
-                guruId = (dOfWeek === 0 || !fajarGuruId) ? rotasiIds[idxFM] : fajarGuruId;
-            } else if (sName.includes('malam')) {
-                guruId = rotasiIds[idxFM];
-            } else if (sName.includes('siang')) {
-                guruId = rotasiIds[idxS];
-            } else if (sName.includes('pagi')) {
-                guruId = rotasiIds[idxP];
+            let fixedGuruId: number | undefined;
+            if (fajarGuruId > 0) {
+                if (sName.includes('fajar') && fajarDaySet.has(dOfWeek)) {
+                    fixedGuruId = fajarGuruId;
+                } else if (sName.includes('malam') && malamDaySet.has(dOfWeek)) {
+                    fixedGuruId = fajarGuruId;
+                }
             }
 
-            entries.push({ tanggal: dateStr, sesi_id: sesi.id, guru_id: guruId, jam });
+            slots.push({ tanggal: dateStr, sesi_id: sesi.id, jam, fixed_guru_id: fixedGuruId });
             totalJam += jam;
+            if (!fixedGuruId) totalRotasiJam += jam;
         }
 
+        if (slots.length > 0) daySlotsList.push({ dateStr, slots });
         curr.setDate(curr.getDate() + 1);
-        dayIdx++;
     }
 
-    if (entries.length === 0) {
+    if (totalJam <= 0) {
         return errorResponse(c, 'Validation Error', 'Tidak ada sesi aktif pada rentang tanggal tersebut', 422);
+    }
+
+    // Tahap 2: Alokasi rotasi anti-dobel hari sama & anti-sesi kembar beruntun (termasuk lintas libur)
+    const targetJam = new Map<number, number>();
+    const assignedJam = new Map<number, number>();
+    const assignedSesiCount = new Map<number, Map<number, number>>();
+    for (const gid of rotasiIds) {
+        targetJam.set(gid, Math.max(0.01, totalRotasiJam * (weightMap.get(gid) || 1 / rotasiIds.length)));
+        assignedJam.set(gid, 0);
+        assignedSesiCount.set(gid, new Map());
+    }
+
+    const lastOccGuru = new Map<number, number>(); // sesi_id -> guru_id terakhir dari pool rotasi
+    const permuteK = <T,>(arr: T[], k: number): T[][] => {
+        if (k === 0) return [[]];
+        const out: T[][] = [];
+        for (let i = 0; i < arr.length; i++) {
+            const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+            for (const tail of permuteK(rest, k - 1)) {
+                out.push([arr[i], ...tail]);
+            }
+        }
+        return out;
+    };
+
+    const entries: { tanggal: string; sesi_id: number; guru_id: number; jam: number }[] = [];
+    const rotasiSet = new Set(rotasiIds);
+
+    for (const { dateStr, slots } of daySlotsList) {
+        const usedToday = new Set<number>();
+        const freeSlots: Slot[] = [];
+
+        for (const s of slots) {
+            if (s.fixed_guru_id) {
+                entries.push({ tanggal: dateStr, sesi_id: s.sesi_id, guru_id: s.fixed_guru_id, jam: s.jam });
+                usedToday.add(s.fixed_guru_id);
+                if (rotasiSet.has(s.fixed_guru_id)) {
+                    assignedJam.set(s.fixed_guru_id, (assignedJam.get(s.fixed_guru_id) || 0) + s.jam);
+                    const sc = assignedSesiCount.get(s.fixed_guru_id)!;
+                    sc.set(s.sesi_id, (sc.get(s.sesi_id) || 0) + 1);
+                    lastOccGuru.set(s.sesi_id, s.fixed_guru_id);
+                }
+            } else {
+                freeSlots.push(s);
+            }
+        }
+
+        if (freeSlots.length === 0) continue;
+
+        const availGurus = rotasiIds.filter((gid) => !usedToday.has(gid));
+        let chosen: number[] = [];
+
+        if (freeSlots.length <= availGurus.length && availGurus.length <= 5) {
+            let bestCost = Number.POSITIVE_INFINITY;
+            for (const perm of permuteK(availGurus, freeSlots.length)) {
+                let hardViol = 0;
+                for (let i = 0; i < freeSlots.length; i++) {
+                    if (lastOccGuru.get(freeSlots[i].sesi_id) === perm[i]) hardViol++;
+                }
+
+                // Evaluasi keseimbangan beban jam proporsional & sebaran jenis sesi
+                let jamErr = 0;
+                let sesiErr = 0;
+                for (const gid of rotasiIds) {
+                    const idx = perm.indexOf(gid);
+                    const simJam = (assignedJam.get(gid) || 0) + (idx >= 0 ? freeSlots[idx].jam : 0);
+                    const tgt = targetJam.get(gid) || 1;
+                    const diffPct = ((simJam - tgt) / tgt) * 100;
+                    jamErr += diffPct * diffPct;
+                }
+                for (const sid of new Set(freeSlots.map((fs) => fs.sesi_id))) {
+                    const vals = rotasiIds.map((gid) => {
+                        const base = assignedSesiCount.get(gid)!.get(sid) || 0;
+                        const add = freeSlots.some((fs, idx) => fs.sesi_id === sid && perm[idx] === gid) ? 1 : 0;
+                        return base + add;
+                    });
+                    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+                    sesiErr += vals.reduce((a, v) => a + (v - mean) * (v - mean), 0);
+                }
+
+                const cost = hardViol * 1_000_000 + jamErr * 30 + sesiErr * 4;
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    chosen = perm;
+                }
+            }
+        } else {
+            // Fallback aman bila jumlah guru rotasi lebih sedikit dari jumlah sesi/hari atau >5 guru
+            const pickedToday = new Set<number>(usedToday);
+            for (const fs of freeSlots) {
+                const pick = [...rotasiIds].sort((a, b) => {
+                    const repeatA = lastOccGuru.get(fs.sesi_id) === a ? 1 : 0;
+                    const repeatB = lastOccGuru.get(fs.sesi_id) === b ? 1 : 0;
+                    if (repeatA !== repeatB) return repeatA - repeatB;
+                    const dupA = pickedToday.has(a) ? 1 : 0;
+                    const dupB = pickedToday.has(b) ? 1 : 0;
+                    if (dupA !== dupB) return dupA - dupB;
+                    const ratioA = (assignedJam.get(a) || 0) / (targetJam.get(a) || 1);
+                    const ratioB = (assignedJam.get(b) || 0) / (targetJam.get(b) || 1);
+                    return ratioA - ratioB;
+                })[0];
+                chosen.push(pick);
+                pickedToday.add(pick);
+            }
+        }
+
+        for (let i = 0; i < freeSlots.length; i++) {
+            const fs = freeSlots[i];
+            const gid = chosen[i];
+            entries.push({ tanggal: dateStr, sesi_id: fs.sesi_id, guru_id: gid, jam: fs.jam });
+            assignedJam.set(gid, (assignedJam.get(gid) || 0) + fs.jam);
+            const sc = assignedSesiCount.get(gid)!;
+            sc.set(fs.sesi_id, (sc.get(fs.sesi_id) || 0) + 1);
+            lastOccGuru.set(fs.sesi_id, gid);
+        }
+    }
+
+    // Verifikasi hasil rotasi sebelum simpan
+    let sameDayDuplicates = 0;
+    let consecutiveSameSession = 0;
+    const prevByDay = new Map<string, Set<number>>();
+    const prevBySesi = new Map<number, number>();
+    for (const e of entries) {
+        if (!prevByDay.has(e.tanggal)) prevByDay.set(e.tanggal, new Set());
+        const daySet = prevByDay.get(e.tanggal)!;
+        if (daySet.has(e.guru_id)) sameDayDuplicates++;
+        daySet.add(e.guru_id);
+        if (rotasiSet.has(e.guru_id)) {
+            if (prevBySesi.get(e.sesi_id) === e.guru_id) consecutiveSameSession++;
+            prevBySesi.set(e.sesi_id, e.guru_id);
+        }
     }
 
     if (mode === 'replace') {
@@ -256,6 +419,8 @@ jadwalTerobosan.post('/:id/jadwal-mengajar/generate', authMiddleware, requireRol
         generated_count: entries.length,
         total_jam: Number(totalJam.toFixed(2)),
         target_per_jam: Number(targetPerJam.toFixed(2)),
+        same_day_duplicates: sameDayDuplicates,
+        consecutive_same_session: consecutiveSameSession,
         tanggal_mulai,
         tanggal_selesai
     }, `Berhasil generate ${entries.length} jadwal mengajar`, 201);
