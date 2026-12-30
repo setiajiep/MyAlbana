@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../../services/authService';
-import { Mail, MessageCircle, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
+import { MessageCircle, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
 
 export function ForgotPasswordPage() {
     const navigate = useNavigate();
-    const [identifier, setIdentifier] = useState('');
+    const [whatsapp, setWhatsapp] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
@@ -15,7 +15,7 @@ export function ForgotPasswordPage() {
         setError('');
         setLoading(true);
         try {
-            await authService.forgotPassword(identifier.trim());
+            await authService.forgotPassword(whatsapp.trim());
             setSuccess(true);
         } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
                             Lupa Password
                         </h1>
                         <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500 }}>
-                            Masukkan nomor WhatsApp atau email terdaftar untuk menerima link reset via WhatsApp
+                            Masukkan nomor WhatsApp terdaftar untuk menerima link reset password
                         </p>
                     </div>
 
@@ -87,7 +87,7 @@ export function ForgotPasswordPage() {
                                 Permintaan Terkirim
                             </h3>
                             <p style={{ fontSize: 14, color: '#166534', marginBottom: 24 }}>
-                                Jika nomor WhatsApp atau email Anda terdaftar, link reset password telah dikirim melalui WhatsApp.
+                                Jika nomor WhatsApp Anda terdaftar, link reset password telah dikirim ke WhatsApp tersebut.
                             </p>
                             <button
                                 onClick={() => navigate('/login')}
@@ -101,27 +101,23 @@ export function ForgotPasswordPage() {
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                 <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginLeft: 4 }}>
-                                    Email atau Nomor WhatsApp
+                                    Nomor WhatsApp
                                 </label>
                                 <div style={{ position: 'relative' }}>
-                                    {identifier.includes('@') || !identifier ? (
-                                        <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                                    ) : (
-                                        <MessageCircle size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                                    )}
+                                    <MessageCircle size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                     <input
-                                        type="text"
-                                        inputMode="email"
+                                        type="tel"
+                                        inputMode="tel"
                                         className="form-input"
                                         style={{ paddingLeft: 44, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--background)' }}
-                                        value={identifier}
-                                        onChange={e => setIdentifier(e.target.value)}
-                                        placeholder="nama@email.com atau 0812xxxxxxxx"
+                                        value={whatsapp}
+                                        onChange={e => setWhatsapp(e.target.value)}
+                                        placeholder="0812xxxxxxxx"
                                         required
                                     />
                                 </div>
                                 <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 4 }}>
-                                    Link reset dikirim ke nomor WhatsApp yang terhubung dengan akun.
+                                    Link reset akan dikirim ke nomor WhatsApp yang terdaftar.
                                 </span>
                             </div>
 

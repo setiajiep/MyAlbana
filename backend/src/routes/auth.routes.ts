@@ -343,16 +343,41 @@ auth.post('/change-password', authMiddleware, async (c) => {
 auth.post('/forgot-password', async (c) => {
     try {
         const body = await c.req.json().catch(() => ({}));
-        const rawInput = String(body.identifier || body.email || body.whatsapp || '').trim();
+        const rawInput = String(body.whatsapp || body.identifier || body.phone || '').trim();
 
         if (!rawInput) {
-            return errorResponse(c, 'Validation Error', 'Email atau nomor WhatsApp wajib diisi', 422);
+            return errorResponse(c, 'Validation Error', 'Nomor WhatsApp wajib diisi', 422);
         }
 
-        const genericMessage = 'Jika email atau nomor WhatsApp terdaftar, link reset password telah dikirim ke WhatsApp Anda';
-        const isEmail = rawInput.includes('@');
+        const genericMessage = 'Jika nomor WhatsApp terdaftar, link reset password telah dikirim ke WhatsApp Anda';
+        const normalizedInput = normalizeWaNumber(rawInput);
+        if (!normalizedInput) {
+            return errorResponse(c, 'Validation Error', 'Format nomor WhatsApp tidak valid', 422);
+        }
 
-        let user: {
+        const localFormat = `0${normalizedInput.slice(2)}`;
+        const user = await c.env.DB.prepare(
+            `SELECT u.id, u.email, u.name,
+                    g.nomor_whatsapp AS guru_wa,
+                    s.no_hp_santri AS santri_hp,
+                    s.nomor_whatsapp AS santri_wa,
+                    s.no_hp_wali AS wali_wa
+             FROM users u
+             LEFT JOIN guru g ON g.user_id = u.id
+             LEFT JOIN santri s ON s.user_id = u.id
+             WHERE u.status != 'pending' AND (
+                 REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(g.nomor_whatsapp, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
+                 OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.no_hp_santri, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
+                 OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.nomor_whatsapp, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
+                 OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.no_hp_wali, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
+             )
+             LIMIT 1`
+        ).bind(
+            normalizedInput, localFormat,
+            normalizedInput, localFormat,
+            normalizedInput, localFormat,
+            normalizedInput, localFormat
+        ).first<{
             id: number;
             email: string;
             name: string;
@@ -360,50 +385,7 @@ auth.post('/forgot-password', async (c) => {
             santri_hp: string | null;
             santri_wa: string | null;
             wali_wa: string | null;
-        } | null = null;
-
-        if (isEmail) {
-            user = await c.env.DB.prepare(
-                `SELECT u.id, u.email, u.name,
-                        g.nomor_whatsapp AS guru_wa,
-                        s.no_hp_santri AS santri_hp,
-                        s.nomor_whatsapp AS santri_wa,
-                        s.no_hp_wali AS wali_wa
-                 FROM users u
-                 LEFT JOIN guru g ON g.user_id = u.id
-                 LEFT JOIN santri s ON s.user_id = u.id
-                 WHERE LOWER(u.email) = LOWER(?) AND u.status != 'pending'
-                 LIMIT 1`
-            ).bind(rawInput).first();
-        } else {
-            const normalizedInput = normalizeWaNumber(rawInput);
-            if (!normalizedInput) {
-                return errorResponse(c, 'Validation Error', 'Format email atau nomor WhatsApp tidak valid', 422);
-            }
-            const localFormat = `0${normalizedInput.slice(2)}`;
-            user = await c.env.DB.prepare(
-                `SELECT u.id, u.email, u.name,
-                        g.nomor_whatsapp AS guru_wa,
-                        s.no_hp_santri AS santri_hp,
-                        s.nomor_whatsapp AS santri_wa,
-                        s.no_hp_wali AS wali_wa
-                 FROM users u
-                 LEFT JOIN guru g ON g.user_id = u.id
-                 LEFT JOIN santri s ON s.user_id = u.id
-                 WHERE u.status != 'pending' AND (
-                     REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(g.nomor_whatsapp, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
-                     OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.no_hp_santri, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
-                     OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.nomor_whatsapp, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
-                     OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(s.no_hp_wali, ''), ' ', ''), '-', ''), '+', ''), '.', '') IN (?, ?)
-                 )
-                 LIMIT 1`
-            ).bind(
-                normalizedInput, localFormat,
-                normalizedInput, localFormat,
-                normalizedInput, localFormat,
-                normalizedInput, localFormat
-            ).first();
-        }
+        }>();
 
         if (!user) {
             return successResponse(c, null, genericMessage);
