@@ -16,7 +16,7 @@ export default defineConfig({
     port: 5173,
   },
   build: {
-    target: 'esnext',
+    target: 'es2020',
     minify: 'esbuild',
     cssMinify: true,
     rollupOptions: {
