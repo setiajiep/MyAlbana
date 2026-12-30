@@ -6,7 +6,7 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import {
-    Users, GraduationCap, BookOpen, UserCheck,
+    Users, GraduationCap, BookOpen,
     Clock, FileCheck, CheckCircle,
     XCircle, FileText, Stethoscope, BarChart3,
     Landmark, ArrowRight, Calendar
@@ -122,7 +122,7 @@ export function DashboardPage() {
 
     const activePeriode = stats.active_periode;
     const periodeLabel = activePeriode
-        ? `${activePeriode.keterangan || activePeriode.nama_kitab} · ${activePeriode.nama_kitab}`
+        ? (activePeriode.keterangan || activePeriode.nama_kitab)
         : 'Belum ada periode aktif';
 
     const renderStatCards = () => {
@@ -131,8 +131,6 @@ export function DashboardPage() {
                 <>
                     <StatCard title="Santri Periode Ini" value={stats.total_santri ?? 0} icon={Users} color="primary" />
                     <StatCard title="Dewan Guru" value={stats.total_guru ?? 0} icon={GraduationCap} color="info" />
-                    <StatCard title="Jurnal Periode Ini" value={stats.jurnal_periode ?? 0} icon={BookOpen} color="success" />
-                    <StatCard title="Menunggu Validasi" value={stats.santri_pending ?? 0} icon={UserCheck} color="warning" />
                 </>
             );
         }
@@ -251,7 +249,10 @@ export function DashboardPage() {
             </div>
 
             {/* Stats Grid */}
-            <div className="stats-grid-4">
+            <div
+                className="stats-grid-4"
+                style={isAdmin ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } : undefined}
+            >
                 {renderStatCards()}
             </div>
 
@@ -423,7 +424,7 @@ export function DashboardPage() {
                                                 </div>
                                                 <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                                                     {user?.role === 'admin' && <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{act.guru_nama} </span>}
-                                                    Menyampaikan <span style={{ fontWeight: 700 }}>{act.nama_kitab}</span>{act.jilid ? ` Jilid ${act.jilid}` : ''} sampai hal. {act.halaman}
+                                                    Menyampaikan {act.jilid ? `Jilid ${act.jilid} ` : ''}sampai hal. {act.halaman}
                                                 </p>
                                             </div>
                                         </div>
@@ -487,7 +488,7 @@ export function DashboardPage() {
                                                     Jilid {cls.jilid || 1}
                                                 </div>
                                                 <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                                                    {cls.nama_kitab}
+                                                    {activePeriode?.keterangan || cls.nama_kelas}
                                                 </div>
                                             </div>
                                             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-glow)', padding: '4px 10px', borderRadius: '100px', flexShrink: 0 }}>
