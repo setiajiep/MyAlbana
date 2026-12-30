@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft, LogIn, Smartphone } from 'lucide-react';
+
+const ANDROID_APK_URL = 'https://github.com/setiajiep/MyAlbana/releases/download/android-v2.0.5/MyAlbana-v2.0.5.apk';
 
 export function LoginPage() {
     const { login } = useAuth();
@@ -158,10 +160,18 @@ export function LoginPage() {
                     </div>
                 </div>
 
-                <div style={{ padding: '20px 36px', background: 'var(--surface-hover)', borderTop: '1px solid var(--border)', textAlign: 'center' }}>
-                    <Link to="/" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+                <div style={{ padding: '16px 28px', background: 'var(--surface-hover)', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                    <Link to="/" style={{ color: 'var(--text-muted)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, minHeight: 44 }}>
                         <ArrowLeft size={14} /> Kembali ke Beranda
                     </Link>
+                    <a
+                        href={ANDROID_APK_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--primary)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, minHeight: 44 }}
+                    >
+                        <Smartphone size={14} /> Unduh APK Android
+                    </a>
                 </div>
             </div>
         </div>

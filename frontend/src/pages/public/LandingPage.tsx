@@ -5,8 +5,10 @@ import {
     MapPin, Instagram, Facebook, Youtube, MessageCircle,
     BookOpen, Award, Target, CheckCircle2,
     Rocket, Quote, ChevronRight, ShieldCheck,
-    ArrowUpRight, GraduationCap, ChevronDown, Clock, Activity
+    ArrowUpRight, GraduationCap, ChevronDown, Clock, Activity, Smartphone
 } from 'lucide-react';
+
+const ANDROID_APK_URL = 'https://github.com/setiajiep/MyAlbana/releases/download/android-v2.0.5/MyAlbana-v2.0.5.apk';
 import type { LandingContent } from '../../types/models';
 import './landing.css';
 
@@ -195,6 +197,7 @@ export function LandingPage() {
                 <div className="mobile-drawer-actions">
                     <Link to="/login" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Login Portal</Link>
                     <Link to="/daftar" className="m-btn-register" onClick={() => setIsMenuOpen(false)}>Pendaftaran Santri Baru</Link>
+                    <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="m-btn-login" onClick={() => setIsMenuOpen(false)}>Unduh APK Android</a>
                 </div>
             </div>
 
@@ -218,6 +221,10 @@ export function LandingPage() {
                                 </Link>
                                 <a href="#asatidz" className="hero-btn-secondary">
                                     <span>Kenali Dewan Asatidz</span>
+                                </a>
+                                <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="hero-btn-secondary">
+                                    <Smartphone size={17} />
+                                    <span>Unduh APK Android</span>
                                 </a>
                             </div>
 
