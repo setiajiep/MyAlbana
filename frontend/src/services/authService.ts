@@ -27,6 +27,16 @@ export const authService = {
         return res.data.data;
     },
 
+    async createMagicLink(user_id: number, expires_hours = 72): Promise<{ link: string; token: string; expires_at: string }> {
+        const res = await apiClient.post('/api/auth/magic-link', { user_id, expires_hours });
+        return res.data.data;
+    },
+
+    async magicLogin(token: string): Promise<{ token: string; user: User }> {
+        const res = await apiClient.post('/api/auth/magic-login', { token });
+        return res.data.data;
+    },
+
     async changePassword(current_password: string, new_password: string) {
         const res = await apiClient.post('/api/auth/change-password', { current_password, new_password });
         return res.data;

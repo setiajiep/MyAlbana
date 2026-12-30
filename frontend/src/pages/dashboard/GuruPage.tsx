@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { guruService, kitabService } from '../../services/services';
+import { authService } from '../../services/authService';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Pagination } from '../../components/ui/Pagination';
-import { Plus, Edit, Trash2, GraduationCap, Search, Phone, Mail, BookOpen } from 'lucide-react';
+import { Plus, Edit, Trash2, GraduationCap, Search, Phone, Mail, BookOpen, Link2 } from 'lucide-react';
 import type { Guru, Kitab } from '../../types/models';
 
 export function GuruPage() {
@@ -21,6 +22,7 @@ export function GuruPage() {
     const [deleteTarget, setDeleteTarget] = useState<Guru | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [generatingLinkFor, setGeneratingLinkFor] = useState<number | null>(null);
     const { toasts, addToast, removeToast } = useToast();
     const LIMIT = 10;
 
@@ -94,6 +96,23 @@ export function GuruPage() {
             fetchData();
         } catch { addToast('error', 'Gagal menghapus'); }
         finally { setDeleteLoading(false); }
+    };
+
+    const handleCopyMagicLink = async (g: Guru) => {
+        if (!g.user_id) {
+            addToast('error', 'Akun user untuk guru ini belum terhubung');
+            return;
+        }
+        setGeneratingLinkFor(g.id);
+        try {
+            const data = await authService.createMagicLink(g.user_id, 72);
+            await navigator.clipboard?.writeText(data.link).catch(() => {});
+            addToast('success', `Link login sekali pakai untuk ${g.nama} disalin (${data.link})`);
+        } catch {
+            addToast('error', 'Gagal membuat link login');
+        } finally {
+            setGeneratingLinkFor(null);
+        }
     };
 
     const addKitabAssignment = () => {
@@ -228,6 +247,16 @@ export function GuruPage() {
                                     </td>
                                     <td data-label="Aksi">
                                         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingRight: 8 }}>
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost btn-sm"
+                                                onClick={() => handleCopyMagicLink(g)}
+                                                disabled={generatingLinkFor === g.id}
+                                                title="Buat & salin link login sekali pakai"
+                                                style={{ minHeight: 32, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}
+                                            >
+                                                <Link2 size={14} /> Link Login
+                                            </button>
                                             <button className="btn btn-ghost btn-sm" onClick={() => openEdit(g)} title="Edit Guru" style={{ width: 32, height: 32, padding: 0 }}>
                                                 <Edit size={14} />
                                             </button>

@@ -175,6 +175,94 @@ auth.post('/refresh', authMiddleware, async (c) => {
     }, 'Sesi diperpanjang');
 });
 
+// POST /api/auth/magic-link - Admin membuat link login sekali pakai tanpa password
+auth.post('/magic-link', authMiddleware, requireRole('admin'), async (c) => {
+    try {
+        const body = await c.req.json();
+        const userId = Number(body.user_id);
+        const expiresHours = Math.min(Math.max(Number(body.expires_hours) || 72, 1), 720);
+
+        if (!userId) {
+            return errorResponse(c, 'Validation Error', 'user_id wajib diisi', 422);
+        }
+
+        const user = await c.env.DB.prepare(
+            'SELECT id, email, name, role, status FROM users WHERE id = ?'
+        ).bind(userId).first<{ id: number; email: string; name: string; role: string; status: string }>();
+
+        if (!user) return errorResponse(c, 'Not Found', 'Akun pengguna tidak ditemukan', 404);
+        if (user.status !== 'active') return errorResponse(c, 'Account inactive', 'Akun pengguna tidak aktif', 400);
+
+        const token = generateResetToken();
+        const expiresAt = new Date(Date.now() + expiresHours * 60 * 60 * 1000).toISOString();
+
+        await c.env.DB.prepare(
+            'INSERT INTO magic_login_tokens (user_id, token, expires_at) VALUES (?, ?, ?)'
+        ).bind(user.id, token, expiresAt).run();
+
+        const baseUrl = (c.env.FRONTEND_URL || 'https://ponpesburhanalbana.web.id').replace(/\/+$/, '');
+        return successResponse(c, {
+            link: `${baseUrl}/magic-login/${token}`,
+            token,
+            expires_at: expiresAt,
+            user: { id: user.id, name: user.name, email: user.email, role: user.role },
+        }, 'Link login sekali pakai berhasil dibuat', 201);
+    } catch (err) {
+        console.error('Magic link error:', err);
+        return errorResponse(c, 'Server Error', 'Gagal membuat link login', 500);
+    }
+});
+
+// POST /api/auth/magic-login - Tukar link sekali pakai menjadi sesi login permanen
+auth.post('/magic-login', async (c) => {
+    try {
+        const body = await c.req.json().catch(() => ({}));
+        const token = typeof body.token === 'string' ? body.token.trim() : '';
+
+        if (!token) {
+            return errorResponse(c, 'Validation Error', 'Token login tidak valid', 422);
+        }
+
+        const nowIso = new Date().toISOString();
+        const consumed = await c.env.DB.prepare(
+            `UPDATE magic_login_tokens
+             SET used = 1, used_at = datetime('now')
+             WHERE token = ? AND used = 0 AND expires_at > ?
+             RETURNING user_id`
+        ).bind(token, nowIso).first<{ user_id: number }>();
+
+        if (!consumed) {
+            return errorResponse(c, 'Invalid or used token', 'Link login sudah terpakai atau kedaluwarsa. Minta link baru ke admin.', 400);
+        }
+
+        const user = await c.env.DB.prepare(
+            'SELECT id, email, name, role, status, permissions FROM users WHERE id = ?'
+        ).bind(consumed.user_id).first<{ id: number; email: string; name: string; role: string; status: string; permissions: string | null }>();
+
+        if (!user || user.status !== 'active') {
+            return errorResponse(c, 'Account inactive', 'Akun pengguna tidak aktif', 401);
+        }
+
+        const permissions = parsePermissions(user.permissions);
+        const now = Math.floor(Date.now() / 1000);
+        const jwtToken = await signJWT({
+            userId: user.id,
+            role: user.role as 'admin' | 'guru' | 'santri',
+            permissions,
+            iat: now,
+            exp: now + PERSISTENT_SESSION_SECONDS,
+        }, c.env.JWT_SECRET);
+
+        return successResponse(c, {
+            token: jwtToken,
+            user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
+        }, 'Login berhasil');
+    } catch (err) {
+        console.error('Magic login error:', err);
+        return errorResponse(c, 'Server Error', 'Gagal memproses link login', 500);
+    }
+});
+
 // POST /api/auth/impersonate - Admin preview as non-admin user (santri/guru)
 auth.post('/impersonate', authMiddleware, requireRole('admin'), async (c) => {
     try {

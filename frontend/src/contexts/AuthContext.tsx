@@ -9,6 +9,7 @@ interface AuthContextType {
     isAuthenticated: boolean;
     isPreviewing: boolean;
     login: (email: string, password: string) => Promise<void>;
+    loginWithSession: (token: string, user: User) => void;
     logout: () => void;
     updateUser: (partial: Partial<User>) => void;
     startPreview: (payload: { user_id?: number; santri_id?: number }) => Promise<void>;
@@ -57,6 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('myalbana_user', JSON.stringify(data.user));
     };
 
+    const loginWithSession = (nextToken: string, nextUser: User) => {
+        localStorage.removeItem('myalbana_admin_token');
+        localStorage.removeItem('myalbana_admin_user');
+        setIsPreviewing(false);
+        setToken(nextToken);
+        setUser(nextUser);
+        localStorage.setItem('myalbana_token', nextToken);
+        localStorage.setItem('myalbana_user', JSON.stringify(nextUser));
+    };
+
     const logout = () => {
         setUser(null);
         setToken(null);
@@ -96,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             isAuthenticated: !!token && !!user,
             isPreviewing,
             login,
+            loginWithSession,
             logout,
             updateUser,
             startPreview,
