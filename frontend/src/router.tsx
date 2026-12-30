@@ -28,6 +28,7 @@ import { ProfilePage } from './pages/dashboard/ProfilePage';
 import { JadwalMengajarPage } from './pages/dashboard/JadwalMengajarPage';
 import { TerobosanPage } from './pages/dashboard/TerobosanPage';
 import { PerizinanPage } from './pages/dashboard/PerizinanPage';
+import { PenitipanBarangPage } from './pages/dashboard/PenitipanBarangPage';
 
 function NotFound() {
     return (
@@ -92,6 +93,7 @@ export function AppRouter() {
                         <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
                         <Route path="terobosan" element={<TerobosanPage />} />
                         <Route path="perizinan" element={<PerizinanPage />} />
+                        <Route path="penitipan" element={<PenitipanBarangPage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

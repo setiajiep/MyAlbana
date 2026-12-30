@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8787';
 
 export interface SantriMediaSource {
+    nama?: string | null;
     foto_url?: string | null;
     foto?: string | null;
     profil_lengkap?: string | Record<string, unknown> | null;
