@@ -1,5 +1,6 @@
 /**
- * Utility to send emails via MailChannels (integrated with Cloudflare Workers)
+ * Utility to send emails via Resend API from Cloudflare Workers.
+ * Credentials and sender identity must come from Worker env bindings (c.env).
  */
 
 interface SendEmailParams {
@@ -14,16 +15,26 @@ interface SendEmailParams {
 
 export async function sendEmail({
     to,
-    toName = 'User MyAlbana',
     subject,
     content,
-    fromEmail = 'admin@ponpesburhanalbana.web.id',
+    fromEmail,
     fromName = 'MyAlbana Support',
     apiKey
-}: SendEmailParams) {
+}: SendEmailParams): Promise<{ success: boolean; data?: unknown; error?: unknown }> {
+    const resolvedApiKey = apiKey?.trim();
+    const resolvedFromEmail = fromEmail?.trim();
+
+    if (!resolvedApiKey) {
+        console.warn('[Email] RESEND_API_KEY belum dikonfigurasi, pengiriman email dilewati.');
+        return { success: false, error: 'RESEND_API_KEY belum dikonfigurasi' };
+    }
+
+    if (!resolvedFromEmail) {
+        console.warn('[Email] EMAIL_FROM belum dikonfigurasi, pengiriman email dilewati.');
+        return { success: false, error: 'EMAIL_FROM belum dikonfigurasi' };
+    }
+
     try {
-        const envApiKey = (globalThis as { process?: { env?: { RESEND_API_KEY?: string } } }).process?.env?.RESEND_API_KEY;
-        const resolvedApiKey = apiKey || envApiKey || 're_placeholder_resend_key';
         const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
@@ -31,7 +42,7 @@ export async function sendEmail({
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                from: `${fromName} <${fromEmail}>`,
+                from: `${fromName} <${resolvedFromEmail}>`,
                 to: [to],
                 subject: subject,
                 html: content,

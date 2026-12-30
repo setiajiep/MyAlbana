@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../../services/authService';
-import { Mail, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
+import { Mail, MessageCircle, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
 
 export function ForgotPasswordPage() {
     const navigate = useNavigate();
-    const [email, setEmail] = useState('');
+    const [identifier, setIdentifier] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
@@ -15,7 +15,7 @@ export function ForgotPasswordPage() {
         setError('');
         setLoading(true);
         try {
-            await authService.forgotPassword(email);
+            await authService.forgotPassword(identifier.trim());
             setSuccess(true);
         } catch (err: unknown) {
             const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
                             Lupa Password
                         </h1>
                         <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500 }}>
-                            Masukkan email Anda untuk reset password
+                            Masukkan email atau nomor WhatsApp terdaftar untuk reset password
                         </p>
                     </div>
 
@@ -84,10 +84,10 @@ export function ForgotPasswordPage() {
                         }}>
                             <CheckCircle size={48} style={{ color: '#16a34a', margin: '0 auto 16px' }} />
                             <h3 style={{ fontSize: 16, fontWeight: 700, color: '#166534', marginBottom: 8 }}>
-                                Email Terkirim!
+                                Permintaan Terkirim
                             </h3>
                             <p style={{ fontSize: 14, color: '#166534', marginBottom: 24 }}>
-                                Jika email Anda terdaftar, Anda akan menerima link reset password.
+                                Jika email atau nomor WhatsApp Anda terdaftar, link reset password telah dikirim melalui email dan/atau WhatsApp.
                             </p>
                             <button
                                 onClick={() => navigate('/login')}
@@ -100,19 +100,29 @@ export function ForgotPasswordPage() {
                     ) : (
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginLeft: 4 }}>Alamat Email</label>
+                                <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginLeft: 4 }}>
+                                    Email atau Nomor WhatsApp
+                                </label>
                                 <div style={{ position: 'relative' }}>
-                                    <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                    {identifier.includes('@') || !identifier ? (
+                                        <Mail size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                    ) : (
+                                        <MessageCircle size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                    )}
                                     <input
-                                        type="email"
+                                        type="text"
+                                        inputMode="email"
                                         className="form-input"
-                                        style={{ paddingLeft: 44, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: '#f8fafc' }}
-                                        value={email}
-                                        onChange={e => setEmail(e.target.value)}
-                                        placeholder="nama@email.com"
+                                        style={{ paddingLeft: 44, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--background)' }}
+                                        value={identifier}
+                                        onChange={e => setIdentifier(e.target.value)}
+                                        placeholder="nama@email.com atau 0812xxxxxxxx"
                                         required
                                     />
                                 </div>
+                                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 4 }}>
+                                    Link reset dikirim ke email dan WhatsApp yang terhubung dengan akun.
+                                </span>
                             </div>
 
                             <button

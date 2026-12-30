@@ -7,6 +7,9 @@ export interface Env {
     JWT_EXPIRY: string;
     WA_OTP_GATEWAY_URL?: string;
     WA_GATEWAY_TOKEN?: string;
+    RESEND_API_KEY?: string;
+    EMAIL_FROM?: string;
+    EMAIL_FROM_NAME?: string;
 }
 
 // JWT payload type
