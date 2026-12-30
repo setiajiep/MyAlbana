@@ -212,7 +212,7 @@ export function GuruPage() {
                     <Search size={16} className="guru-search-icon" />
                     <input
                         className="form-input guru-search-input"
-                        placeholder="Cari nama, nomor WhatsApp, atau email..."
+                        placeholder="Cari nama, WA, atau email..."
                         value={search}
                         onChange={e => { setSearch(e.target.value); setPage(1); }}
                     />
