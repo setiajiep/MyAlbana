@@ -52,7 +52,7 @@ dashboard.get('/stats', authMiddleware, async (c) => {
         const periodeKitabId = activePeriode?.kitab_id || 0;
         const periodeStartDate = activePeriode?.start_date || '1970-01-01';
 
-        const [todayScheduleRes, jadwalCountRes, jurnalPeriodeRes] = await Promise.all([
+        const [todayScheduleRes, jadwalRowsRes, jurnalPeriodeRes, kelasGuruAllRes, kegiatanPeriodeRowsRes] = await Promise.all([
             periodeId
                 ? c.env.DB.prepare(`
                     SELECT jm.id, jm.sesi_id, jm.guru_id, jm.target_halaman, s.nama_sesi, s.jam_mulai, s.jam_selesai, g.nama as nama_guru
@@ -64,19 +64,115 @@ dashboard.get('/stats', authMiddleware, async (c) => {
                 `).bind(periodeId, today).all()
                 : Promise.resolve({ results: [] }),
             periodeId
-                ? c.env.DB.prepare('SELECT COUNT(*) as total, SUM(CASE WHEN tanggal < ? THEN 1 ELSE 0 END) as selesai FROM jadwal_mengajar WHERE periode_id = ?')
-                    .bind(today, periodeId).first<{ total: number; selesai: number }>()
-                : Promise.resolve({ total: 0, selesai: 0 }),
+                ? c.env.DB.prepare(`
+                    SELECT jm.guru_id, jm.tanggal, s.jam_selesai
+                    FROM jadwal_mengajar jm
+                    JOIN sesi s ON jm.sesi_id = s.id
+                    WHERE jm.periode_id = ?
+                `).bind(periodeId).all()
+                : Promise.resolve({ results: [] }),
             periodeKitabId
                 ? c.env.DB.prepare('SELECT COUNT(*) as total FROM kegiatan WHERE kelas_id = ? AND kitab_id = ? AND tanggal >= ?')
                     .bind(periodeKelasId, periodeKitabId, periodeStartDate).first<{ total: number }>()
                 : Promise.resolve({ total: 0 }),
+            periodeId
+                ? c.env.DB.prepare(`
+                    SELECT kg.guru_id, g.nama as nama_guru, kg.jilid, kg.start_page, kg.end_page
+                    FROM kelas_guru kg
+                    JOIN guru g ON kg.guru_id = g.id
+                    WHERE kg.periode_id = ?
+                    ORDER BY kg.jilid ASC, kg.start_page ASC
+                `).bind(periodeId).all()
+                : Promise.resolve({ results: [] }),
+            periodeKitabId
+                ? c.env.DB.prepare(`
+                    SELECT guru_id, jilid, halaman
+                    FROM kegiatan
+                    WHERE kelas_id = ? AND kitab_id = ? AND tanggal >= ?
+                `).bind(periodeKelasId, periodeKitabId, periodeStartDate).all()
+                : Promise.resolve({ results: [] }),
         ]);
 
         const todaySchedule = todayScheduleRes.results || [];
+        const jadwalRows = (jadwalRowsRes.results || []) as Array<{ guru_id: number; tanggal: string; jam_selesai: string }>;
+        let sesiTerlewatiTotal = 0;
+        const guruSessions = new Map<number, { total: number; elapsed: number }>();
+        for (const row of jadwalRows) {
+            const isElapsed = row.tanggal < today || (row.tanggal === today && (row.jam_selesai || '') <= currentTime);
+            if (isElapsed) sesiTerlewatiTotal++;
+            const cur = guruSessions.get(row.guru_id) || { total: 0, elapsed: 0 };
+            cur.total++;
+            if (isElapsed) cur.elapsed++;
+            guruSessions.set(row.guru_id, cur);
+        }
+
+        const maxPageMap = new Map<string, number>();
+        for (const row of (kegiatanPeriodeRowsRes.results || []) as Array<{ guru_id: number; jilid: number | null; halaman: string | number }>) {
+            const nums = String(row.halaman || '').match(/\d+/g);
+            if (!nums || nums.length === 0) continue;
+            const maxNum = Math.max(...nums.map(Number));
+            const key = `${row.guru_id}_${row.jilid || 1}`;
+            const prev = maxPageMap.get(key) || 0;
+            if (maxNum > prev) maxPageMap.set(key, maxNum);
+        }
+
+        const guruMap = new Map<number, {
+            guru_id: number;
+            nama_guru: string;
+            jilids: number[];
+            total_pages: number;
+            completed_pages: number;
+        }>();
+        for (const kg of (kelasGuruAllRes.results || []) as Array<{ guru_id: number; nama_guru: string; jilid: number | null; start_page: number | null; end_page: number | null }>) {
+            const entry = guruMap.get(kg.guru_id) || {
+                guru_id: kg.guru_id,
+                nama_guru: kg.nama_guru,
+                jilids: [],
+                total_pages: 0,
+                completed_pages: 0,
+            };
+            const jilidNum = kg.jilid || 1;
+            if (!entry.jilids.includes(jilidNum)) entry.jilids.push(jilidNum);
+            const sp = kg.start_page ?? 1;
+            const ep = kg.end_page ?? sp;
+            const segTotal = Math.max(0, ep - sp + 1);
+            entry.total_pages += segTotal;
+            const logged = maxPageMap.get(`${kg.guru_id}_${jilidNum}`) || 0;
+            if (logged >= sp) {
+                entry.completed_pages += Math.min(ep, logged) - sp + 1;
+            }
+            guruMap.set(kg.guru_id, entry);
+        }
+
+        const guruProgress = Array.from(guruMap.values()).map((g) => {
+            const sess = guruSessions.get(g.guru_id) || { total: 0, elapsed: 0 };
+            const actualPct = g.total_pages > 0 ? Number(((g.completed_pages / g.total_pages) * 100).toFixed(1)) : 0;
+            const standardPct = sess.total > 0 ? Number(((sess.elapsed / sess.total) * 100).toFixed(1)) : 0;
+            const standardPages = sess.total > 0 ? Math.round((g.total_pages * sess.elapsed) / sess.total) : 0;
+            const diffPct = Number((actualPct - standardPct).toFixed(1));
+            const status: 'sesuai' | 'kurang' | 'kelebihan' =
+                diffPct < -3 ? 'kurang' : diffPct > 5 ? 'kelebihan' : 'sesuai';
+            const minJ = g.jilids.length ? Math.min(...g.jilids) : 1;
+            const maxJ = g.jilids.length ? Math.max(...g.jilids) : 1;
+            return {
+                guru_id: g.guru_id,
+                nama_guru: g.nama_guru,
+                jilid_label: minJ === maxJ ? `Jilid ${minJ}` : `Jilid ${minJ}–${maxJ}`,
+                total_pages: g.total_pages,
+                completed_pages: g.completed_pages,
+                total_sesi: sess.total,
+                elapsed_sesi: sess.elapsed,
+                actual_pct: actualPct,
+                standard_pct: standardPct,
+                standard_pages: standardPages,
+                diff_pct: diffPct,
+                status,
+            };
+        });
+
         const periodeProgress = {
-            total_sesi: jadwalCountRes?.total || 0,
-            sesi_terlewati: jadwalCountRes?.selesai || 0,
+            total_sesi: jadwalRows.length,
+            sesi_terlewati: sesiTerlewatiTotal,
             jurnal_tercatat: jurnalPeriodeRes?.total || 0,
             total_halaman: activePeriode?.total_halaman || 0,
         };
@@ -119,6 +215,7 @@ dashboard.get('/stats', authMiddleware, async (c) => {
                 active_periode: activePeriode,
                 periode_progress: periodeProgress,
                 today_schedule: todaySchedule,
+                guru_progress: guruProgress,
                 guru_targets: guruTargetsRes.results || [],
                 total_santri: santriPeriode?.count || 0,
                 santri_pending: santriPending?.count || 0,
@@ -141,6 +238,7 @@ dashboard.get('/stats', authMiddleware, async (c) => {
                     active_periode: activePeriode,
                     periode_progress: periodeProgress,
                     today_schedule: todaySchedule,
+                    guru_progress: guruProgress,
                     total_santri_diajar: 0,
                     absensi_hari_ini: 0,
                     jurnal_saya: 0,
@@ -187,6 +285,7 @@ dashboard.get('/stats', authMiddleware, async (c) => {
                 active_periode: activePeriode,
                 periode_progress: periodeProgress,
                 today_schedule: todaySchedule,
+                guru_progress: guruProgress,
                 guru_id: guruData.id,
                 total_santri_diajar: q1?.count || 0,
                 absensi_hari_ini: q2?.count || 0,
@@ -240,6 +339,7 @@ dashboard.get('/stats', authMiddleware, async (c) => {
                 active_periode: activePeriode,
                 periode_progress: periodeProgress,
                 today_schedule: todaySchedule,
+                guru_progress: guruProgress,
                 rekap_absensi: rekapAbsensi || { hadir: 0, izin: 0, sakit: 0, alfa: 0, cuti: 0 },
                 recent_activities: recentActivitiesData.results || [],
                 jurnal_terbaru: recentActivitiesData.results || [],

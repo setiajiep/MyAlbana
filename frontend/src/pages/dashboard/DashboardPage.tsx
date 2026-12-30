@@ -61,6 +61,20 @@ export function DashboardPage() {
         end_page?: number;
         target_label?: string;
     }
+    interface GuruProgressItem {
+        guru_id: number;
+        nama_guru: string;
+        jilid_label: string;
+        total_pages: number;
+        completed_pages: number;
+        total_sesi: number;
+        elapsed_sesi: number;
+        actual_pct: number;
+        standard_pct: number;
+        standard_pages: number;
+        diff_pct: number;
+        status: 'sesuai' | 'kurang' | 'kelebihan';
+    }
     interface DashboardStats {
         active_periode?: ActivePeriode | null;
         periode_progress?: {
@@ -70,6 +84,7 @@ export function DashboardPage() {
             total_halaman: number;
         };
         today_schedule?: TodayScheduleItem[];
+        guru_progress?: GuruProgressItem[];
         guru_id?: number;
         total_santri?: number;
         santri_pending?: number;
@@ -204,6 +219,7 @@ export function DashboardPage() {
     };
 
     const todaySchedule = stats.today_schedule || [];
+    const guruProgress = stats.guru_progress || [];
     const progress = stats.periode_progress;
 
     return (
@@ -214,7 +230,12 @@ export function DashboardPage() {
                         <BarChart3 size={26} />
                     </div>
                     <div className="premium-header-text">
-                        <h1 className="premium-header-title">{getGreeting()}, {firstName}</h1>
+                        <h1 className="premium-header-title">
+                            <span style={{ display: 'block', fontSize: '13.5px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '2px', letterSpacing: 0 }}>
+                                {getGreeting()},
+                            </span>
+                            <span style={{ display: 'block' }}>{user?.name || firstName}</span>
+                        </h1>
                         <p className="premium-header-subtitle">
                             {periodeLabel}
                             {activePeriode?.start_date && activePeriode?.target_date
@@ -280,6 +301,105 @@ export function DashboardPage() {
                             </div>
                         )}
                     </Card>
+
+                    {/* Guru Achievement Progress Bars */}
+                    {guruProgress.length > 0 && (
+                        <Card
+                            title="Pencapaian Dewan Guru"
+                            subtitle="Standar ideal mengikuti porsi sesi berjalan (-3% s.d. +5% hijau; kurang atau kelebihan merah)"
+                        >
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                                {guruProgress.map((gp) => {
+                                    const isAlert = gp.status === 'kurang' || gp.status === 'kelebihan';
+                                    const barColor = isAlert ? '#dc2626' : 'var(--primary)';
+                                    const badgeBg = isAlert ? '#fef2f2' : 'var(--primary-glow)';
+                                    const badgeBorder = isAlert ? '#fecaca' : 'rgba(15, 76, 58, 0.25)';
+                                    const statusText = gp.status === 'kurang'
+                                        ? `Kurang ${gp.diff_pct}%`
+                                        : gp.status === 'kelebihan'
+                                        ? `Kelebihan +${gp.diff_pct}%`
+                                        : 'Sesuai Standar';
+                                    const isMine = isGuru && stats.guru_id && gp.guru_id === stats.guru_id;
+                                    const markerLeft = Math.min(100, Math.max(0, gp.standard_pct));
+                                    const fillWidth = Math.min(100, Math.max(0, gp.actual_pct));
+
+                                    return (
+                                        <div
+                                            key={gp.guru_id}
+                                            style={{
+                                                padding: '12px 14px',
+                                                borderRadius: '14px',
+                                                background: isMine ? 'var(--primary-glow)' : 'var(--surface-hover)',
+                                                border: isMine ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: '8px',
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                                    <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                                        {gp.nama_guru}
+                                                    </span>
+                                                    <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                                                        · {gp.jilid_label}
+                                                    </span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{
+                                                        fontSize: '11px',
+                                                        fontWeight: 700,
+                                                        padding: '3px 9px',
+                                                        borderRadius: '999px',
+                                                        background: badgeBg,
+                                                        color: barColor,
+                                                        border: `1px solid ${badgeBorder}`,
+                                                    }}>
+                                                        {statusText}
+                                                    </span>
+                                                    <span style={{ fontSize: '14px', fontWeight: 800, color: barColor, fontVariantNumeric: 'tabular-nums' }}>
+                                                        {gp.actual_pct}%
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div style={{ position: 'relative', width: '100%', height: '10px', background: 'var(--border-light)', borderRadius: '999px', overflow: 'visible' }}>
+                                                <div style={{
+                                                    width: `${fillWidth}%`,
+                                                    height: '100%',
+                                                    background: barColor,
+                                                    borderRadius: '999px',
+                                                    transition: 'width 0.35s ease',
+                                                }} />
+                                                <div
+                                                    title={`Standar: ${gp.standard_pct}% (${gp.standard_pages} hal)`}
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: '-3px',
+                                                        left: `${markerLeft}%`,
+                                                        transform: 'translateX(-50%)',
+                                                        width: '3px',
+                                                        height: '16px',
+                                                        background: 'var(--text-primary)',
+                                                        borderRadius: '2px',
+                                                    }}
+                                                />
+                                            </div>
+
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                                                <span>
+                                                    Capaian: <strong style={{ color: 'var(--text-primary)' }}>{gp.completed_pages}</strong> / {gp.total_pages} hal
+                                                </span>
+                                                <span>
+                                                    Standar: <strong style={{ color: 'var(--text-primary)' }}>{gp.standard_pct}%</strong> ({gp.standard_pages} hal · {gp.elapsed_sesi}/{gp.total_sesi} sesi)
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </Card>
+                    )}
 
                     {/* Activity Feed */}
                     <Card
