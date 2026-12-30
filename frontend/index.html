@@ -61,6 +61,7 @@
         root.appendChild(wrap);
       }
       window.addEventListener('error', function (e) {
+        if (e && e.target && e.target !== window && e.target.tagName !== 'SCRIPT') return;
         showFallback(e && e.message ? e.message : 'Script gagal dimuat');
       }, true);
       window.addEventListener('unhandledrejection', function (e) {
