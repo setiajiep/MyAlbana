@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowLeft, LogIn, Smartphone } from 'lucide-react';
 
-const ANDROID_APK_URL = 'https://github.com/setiajiep/MyAlbana/releases/download/android-v2.0.5/MyAlbana-v2.0.5.apk';
+const ANDROID_APK_URL = '/unduh';
 
 export function LoginPage() {
     const { login } = useAuth();
@@ -167,8 +167,6 @@ export function LoginPage() {
                     <a
                         href={ANDROID_APK_URL}
                         download="MyAlbana-v2.0.5.apk"
-                        target="_blank"
-                        rel="noopener noreferrer"
                         style={{ color: 'var(--primary)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, minHeight: 44 }}
                     >
                         <Smartphone size={14} /> Unduh APK Android
