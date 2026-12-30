@@ -68,13 +68,12 @@ export function RfidConfirmModal({
             footer={
                 selectedBarang ? (
                     <>
-                        <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={() => setSelectedBarang(null)} disabled={submitting}>
+                        <button type="button" className="btn btn-ghost penitipan-modal-btn" onClick={() => setSelectedBarang(null)} disabled={submitting}>
                             Ganti barang
                         </button>
                         <button
                             type="button"
-                            className="btn btn-primary"
-                            style={{ minHeight: 44 }}
+                            className="btn btn-primary penitipan-modal-btn"
                             disabled={submitting}
                             onClick={() => {
                                 if (selectedBarang.status === 'dititipkan') {
@@ -89,8 +88,8 @@ export function RfidConfirmModal({
                     </>
                 ) : (
                     <>
-                        <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={onClose}>Tutup</button>
-                        <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => onAddBarangForSantri(lookup.santri.id)}>
+                        <button type="button" className="btn btn-ghost penitipan-modal-btn" onClick={onClose}>Tutup</button>
+                        <button type="button" className="btn btn-primary penitipan-modal-btn" onClick={() => onAddBarangForSantri(lookup.santri.id)}>
                             <Plus size={16} /> Tambah barang
                         </button>
                     </>
@@ -303,8 +302,8 @@ export function BarangFormModal({
             size="md"
             footer={
                 <>
-                    <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={onClose}>Batal</button>
-                    <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} disabled={submitting || !santriId || !kategoriId} onClick={submitForm}>
+                    <button type="button" className="btn btn-ghost penitipan-modal-btn" onClick={onClose}>Batal</button>
+                    <button type="button" className="btn btn-primary penitipan-modal-btn" disabled={submitting || !santriId || !kategoriId} onClick={submitForm}>
                         {submitting ? 'Menyimpan...' : editingItem ? 'Simpan perubahan' : 'Simpan barang'}
                     </button>
                 </>
@@ -432,11 +431,10 @@ export function ActionConfirmModal({
             size="sm"
             footer={
                 <>
-                    <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={onClose}>Batal</button>
+                    <button type="button" className="btn btn-ghost penitipan-modal-btn" onClick={onClose}>Batal</button>
                     <button
                         type="button"
-                        className="btn btn-primary"
-                        style={{ minHeight: 44 }}
+                        className="btn btn-primary penitipan-modal-btn"
                         disabled={submitting}
                         onClick={() => {
                             if (mode === 'ambil' && barang) {

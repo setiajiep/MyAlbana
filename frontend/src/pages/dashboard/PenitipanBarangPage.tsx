@@ -26,6 +26,7 @@ import {
     RfidConfirmModal,
 } from '../../components/penitipan/PenitipanModals';
 import { PenitipanStatsTab } from '../../components/penitipan/PenitipanStatsTab';
+import './penitipan.css';
 
 interface NDEFReadingEventLike { serialNumber?: string; }
 interface NDEFReaderLike {
@@ -283,7 +284,7 @@ export function PenitipanBarangPage() {
                 {canManage && (
                     <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-primary penitipan-header-cta"
                         style={{ minHeight: 44 }}
                         onClick={() => { setEditingBarang(null); setInitialSantriId(undefined); setBarangModalOpen(true); }}
                     >
@@ -293,27 +294,27 @@ export function PenitipanBarangPage() {
             </div>
 
             {/* KPI Ringkas */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 20 }}>
-                <div className="card" style={{ padding: '14px 16px' }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Sedang dititipkan</div>
-                    <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--primary)', marginTop: 4 }}>{countDititipkan}</div>
+            <div className="penitipan-kpi-grid">
+                <div className="card penitipan-kpi-card">
+                    <div className="penitipan-kpi-label">Dititipkan</div>
+                    <div className="penitipan-kpi-value" style={{ color: 'var(--primary)' }}>{countDititipkan}</div>
                 </div>
-                <div className="card" style={{ padding: '14px 16px' }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Belum kembali</div>
-                    <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--accent-gold)', marginTop: 4 }}>{countBelumKembali}</div>
+                <div className="card penitipan-kpi-card">
+                    <div className="penitipan-kpi-label">Belum kembali</div>
+                    <div className="penitipan-kpi-value" style={{ color: 'var(--accent-gold)' }}>{countBelumKembali}</div>
                 </div>
-                <div className="card" style={{ padding: '14px 16px' }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Lewat batas waktu</div>
-                    <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--danger-fg)', marginTop: 4 }}>{countOverdue}</div>
+                <div className="card penitipan-kpi-card">
+                    <div className="penitipan-kpi-label">Terlambat</div>
+                    <div className="penitipan-kpi-value" style={{ color: 'var(--danger-fg)' }}>{countOverdue}</div>
                 </div>
             </div>
 
             {/* Tab Switcher + Filter + Smart RFID */}
-            <div className="card" style={{ padding: '14px 16px', marginBottom: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="card penitipan-toolbar">
+                <div className="penitipan-toolbar-top">
+                    <div className="penitipan-tabs">
                         <button type="button" className={`btn ${activeTab === 'kontrol' ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44 }} onClick={() => setActiveTab('kontrol')}>
-                            <Clock size={16} /> Belum kembali ({countBelumKembali})
+                            <Clock size={16} /> Belum ({countBelumKembali})
                         </button>
                         <button type="button" className={`btn ${activeTab === 'barang' ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44 }} onClick={() => setActiveTab('barang')}>
                             <Package size={16} /> Data barang
@@ -323,14 +324,14 @@ export function PenitipanBarangPage() {
                         </button>
                         {canManage && (
                             <button type="button" className={`btn ${activeTab === 'statistik' ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44 }} onClick={() => setActiveTab('statistik')}>
-                                <BarChart3 size={16} /> Statistik pinjam
+                                <BarChart3 size={16} /> Statistik
                             </button>
                         )}
                     </div>
 
                     {activeTab !== 'statistik' && (
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: '1 1 260px', justifyContent: 'flex-end' }}>
-                            <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: 260 }}>
+                        <div className="penitipan-filters">
+                            <div className="penitipan-search-wrap">
                                 <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                 <input
                                     type="text"
@@ -338,7 +339,7 @@ export function PenitipanBarangPage() {
                                     placeholder="Cari santri, barang, loker..."
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
-                                    style={{ paddingLeft: 36, minHeight: 44 }}
+                                    style={{ paddingLeft: 36, minHeight: 44, width: '100%' }}
                                 />
                             </div>
                             <select className="form-input" value={kategoriFilter} onChange={e => setKategoriFilter(e.target.value)} style={{ width: 'auto', minHeight: 44 }}>
@@ -352,7 +353,7 @@ export function PenitipanBarangPage() {
                 </div>
 
                 {canManage && (
-                    <form onSubmit={handleRfidSubmit} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--border-light)', alignItems: 'center' }}>
+                    <form onSubmit={handleRfidSubmit} className="penitipan-rfid-form">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>
                             <Wifi size={16} /> Tap RFID (konfirmasi dulu):
                         </div>
@@ -360,25 +361,27 @@ export function PenitipanBarangPage() {
                             ref={rfidInputRef}
                             type="text"
                             className="form-input"
-                            placeholder="Tempel kartu santri untuk cek barang, ambil, atau terima kembali..."
+                            placeholder="Tempel kartu santri untuk cek, ambil, atau kembali..."
                             value={rfidUid}
                             onChange={e => setRfidUid(e.target.value)}
                             disabled={rfidProcessing}
-                            style={{ flex: '1 1 220px', minHeight: 44 }}
+                            style={{ flex: '1 1 200px', minHeight: 44 }}
                         />
-                        <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={rfidProcessing || !rfidUid.trim()}>
-                            {rfidProcessing ? 'Membaca...' : 'Cek kartu'}
-                        </button>
-                        {webNfcSupported && (
-                            <button
-                                type="button"
-                                className={`btn ${nfcListening ? 'btn-primary' : 'btn-ghost'}`}
-                                onClick={toggleNfcScan}
-                                style={{ minHeight: 44, border: '1px solid var(--border)' }}
-                            >
-                                <Smartphone size={16} /> {nfcListening ? 'NFC aktif (stop)' : 'Scan NFC HP'}
+                        <div className="penitipan-rfid-actions">
+                            <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={rfidProcessing || !rfidUid.trim()}>
+                                {rfidProcessing ? 'Membaca...' : 'Cek kartu'}
                             </button>
-                        )}
+                            {webNfcSupported && (
+                                <button
+                                    type="button"
+                                    className={`btn ${nfcListening ? 'btn-primary' : 'btn-ghost'}`}
+                                    onClick={toggleNfcScan}
+                                    style={{ minHeight: 44, border: '1px solid var(--border)' }}
+                                >
+                                    <Smartphone size={16} /> {nfcListening ? 'Stop NFC' : 'Scan NFC'}
+                                </button>
+                            )}
+                        </div>
                     </form>
                 )}
             </div>
@@ -394,71 +397,133 @@ export function PenitipanBarangPage() {
                         <EmptyState message="Semua barang elektronik saat ini sudah dititipkan di pondok." />
                     </div>
                 ) : (
-                    <div className="card" style={{ overflowX: 'auto' }}>
-                        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                            <thead>
-                                <tr>
-                                    <th>Santri</th>
-                                    <th>Barang</th>
-                                    <th>Diambil</th>
-                                    <th>Batas kembali</th>
-                                    <th>Keperluan</th>
-                                    <th>Status</th>
-                                    {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {belumKembaliList.map(item => (
-                                    <tr key={item.id}>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
-                                                <div>
-                                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
-                                                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                                        {[item.desa, item.daerah].filter(Boolean).join(' · ') || '-'}
+                    <>
+                        <div className="card penitipan-desktop-only" style={{ overflowX: 'auto' }}>
+                            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr>
+                                        <th>Santri</th>
+                                        <th>Barang</th>
+                                        <th>Diambil</th>
+                                        <th>Batas kembali</th>
+                                        <th>Keperluan</th>
+                                        <th>Status</th>
+                                        {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {belumKembaliList.map(item => (
+                                        <tr key={item.id}>
+                                            <td>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
+                                                    <div>
+                                                        <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
+                                                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                            {[item.desa, item.daerah].filter(Boolean).join(' · ') || '-'}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div style={{ fontWeight: 600 }}>{item.label_barang}</div>
-                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                                {item.kategori_nama}{item.kode_loker ? ` · Loker ${item.kode_loker}` : ''}
-                                            </div>
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                            <div>{item.waktu_ambil} WIB</div>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Durasi: {formatDurasi(item.durasi_berjalan_menit)}</div>
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                            {item.estimasi_kembali ? `${item.estimasi_kembali} WIB` : '-'}
-                                        </td>
-                                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{item.keperluan || '-'}</td>
-                                        <td>
-                                            {item.is_overdue ? (
-                                                <Badge variant="error"><AlertTriangle size={12} style={{ marginRight: 4 }} /> Terlambat</Badge>
-                                            ) : (
-                                                <Badge variant="warning">Belum kembali</Badge>
-                                            )}
-                                        </td>
-                                        {canManage && (
-                                            <td style={{ textAlign: 'right' }}>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-primary"
-                                                    style={{ minHeight: 44 }}
-                                                    onClick={() => { setActionLog(item); setActionBarang(null); setActionMode('kembali'); }}
-                                                >
-                                                    <CheckCircle2 size={16} /> Terima kembali
-                                                </button>
                                             </td>
+                                            <td>
+                                                <div style={{ fontWeight: 600 }}>{item.label_barang}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                    {item.kategori_nama}{item.kode_loker ? ` · Loker ${item.kode_loker}` : ''}
+                                                </div>
+                                            </td>
+                                            <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
+                                                <div>{item.waktu_ambil} WIB</div>
+                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Durasi: {formatDurasi(item.durasi_berjalan_menit)}</div>
+                                            </td>
+                                            <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
+                                                {item.estimasi_kembali ? `${item.estimasi_kembali} WIB` : '-'}
+                                            </td>
+                                            <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{item.keperluan || '-'}</td>
+                                            <td>
+                                                {item.is_overdue ? (
+                                                    <Badge variant="error"><AlertTriangle size={12} style={{ marginRight: 4 }} /> Terlambat</Badge>
+                                                ) : (
+                                                    <Badge variant="warning">Belum kembali</Badge>
+                                                )}
+                                            </td>
+                                            {canManage && (
+                                                <td style={{ textAlign: 'right' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-primary"
+                                                        style={{ minHeight: 44 }}
+                                                        onClick={() => { setActionLog(item); setActionBarang(null); setActionMode('kembali'); }}
+                                                    >
+                                                        <CheckCircle2 size={16} /> Terima kembali
+                                                    </button>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="penitipan-card-list penitipan-mobile-only">
+                            {belumKembaliList.map(item => (
+                                <div key={item.id} className="card penitipan-item-card">
+                                    <div className="penitipan-item-head">
+                                        <div className="penitipan-item-identity">
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} />
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.santri_nama}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                    {item.label_barang}{item.kode_loker ? ` · Loker ${item.kode_loker}` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div style={{ flexShrink: 0 }}>
+                                            {item.is_overdue ? (
+                                                <Badge variant="error">Terlambat</Badge>
+                                            ) : (
+                                                <Badge variant="warning">Dipinjam</Badge>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="penitipan-item-meta">
+                                        <div>
+                                            <span className="penitipan-meta-label">Diambil</span>
+                                            <span>{item.waktu_ambil}</span>
+                                        </div>
+                                        <div>
+                                            <span className="penitipan-meta-label">Durasi</span>
+                                            <span>{formatDurasi(item.durasi_berjalan_menit)}</span>
+                                        </div>
+                                        <div>
+                                            <span className="penitipan-meta-label">Batas kembali</span>
+                                            <span>{item.estimasi_kembali || '-'}</span>
+                                        </div>
+                                        <div>
+                                            <span className="penitipan-meta-label">Jenis</span>
+                                            <span>{item.kategori_nama}</span>
+                                        </div>
+                                        {item.keperluan && (
+                                            <div className="penitipan-meta-span">
+                                                <span className="penitipan-meta-label">Keperluan</span>
+                                                <span>{item.keperluan}</span>
+                                            </div>
                                         )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </div>
+                                    {canManage && (
+                                        <div className="penitipan-item-actions">
+                                            <button
+                                                type="button"
+                                                className="btn btn-primary"
+                                                style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                                                onClick={() => { setActionLog(item); setActionBarang(null); setActionMode('kembali'); }}
+                                            >
+                                                <CheckCircle2 size={16} /> Terima kembali
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </>
                 )
             ) : activeTab === 'barang' ? (
                 barangList.length === 0 ? (
@@ -466,130 +531,249 @@ export function PenitipanBarangPage() {
                         <EmptyState message="Belum ada barang titipan terdaftar." />
                     </div>
                 ) : (
-                    <div className="card" style={{ overflowX: 'auto' }}>
-                        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                            <thead>
-                                <tr>
-                                    <th>Santri</th>
-                                    <th>Barang</th>
-                                    <th>Loker</th>
-                                    <th>Status</th>
-                                    {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {barangList.map(item => (
-                                    <tr key={item.id}>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
-                                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
+                    <>
+                        <div className="card penitipan-desktop-only" style={{ overflowX: 'auto' }}>
+                            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr>
+                                        <th>Santri</th>
+                                        <th>Barang</th>
+                                        <th>Loker</th>
+                                        <th>Status</th>
+                                        {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {barangList.map(item => (
+                                        <tr key={item.id}>
+                                            <td>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
+                                                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div style={{ fontWeight: 600 }}>{item.label_barang}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{item.kategori_nama}</div>
+                                            </td>
+                                            <td style={{ fontSize: 13 }}>{item.kode_loker || '-'}</td>
+                                            <td>
+                                                <Badge variant={item.status === 'diambil' ? 'warning' : 'success'}>
+                                                    {item.status === 'diambil' ? 'Diambil' : 'Dititipkan'}
+                                                </Badge>
+                                            </td>
+                                            {canManage && (
+                                                <td style={{ textAlign: 'right' }}>
+                                                    <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                                        {item.status === 'dititipkan' ? (
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-primary"
+                                                                style={{ minHeight: 44 }}
+                                                                onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('ambil'); }}
+                                                            >
+                                                                <ArrowUpRight size={15} /> Ambil
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-primary"
+                                                                style={{ minHeight: 44 }}
+                                                                onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('kembali'); }}
+                                                            >
+                                                                <ArrowDownLeft size={15} /> Kembali
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-ghost"
+                                                            aria-label={`Edit ${item.label_barang}`}
+                                                            style={{ width: 44, height: 44, padding: 0 }}
+                                                            onClick={() => { setEditingBarang(item); setBarangModalOpen(true); }}
+                                                        >
+                                                            <Edit3 size={16} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-ghost"
+                                                            aria-label={`Hapus ${item.label_barang}`}
+                                                            style={{ width: 44, height: 44, padding: 0, color: 'var(--danger-fg)' }}
+                                                            onClick={() => handleDeleteBarang(item)}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="penitipan-card-list penitipan-mobile-only">
+                            {barangList.map(item => (
+                                <div key={item.id} className="card penitipan-item-card">
+                                    <div className="penitipan-item-head">
+                                        <div className="penitipan-item-identity">
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} />
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.santri_nama}</div>
+                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                    {item.label_barang}
+                                                </div>
                                             </div>
-                                        </td>
-                                        <td>
-                                            <div style={{ fontWeight: 600 }}>{item.label_barang}</div>
-                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{item.kategori_nama}</div>
-                                        </td>
-                                        <td style={{ fontSize: 13 }}>{item.kode_loker || '-'}</td>
-                                        <td>
+                                        </div>
+                                        <div style={{ flexShrink: 0 }}>
                                             <Badge variant={item.status === 'diambil' ? 'warning' : 'success'}>
                                                 {item.status === 'diambil' ? 'Diambil' : 'Dititipkan'}
                                             </Badge>
-                                        </td>
-                                        {canManage && (
-                                            <td style={{ textAlign: 'right' }}>
-                                                <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                                    {item.status === 'dititipkan' ? (
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-primary"
-                                                            style={{ minHeight: 44 }}
-                                                            onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('ambil'); }}
-                                                        >
-                                                            <ArrowUpRight size={15} /> Ambil
-                                                        </button>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-primary"
-                                                            style={{ minHeight: 44 }}
-                                                            onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('kembali'); }}
-                                                        >
-                                                            <ArrowDownLeft size={15} /> Kembali
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-ghost"
-                                                        aria-label={`Edit ${item.label_barang}`}
-                                                        style={{ width: 44, height: 44, padding: 0 }}
-                                                        onClick={() => { setEditingBarang(item); setBarangModalOpen(true); }}
-                                                    >
-                                                        <Edit3 size={16} />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-ghost"
-                                                        aria-label={`Hapus ${item.label_barang}`}
-                                                        style={{ width: 44, height: 44, padding: 0, color: 'var(--danger-fg)' }}
-                                                        onClick={() => handleDeleteBarang(item)}
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </div>
+                                    <div className="penitipan-item-meta">
+                                        <div>
+                                            <span className="penitipan-meta-label">Jenis</span>
+                                            <span>{item.kategori_nama}</span>
+                                        </div>
+                                        <div>
+                                            <span className="penitipan-meta-label">Loker</span>
+                                            <span>{item.kode_loker || '-'}</span>
+                                        </div>
+                                    </div>
+                                    {canManage && (
+                                        <div className="penitipan-item-actions">
+                                            {item.status === 'dititipkan' ? (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-primary"
+                                                    style={{ minHeight: 44, flex: 1, justifyContent: 'center' }}
+                                                    onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('ambil'); }}
+                                                >
+                                                    <ArrowUpRight size={15} /> Ambil
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-primary"
+                                                    style={{ minHeight: 44, flex: 1, justifyContent: 'center' }}
+                                                    onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('kembali'); }}
+                                                >
+                                                    <ArrowDownLeft size={15} /> Kembali
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost"
+                                                aria-label={`Edit ${item.label_barang}`}
+                                                style={{ width: 44, height: 44, padding: 0, border: '1px solid var(--border)' }}
+                                                onClick={() => { setEditingBarang(item); setBarangModalOpen(true); }}
+                                            >
+                                                <Edit3 size={16} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-ghost"
+                                                aria-label={`Hapus ${item.label_barang}`}
+                                                style={{ width: 44, height: 44, padding: 0, color: 'var(--danger-fg)', border: '1px solid var(--border)' }}
+                                                onClick={() => handleDeleteBarang(item)}
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </>
                 )
             ) : logsList.length === 0 ? (
                 <div className="card" style={{ padding: 24 }}>
                     <EmptyState message="Belum ada riwayat penitipan dan pengambilan barang." />
                 </div>
             ) : (
-                <div className="card" style={{ overflowX: 'auto' }}>
-                    <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr>
-                                <th>Santri</th>
-                                <th>Barang</th>
-                                <th>Waktu ambil</th>
-                                <th>Waktu kembali</th>
-                                <th>Durasi</th>
-                                <th>Keperluan</th>
-                                <th>Metode</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {logsList.map(log => (
-                                <tr key={log.id}>
-                                    <td style={{ fontWeight: 600 }}>{log.santri_nama}</td>
-                                    <td>
-                                        <div>{log.label_barang}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{log.kategori_nama}</div>
-                                    </td>
-                                    <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{log.waktu_ambil} WIB</td>
-                                    <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                        {log.waktu_kembali ? `${log.waktu_kembali} WIB` : <Badge variant="warning">Belum kembali</Badge>}
-                                    </td>
-                                    <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                        {log.status === 'dikembalikan' ? formatDurasi(log.durasi_menit) : '-'}
-                                        {log.terlambat === 1 && (
-                                            <div style={{ marginTop: 2 }}><Badge variant="error">Telat</Badge></div>
-                                        )}
-                                    </td>
-                                    <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{log.keperluan || '-'}</td>
-                                    <td style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                                        {log.metode_ambil}{log.metode_kembali ? ` / ${log.metode_kembali}` : ''}
-                                    </td>
+                <>
+                    <div className="card penitipan-desktop-only" style={{ overflowX: 'auto' }}>
+                        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                            <thead>
+                                <tr>
+                                    <th>Santri</th>
+                                    <th>Barang</th>
+                                    <th>Waktu ambil</th>
+                                    <th>Waktu kembali</th>
+                                    <th>Durasi</th>
+                                    <th>Keperluan</th>
+                                    <th>Metode</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                {logsList.map(log => (
+                                    <tr key={log.id}>
+                                        <td style={{ fontWeight: 600 }}>{log.santri_nama}</td>
+                                        <td>
+                                            <div>{log.label_barang}</div>
+                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{log.kategori_nama}</div>
+                                        </td>
+                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{log.waktu_ambil} WIB</td>
+                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
+                                            {log.waktu_kembali ? `${log.waktu_kembali} WIB` : <Badge variant="warning">Belum kembali</Badge>}
+                                        </td>
+                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
+                                            {log.status === 'dikembalikan' ? formatDurasi(log.durasi_menit) : '-'}
+                                            {log.terlambat === 1 && (
+                                                <div style={{ marginTop: 2 }}><Badge variant="error">Telat</Badge></div>
+                                            )}
+                                        </td>
+                                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{log.keperluan || '-'}</td>
+                                        <td style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                            {log.metode_ambil}{log.metode_kembali ? ` / ${log.metode_kembali}` : ''}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="penitipan-card-list penitipan-mobile-only">
+                        {logsList.map(log => (
+                            <div key={log.id} className="card penitipan-item-card">
+                                <div className="penitipan-item-head">
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15 }}>{log.santri_nama}</div>
+                                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{log.label_barang} · {log.kategori_nama}</div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 0 }}>
+                                        {log.terlambat === 1 && <Badge variant="error">Telat</Badge>}
+                                        <Badge variant={log.status === 'dikembalikan' ? 'success' : 'warning'}>
+                                            {log.status === 'dikembalikan' ? 'Kembali' : 'Dipinjam'}
+                                        </Badge>
+                                    </div>
+                                </div>
+                                <div className="penitipan-item-meta">
+                                    <div>
+                                        <span className="penitipan-meta-label">Ambil</span>
+                                        <span>{log.waktu_ambil}</span>
+                                    </div>
+                                    <div>
+                                        <span className="penitipan-meta-label">Kembali</span>
+                                        <span>{log.waktu_kembali || '-'}</span>
+                                    </div>
+                                    <div>
+                                        <span className="penitipan-meta-label">Durasi</span>
+                                        <span>{log.status === 'dikembalikan' ? formatDurasi(log.durasi_menit) : '-'}</span>
+                                    </div>
+                                    <div>
+                                        <span className="penitipan-meta-label">Metode</span>
+                                        <span style={{ textTransform: 'uppercase' }}>{log.metode_ambil}{log.metode_kembali ? ` / ${log.metode_kembali}` : ''}</span>
+                                    </div>
+                                    {log.keperluan && (
+                                        <div className="penitipan-meta-span">
+                                            <span className="penitipan-meta-label">Keperluan</span>
+                                            <span>{log.keperluan}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </>
             )}
 
             <RfidConfirmModal
