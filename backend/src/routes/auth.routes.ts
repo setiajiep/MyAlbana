@@ -4,17 +4,7 @@ import { signJWT } from '../utils/jwt';
 import { hashPassword, comparePassword } from '../utils/password';
 import { successResponse, errorResponse } from '../utils/response';
 import { authMiddleware, requireRole, parsePermissions } from '../middleware/auth.middleware';
-import { sendEmail } from '../utils/email';
 import { normalizeWaNumber, sendWaOtp } from '../utils/whatsapp';
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
 
 const auth = new Hono<{ Bindings: Env }>();
 const PERSISTENT_SESSION_SECONDS = 10 * 365 * 24 * 60 * 60; // 10 tahun (sampai logout manual)
@@ -359,7 +349,7 @@ auth.post('/forgot-password', async (c) => {
             return errorResponse(c, 'Validation Error', 'Email atau nomor WhatsApp wajib diisi', 422);
         }
 
-        const genericMessage = 'Jika email atau nomor WhatsApp terdaftar, link reset password telah dikirim';
+        const genericMessage = 'Jika email atau nomor WhatsApp terdaftar, link reset password telah dikirim ke WhatsApp Anda';
         const isEmail = rawInput.includes('@');
 
         let user: {
@@ -434,57 +424,32 @@ auth.post('/forgot-password', async (c) => {
 
         const baseUrl = (c.env.FRONTEND_URL || 'https://ponpesburhanalbana.web.id').replace(/\/+$/, '');
         const resetLink = `${baseUrl}/reset-password/${token}`;
-        const safeName = escapeHtml(user.name);
         const waTarget = [user.guru_wa, user.santri_hp, user.santri_wa, user.wali_wa]
             .map((v) => normalizeWaNumber(v))
             .find((v): v is string => Boolean(v));
 
-        const tasks: Promise<unknown>[] = [
-            sendEmail({
-                to: user.email,
-                toName: user.name,
-                subject: 'Reset Password MyAlbana',
-                fromEmail: c.env.EMAIL_FROM,
-                fromName: c.env.EMAIL_FROM_NAME,
-                apiKey: c.env.RESEND_API_KEY,
-                content: `
-                    <div style="font-family: sans-serif; padding: 20px; color: #333;">
-                        <h2>Halo, ${safeName}</h2>
-                        <p>Kami menerima permintaan untuk mereset password akun MyAlbana Anda.</p>
-                        <p>Silakan klik tombol di bawah ini untuk melanjutkan:</p>
-                        <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #3b82f6; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 20px 0;">Reset Password Saya</a>
-                        <p>Link ini akan kadaluarsa dalam 1 jam.</p>
-                        <p>Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini.</p>
-                        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                        <p style="font-size: 12px; color: #666;">MyAlbana - Sistem Manajemen Pondok Pesantren</p>
-                    </div>
-                `,
-            }),
-        ];
-
-        if (waTarget) {
-            const waMessage = [
-                'Assalamualaikum warahmatullahi wabarakatuh,',
-                '',
-                `Halo *${user.name}*,`,
-                'Kami menerima permintaan reset password untuk akun MyAlbana Anda.',
-                '',
-                'Silakan buka link berikut untuk membuat password baru (berlaku 1 jam):',
-                resetLink,
-                '',
-                'Jika Anda tidak meminta reset password, abaikan pesan ini.',
-                '',
-                'MyAlbana - PP Burhan Albana',
-            ].join('\n');
-            tasks.push(sendWaOtp(c.env, waTarget, waMessage));
+        if (!waTarget) {
+            console.log(`[PASSWORD RESET] user_id=${user.id} wa_sent=false wa_missing=true`);
+            return successResponse(c, null, genericMessage);
         }
 
-        const results = await Promise.allSettled(tasks);
-        const emailResult = results[0]?.status === 'fulfilled' ? (results[0].value as { success?: boolean; error?: unknown }) : null;
-        const waResult = results[1]?.status === 'fulfilled' ? (results[1].value as { sent?: boolean; error?: string }) : null;
+        const waMessage = [
+            'Assalamualaikum warahmatullahi wabarakatuh,',
+            '',
+            `Halo *${user.name}*,`,
+            'Kami menerima permintaan reset password untuk akun MyAlbana Anda.',
+            '',
+            'Silakan buka link berikut untuk membuat password baru (berlaku 1 jam):',
+            resetLink,
+            '',
+            'Jika Anda tidak meminta reset password, abaikan pesan ini.',
+            '',
+            'MyAlbana - PP Burhan Albana',
+        ].join('\n');
 
+        const waResult = await sendWaOtp(c.env, waTarget, waMessage);
         console.log(
-            `[PASSWORD RESET] user_id=${user.id} email_sent=${Boolean(emailResult?.success)} wa_sent=${Boolean(waResult?.sent)}${waTarget ? '' : ' wa_missing=true'}`
+            `[PASSWORD RESET] user_id=${user.id} wa_sent=${Boolean(waResult.sent)}${waResult.error ? ` err=${waResult.error}` : ''}`
         );
 
         return successResponse(c, null, genericMessage);

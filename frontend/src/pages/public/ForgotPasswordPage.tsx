@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
                             Lupa Password
                         </h1>
                         <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500 }}>
-                            Masukkan email atau nomor WhatsApp terdaftar untuk reset password
+                            Masukkan nomor WhatsApp atau email terdaftar untuk menerima link reset via WhatsApp
                         </p>
                     </div>
 
@@ -87,7 +87,7 @@ export function ForgotPasswordPage() {
                                 Permintaan Terkirim
                             </h3>
                             <p style={{ fontSize: 14, color: '#166534', marginBottom: 24 }}>
-                                Jika email atau nomor WhatsApp Anda terdaftar, link reset password telah dikirim melalui email dan/atau WhatsApp.
+                                Jika nomor WhatsApp atau email Anda terdaftar, link reset password telah dikirim melalui WhatsApp.
                             </p>
                             <button
                                 onClick={() => navigate('/login')}
@@ -121,7 +121,7 @@ export function ForgotPasswordPage() {
                                     />
                                 </div>
                                 <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 4 }}>
-                                    Link reset dikirim ke email dan WhatsApp yang terhubung dengan akun.
+                                    Link reset dikirim ke nomor WhatsApp yang terhubung dengan akun.
                                 </span>
                             </div>
 
