@@ -441,13 +441,14 @@ export function GuruPage() {
                         </div>
                         {editTarget && (
                             <div className="form-group guru-form-group">
-                                <label className="form-label guru-form-label" htmlFor="guru-email-readonly">Email</label>
+                                <label className="form-label form-required guru-form-label" htmlFor="guru-email-edit">Email (Login)</label>
                                 <input
-                                    id="guru-email-readonly"
+                                    id="guru-email-edit"
                                     type="email"
-                                    disabled
-                                    className="form-input guru-form-input-readonly"
+                                    className="form-input guru-form-input"
                                     value={form.email}
+                                    onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+                                    required
                                 />
                             </div>
                         )}

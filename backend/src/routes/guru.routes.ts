@@ -263,9 +263,14 @@ guru.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
     const body = await c.req.json();
     const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
     const nomor_whatsapp = typeof body.nomor_whatsapp === 'string' ? body.nomor_whatsapp.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
 
     if (!nama) {
         return errorResponse(c, 'Validation Error', 'Nama lengkap wajib diisi', 422);
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return errorResponse(c, 'Validation Error', 'Format email tidak valid', 422);
     }
 
     const existing = await c.env.DB.prepare('SELECT id, user_id FROM guru WHERE id = ?')
@@ -278,10 +283,23 @@ guru.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
     ];
 
     if (existing.user_id) {
-        stmts.push(
-            c.env.DB.prepare("UPDATE users SET name=?, updated_at=datetime('now') WHERE id=?")
-                .bind(nama, existing.user_id)
-        );
+        if (email) {
+            const emailTaken = await c.env.DB.prepare(
+                'SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?'
+            ).bind(email, existing.user_id).first<{ id: number }>();
+            if (emailTaken) {
+                return errorResponse(c, 'Email already exists', 'Email sudah digunakan oleh akun lain', 400);
+            }
+            stmts.push(
+                c.env.DB.prepare("UPDATE users SET name=?, email=?, updated_at=datetime('now') WHERE id=?")
+                    .bind(nama, email, existing.user_id)
+            );
+        } else {
+            stmts.push(
+                c.env.DB.prepare("UPDATE users SET name=?, updated_at=datetime('now') WHERE id=?")
+                    .bind(nama, existing.user_id)
+            );
+        }
     }
 
     // Only replace kitab_assignments when explicitly provided as an array
