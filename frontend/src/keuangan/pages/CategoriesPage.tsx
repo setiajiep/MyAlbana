@@ -253,22 +253,25 @@ export default function CategoriesPage() {
         </header>
 
         {/* Compact Summary Strip */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
-          <div className="bg-surface border border-line rounded-2xl p-4 sm:px-5 sm:py-4">
-            <p className="text-[11px] sm:text-xs font-medium text-ink-muted">Total kategori</p>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="bg-surface border border-line rounded-2xl p-3 sm:px-5 sm:py-4 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-ink-muted truncate">
+              <span className="sm:hidden">Total</span>
+              <span className="hidden sm:inline">Total kategori</span>
+            </p>
             <p className="text-xl sm:text-2xl font-bold text-ink tabular-nums mt-1">{counts.total}</p>
           </div>
-          <div className="bg-surface border border-line rounded-2xl p-4 sm:px-5 sm:py-4">
-            <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5">
+          <div className="bg-surface border border-line rounded-2xl p-3 sm:px-5 sm:py-4 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-brand flex-shrink-0" />
-              Pemasukan
+              <span className="truncate">Pemasukan</span>
             </p>
             <p className="text-xl sm:text-2xl font-bold text-brand-solid tabular-nums mt-1">{counts.income}</p>
           </div>
-          <div className="bg-surface border border-line rounded-2xl p-4 sm:px-5 sm:py-4">
-            <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5">
+          <div className="bg-surface border border-line rounded-2xl p-3 sm:px-5 sm:py-4 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-rose-500 flex-shrink-0" />
-              Pengeluaran
+              <span className="truncate">Pengeluaran</span>
             </p>
             <p className="text-xl sm:text-2xl font-bold text-rose-700 tabular-nums mt-1">{counts.expense}</p>
           </div>
@@ -277,15 +280,15 @@ export default function CategoriesPage() {
         {/* Main Card: Toolbar + Table / List */}
         <section className="bg-surface border border-line rounded-2xl overflow-hidden shadow-xs">
           {/* Toolbar */}
-          <div className="p-4 sm:px-5 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
+          <div className="p-3.5 sm:p-4 sm:px-5 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="relative w-full md:flex-1 md:max-w-md">
               <Search size={16} className="text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama kategori…"
-                className="w-full min-h-[40px] pl-10 pr-9 py-2 bg-canvas border border-line rounded-xl text-xs sm:text-sm text-ink placeholder:text-ink-muted outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors"
+                className="w-full min-h-[42px] pl-10 pr-9 py-2 bg-canvas border border-line rounded-xl text-xs sm:text-sm text-ink placeholder:text-ink-muted outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -299,7 +302,7 @@ export default function CategoriesPage() {
               )}
             </div>
 
-            <div className="inline-flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line self-start md:self-auto">
+            <div className="grid grid-cols-3 md:inline-flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line w-full md:w-auto">
               {tabs.map((tab) => {
                 const active = activeTab === tab.key;
                 return (
@@ -308,15 +311,15 @@ export default function CategoriesPage() {
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
                     className={cn(
-                      'min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
+                      'min-h-[44px] md:min-h-[36px] px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer min-w-0',
                       active
                         ? 'bg-surface text-ink shadow-xs border border-line'
                         : 'text-ink-secondary hover:text-ink border border-transparent'
                     )}
                   >
-                    <span>{tab.label}</span>
+                    <span className="truncate max-w-full">{tab.label}</span>
                     <span className={cn(
-                      'text-[11px] tabular-nums px-1.5 py-0.5 rounded-md',
+                      'text-[10px] sm:text-[11px] tabular-nums leading-none px-1.5 py-0.5 rounded-md',
                       active ? 'bg-surface-subtle text-ink-secondary' : 'text-ink-muted'
                     )}>
                       {tab.count}
