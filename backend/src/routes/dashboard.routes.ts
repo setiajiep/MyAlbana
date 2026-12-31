@@ -140,6 +140,8 @@ dashboard.get('/stats', authMiddleware, async (c) => {
             const logged = maxPageMap.get(`${kg.guru_id}_${jilidNum}`) || 0;
             if (logged >= sp) {
                 entry.completed_pages += Math.min(ep, logged) - sp + 1;
+            } else if (sp > 1 && logged > 0) {
+                entry.completed_pages += Math.min(segTotal, logged);
             }
             guruMap.set(kg.guru_id, entry);
         }
