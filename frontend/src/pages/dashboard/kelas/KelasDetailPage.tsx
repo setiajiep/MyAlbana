@@ -218,13 +218,25 @@ export function KelasDetailPage() {
     const { toasts, addToast, removeToast } = useToast();
 
     const urlTab = searchParams.get('tab') as TabType | null;
-    const [activeTab, setActiveTab] = useState<TabType>(urlTab || 'overview');
+    const [activeTab, setActiveTab] = useState<TabType>((urlTab && urlTab !== 'absensi' && urlTab !== 'jurnal') ? urlTab : 'overview');
 
     useEffect(() => {
+        if (urlTab === 'absensi') {
+            navigate(`/dashboard/absensi?kelas_id=${kelasId}`, { replace: true });
+            return;
+        }
+        if (urlTab === 'jurnal') {
+            if (user?.role === 'admin' || user?.role === 'guru') {
+                navigate(`/dashboard/jurnal?kelas_id=${kelasId}`, { replace: true });
+                return;
+            }
+            setActiveTab('overview');
+            return;
+        }
         if (urlTab) {
             setActiveTab(urlTab);
         }
-    }, [urlTab]);
+    }, [urlTab, kelasId, navigate, user?.role]);
     const [kelasData, setKelasData] = useState<KelasInfo | null>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -897,24 +909,6 @@ export function KelasDetailPage() {
                         badge={progressData.guru.length > 0 ? `${progressData.guru.length}` : undefined}
                         footerText="Lihat Progres"
                         onClick={() => setActiveTab('progres_guru')}
-                    />
-                    <HubCardPremium
-                        icon={<ClipboardList size={28} />}
-                        glowColor="rgba(245, 158, 11, 0.4)"
-                        iconBg="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"
-                        title="Absensi Santri"
-                        badge={absensiHistory.length > 0 ? `${new Set(absensiHistory.map((a: AbsensiHistoryItem) => `${a.tanggal}__${a.sesi_id ?? a.nama_sesi}`)).size} Sesi` : undefined}
-                        footerText={(isAdmin || isGuru) ? "Kelola Absen" : "Lihat Kehadiran"}
-                        onClick={() => setActiveTab('absensi')}
-                    />
-                    <HubCardPremium
-                        icon={<BookMarkedIcon size={28} />}
-                        glowColor="rgba(20, 184, 166, 0.4)"
-                        iconBg="linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)"
-                        title="Jurnal Pengajian"
-                        badge={jurnalHistory.length > 0 ? `${jurnalHistory.length}` : undefined}
-                        footerText="Buka Jurnal"
-                        onClick={() => setActiveTab('jurnal')}
                     />
                     <HubCardPremium
                         icon={<TrendingUp size={28} />}
