@@ -9,8 +9,9 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
-import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle, ShieldCheck, KeyRound, Copy, Smartphone } from 'lucide-react';
-import type { Santri, RekapAbsensi } from '../../types/models';
+import { ClipboardList, Clock, CalendarDays, Landmark, ArrowLeft, BarChart3, Check, Search, MessageSquare, Wifi, Link2, LayoutGrid, ListChecks, AlertTriangle, Table2, Lock, FileEdit, Trash2, CheckCircle2, XCircle, ShieldCheck, KeyRound, Copy, Smartphone, ChevronLeft, ChevronRight } from 'lucide-react';
+import { RekapHarianView } from '../../components/absensi/RekapHarianView';
+import type { Santri, RekapAbsensi, RekapHarianResponse } from '../../types/models';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 type AbsenStatus = 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti';
@@ -139,6 +140,20 @@ interface WindowWithNfcAndAudio extends Window {
     NDEFReader?: new () => NDEFReaderLike;
 }
 
+function getWibToday(): string {
+    return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().split('T')[0];
+}
+
+function shiftIsoDate(iso: string, deltaDays: number): string {
+    const dt = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(dt.getTime())) return iso;
+    dt.setDate(dt.getDate() + deltaDays);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
 function isSesiScheduledOnDate(sesi: Pick<SesiOption, 'jadwal_tipe' | 'jadwal_nilai'> | null | undefined, isoDate: string): boolean {
     const tipe = sesi?.jadwal_tipe || 'harian';
     const raw = String(sesi?.jadwal_nilai || '').trim();
@@ -183,9 +198,11 @@ export function AbsensiPage() {
 
     // Rekap state
     const [rekap, setRekap] = useState<RekapAbsensi[]>([]);
+    const [rekapHarian, setRekapHarian] = useState<RekapHarianResponse | null>(null);
+    const [rekapTanggal, setRekapTanggal] = useState(searchParams.get('tanggal') || getWibToday());
     const [bulan, setBulan] = useState(new Date().toISOString().substring(0, 7));
     const [rekapLoading, setRekapLoading] = useState(false);
-    const [rekapView, setRekapView] = useState<'kartu' | 'heatmap' | 'atensi'>('kartu');
+    const [rekapView, setRekapView] = useState<'harian' | 'kartu' | 'heatmap' | 'atensi'>('harian');
     const [rekapRange, setRekapRange] = useState<'bulan' | '7d' | '30d'>('bulan');
     const [atensiThreshold, setAtensiThreshold] = useState<number>(70);
     const [heatmapSesi, setHeatmapSesi] = useState<HeatmapSesiCol[]>([]);
@@ -338,6 +355,14 @@ export function AbsensiPage() {
     const fetchRekap = useCallback(async () => {
         setRekapLoading(true);
         try {
+            if (rekapView === 'harian') {
+                const params: Record<string, string> = { tanggal: rekapTanggal };
+                if (kelasId) params.kelas_id = kelasId.toString();
+                const daily = await absensiService.getRekapHarian(params);
+                setRekapHarian(daily || null);
+                return;
+            }
+
             const params: Record<string, string> = {};
             if (rekapRange === 'bulan') {
                 params.bulan = bulan;
@@ -361,7 +386,7 @@ export function AbsensiPage() {
             }
         } catch { addToast('error', 'Gagal memuat rekap'); }
         finally { setRekapLoading(false); }
-    }, [rekapRange, bulan, kelasId, canInput, rekapView, addToast]);
+    }, [rekapRange, rekapTanggal, bulan, kelasId, canInput, rekapView, addToast]);
 
     useEffect(() => { if (canInput && kelasId) fetchSantriInKelas(); }, [canInput, kelasId, fetchSantriInKelas]);
     useEffect(() => {
@@ -891,6 +916,33 @@ export function AbsensiPage() {
                                 <CalendarDays size={14} style={{ color: 'var(--primary)' }} /> Tanggal
                             </label>
                             <input type="date" className="form-input" style={{ background: '#f8fafc' }} value={tanggal} onChange={e => setTanggal(e.target.value)} />
+                        </div>
+                    ) : tab === 'rekap' && rekapView === 'harian' ? (
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <CalendarDays size={14} style={{ color: 'var(--primary)' }} /> Tanggal rekap
+                            </label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <button
+                                    type="button"
+                                    aria-label="Hari sebelumnya"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => setRekapTanggal(prev => shiftIsoDate(prev, -1))}
+                                    style={{ minWidth: 38, minHeight: 38, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+                                <input type="date" className="form-input" style={{ background: '#f8fafc', flex: 1 }} value={rekapTanggal} onChange={e => setRekapTanggal(e.target.value)} />
+                                <button
+                                    type="button"
+                                    aria-label="Hari berikutnya"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => setRekapTanggal(prev => shiftIsoDate(prev, 1))}
+                                    style={{ minWidth: 38, minHeight: 38, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                                >
+                                    <ChevronRight size={16} />
+                                </button>
+                            </div>
                         </div>
                     ) : (
                         <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1785,71 +1837,83 @@ export function AbsensiPage() {
                 </div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {canInput && (
-                        <div className="card" style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                            <div style={{ display: 'inline-flex', padding: 3, borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
-                                {([
-                                    { id: 'kartu' as const, label: 'Kartu', icon: <LayoutGrid size={14} /> },
+                    <div className="card" style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <div style={{ display: 'inline-flex', flexWrap: 'wrap', padding: 3, borderRadius: 10, background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                            {([
+                                { id: 'harian' as const, label: 'Harian', icon: <CalendarDays size={14} /> },
+                                { id: 'kartu' as const, label: 'Kartu', icon: <LayoutGrid size={14} /> },
+                                ...(canInput ? [
                                     { id: 'heatmap' as const, label: 'Heatmap', icon: <Table2 size={14} /> },
                                     { id: 'atensi' as const, label: 'Atensi', icon: <AlertTriangle size={14} /> },
-                                ]).map(v => (
-                                    <button
-                                        key={v.id}
-                                        type="button"
-                                        onClick={() => setRekapView(v.id)}
-                                        style={{
-                                            minHeight: 38, padding: '6px 12px', borderRadius: 8, fontSize: 13, fontWeight: 700,
-                                            display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer',
-                                            background: rekapView === v.id ? 'var(--primary)' : 'transparent',
-                                            color: rekapView === v.id ? 'var(--ivory)' : 'var(--text-secondary)'
-                                        }}
-                                    >
-                                        {v.icon} {v.label}
-                                    </button>
-                                ))}
-                            </div>
+                                ] : []),
+                            ]).map(v => (
+                                <button
+                                    key={v.id}
+                                    type="button"
+                                    onClick={() => setRekapView(v.id)}
+                                    style={{
+                                        minHeight: 38, padding: '6px 12px', borderRadius: 8, fontSize: 13, fontWeight: 700,
+                                        display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer',
+                                        background: rekapView === v.id ? 'var(--primary)' : 'transparent',
+                                        color: rekapView === v.id ? 'var(--ivory)' : 'var(--text-secondary)'
+                                    }}
+                                >
+                                    {v.icon} {v.label}
+                                </button>
+                            ))}
+                        </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                {(rekapView === 'heatmap' || rekapView === 'atensi') && (
-                                    <div style={{ display: 'inline-flex', gap: 4 }}>
-                                        {([
-                                            { id: 'bulan' as const, label: 'Bulanan' },
-                                            { id: '7d' as const, label: '7 Hari' },
-                                            { id: '30d' as const, label: '30 Hari' },
-                                        ]).map(rg => (
-                                            <button
-                                                key={rg.id}
-                                                type="button"
-                                                onClick={() => setRekapRange(rg.id)}
-                                                className="btn btn-secondary btn-sm"
-                                                style={{
-                                                    minHeight: 36,
-                                                    background: rekapRange === rg.id ? 'var(--primary-glow)' : undefined,
-                                                    color: rekapRange === rg.id ? 'var(--primary)' : undefined,
-                                                    borderColor: rekapRange === rg.id ? 'var(--primary)' : undefined
-                                                }}
-                                            >
-                                                {rg.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                                <div style={{ position: 'relative', minWidth: 180 }}>
-                                    <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                                    <input
-                                        type="search"
-                                        className="form-input"
-                                        placeholder="Cari nama santri..."
-                                        value={rekapSearch}
-                                        onChange={e => setRekapSearch(e.target.value)}
-                                        style={{ paddingLeft: 32, paddingTop: 6, paddingBottom: 6, fontSize: 13, minHeight: 36, background: 'var(--surface-hover)' }}
-                                    />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            {canInput && (rekapView === 'heatmap' || rekapView === 'atensi') && (
+                                <div style={{ display: 'inline-flex', gap: 4 }}>
+                                    {([
+                                        { id: 'bulan' as const, label: 'Bulanan' },
+                                        { id: '7d' as const, label: '7 Hari' },
+                                        { id: '30d' as const, label: '30 Hari' },
+                                    ]).map(rg => (
+                                        <button
+                                            key={rg.id}
+                                            type="button"
+                                            onClick={() => setRekapRange(rg.id)}
+                                            className="btn btn-secondary btn-sm"
+                                            style={{
+                                                minHeight: 36,
+                                                background: rekapRange === rg.id ? 'var(--primary-glow)' : undefined,
+                                                color: rekapRange === rg.id ? 'var(--primary)' : undefined,
+                                                borderColor: rekapRange === rg.id ? 'var(--primary)' : undefined
+                                            }}
+                                        >
+                                            {rg.label}
+                                        </button>
+                                    ))}
                                 </div>
+                            )}
+                            <div style={{ position: 'relative', minWidth: 180 }}>
+                                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                <input
+                                    type="search"
+                                    className="form-input"
+                                    placeholder="Cari nama santri..."
+                                    value={rekapSearch}
+                                    onChange={e => setRekapSearch(e.target.value)}
+                                    style={{ paddingLeft: 32, paddingTop: 6, paddingBottom: 6, fontSize: 13, minHeight: 36, background: 'var(--surface-hover)' }}
+                                />
                             </div>
                         </div>
-                    )}
+                    </div>
 
-                    {rekapLoading ? (
+                    {rekapView === 'harian' ? (
+                        <RekapHarianView
+                            data={rekapHarian}
+                            loading={rekapLoading}
+                            tanggal={rekapTanggal}
+                            kelasLabel={kelasList.find(k => k.id === kelasId)?.nama_kelas || ''}
+                            search={rekapSearch}
+                            isSesiScheduledOnDate={isSesiScheduledOnDate}
+                            onCopySuccess={(msg) => addToast('success', msg)}
+                            onCopyError={(msg) => addToast('error', msg)}
+                        />
+                    ) : rekapLoading ? (
                         <div className="card" style={{ textAlign: 'center', padding: 40 }}><LoadingSpinner /></div>
                     ) : rekapView === 'heatmap' && canInput ? (
                         heatmapRows.length === 0 ? (

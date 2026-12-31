@@ -96,6 +96,10 @@ export const absensiService = {
         const res = await apiClient.get('/api/absensi/rekap', { params });
         return res.data.data;
     },
+    async getRekapHarian(params?: Record<string, string>) {
+        const res = await apiClient.get('/api/absensi/rekap-harian', { params });
+        return res.data.data;
+    },
     async getHeatmap(params?: Record<string, string>) {
         const res = await apiClient.get('/api/absensi/heatmap', { params });
         return res.data.data;

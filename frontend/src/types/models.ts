@@ -142,3 +142,53 @@ export interface RekapAbsensi {
     cuti?: number;
     total: number;
 }
+
+export interface RekapHarianSesiCol {
+    id: number;
+    nama_sesi: string;
+    jam_mulai: string;
+    jam_selesai: string;
+    jadwal_tipe?: string | null;
+    jadwal_nilai?: string | null;
+}
+
+export interface RekapHarianCounts {
+    hadir: number;
+    izin: number;
+    sakit: number;
+    alfa: number;
+    cuti: number;
+    total: number;
+}
+
+export interface RekapHarianRow {
+    id: number;
+    nama: string;
+    desa?: string | null;
+    daerah?: string | null;
+    hadir: number;
+    izin: number;
+    sakit: number;
+    alfa: number;
+    cuti: number;
+    total: number;
+    by_sesi: Record<number, { status: 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti'; waktu_absen: string | null }>;
+}
+
+export interface RekapHarianResponse {
+    tanggal: string;
+    kelas_id: number | null;
+    sesi: RekapHarianSesiCol[];
+    summary: {
+        total_santri: number;
+        hadir: number;
+        izin: number;
+        sakit: number;
+        alfa: number;
+        cuti: number;
+        total_terisi: number;
+        belum_diabsen: number;
+        per_sesi: Record<number, RekapHarianCounts>;
+    };
+    rows: RekapHarianRow[];
+}

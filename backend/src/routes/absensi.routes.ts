@@ -123,6 +123,166 @@ absensi.get('/rekap', authMiddleware, requireRole('admin', 'guru', 'santri'), as
     return successResponse(c, results.results);
 });
 
+// GET /api/absensi/rekap-harian - Rekap kehadiran harian per santri x sesi
+absensi.get('/rekap-harian', authMiddleware, requireRole('admin', 'guru', 'santri'), async (c) => {
+    const query = c.req.query();
+    const wibToday = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const tanggal = query.tanggal || wibToday;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
+        return errorResponse(c, 'Validation Error', 'Format tanggal harus YYYY-MM-DD', 422);
+    }
+
+    const kelasId = query.kelas_id ? Number(query.kelas_id) : null;
+    if (query.kelas_id && (!Number.isInteger(kelasId) || (kelasId as number) <= 0)) {
+        return errorResponse(c, 'Validation Error', 'kelas_id tidak valid', 422);
+    }
+
+    const user = c.get('user');
+    const sesiRes = await c.env.DB.prepare(
+        'SELECT id, nama_sesi, jam_mulai, jam_selesai, jadwal_tipe, jadwal_nilai FROM sesi WHERE aktif = 1 ORDER BY urutan ASC, id ASC'
+    ).all<{
+        id: number;
+        nama_sesi: string;
+        jam_mulai: string;
+        jam_selesai: string;
+        jadwal_tipe: string | null;
+        jadwal_nilai: string | null;
+    }>();
+
+    let kelasJoin = '';
+    const santriParams: unknown[] = [];
+    if (kelasId) {
+        kelasJoin = "JOIN kelas_santri ks ON s.id = ks.santri_id AND ks.kelas_id = ? AND ks.status = 'aktif'";
+        santriParams.push(kelasId);
+    }
+
+    let santriWhere = "WHERE s.status = 'aktif'";
+    if (user.role === 'santri') {
+        santriWhere += ' AND s.user_id = ?';
+        santriParams.push(user.userId);
+    }
+
+    const santriRes = await c.env.DB.prepare(
+        `SELECT s.id, s.nama, s.desa, s.daerah
+         FROM santri s
+         ${kelasJoin}
+         ${santriWhere}
+         ORDER BY s.nama ASC`
+    ).bind(...santriParams).all<{ id: number; nama: string; desa: string | null; daerah: string | null }>();
+
+    const absenConditions = ['a.tanggal = ?'];
+    const absenParams: unknown[] = [tanggal];
+    if (kelasId) {
+        absenConditions.push('a.kelas_id = ?');
+        absenParams.push(kelasId);
+    }
+    if (user.role === 'santri') {
+        absenConditions.push('s.user_id = ?');
+        absenParams.push(user.userId);
+    }
+
+    const absenRes = await c.env.DB.prepare(
+        `SELECT a.id, a.santri_id, a.sesi_id, a.status, a.waktu_absen
+         FROM absensi a
+         JOIN santri s ON a.santri_id = s.id
+         WHERE ${absenConditions.join(' AND ')}
+         ORDER BY a.id ASC`
+    ).bind(...absenParams).all<{
+        id: number;
+        santri_id: number;
+        sesi_id: number;
+        status: 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti';
+        waktu_absen: string | null;
+    }>();
+
+    const perSesi: Record<number, { hadir: number; izin: number; sakit: number; alfa: number; cuti: number; total: number }> = {};
+    for (const sesi of sesiRes.results) {
+        perSesi[sesi.id] = { hadir: 0, izin: 0, sakit: 0, alfa: 0, cuti: 0, total: 0 };
+    }
+
+    const rowMap = new Map<number, {
+        id: number;
+        nama: string;
+        desa: string | null;
+        daerah: string | null;
+        hadir: number;
+        izin: number;
+        sakit: number;
+        alfa: number;
+        cuti: number;
+        total: number;
+        by_sesi: Record<number, { status: 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti'; waktu_absen: string | null }>;
+    }>();
+
+    for (const s of santriRes.results) {
+        rowMap.set(s.id, {
+            id: s.id,
+            nama: s.nama,
+            desa: s.desa,
+            daerah: s.daerah,
+            hadir: 0,
+            izin: 0,
+            sakit: 0,
+            alfa: 0,
+            cuti: 0,
+            total: 0,
+            by_sesi: {},
+        });
+    }
+
+    for (const a of absenRes.results) {
+        const entry = rowMap.get(a.santri_id);
+        if (!entry) continue;
+        entry.by_sesi[a.sesi_id] = { status: a.status, waktu_absen: a.waktu_absen };
+    }
+
+    let totalHadir = 0;
+    let totalIzin = 0;
+    let totalSakit = 0;
+    let totalAlfa = 0;
+    let totalCuti = 0;
+    let totalTerisi = 0;
+
+    for (const entry of rowMap.values()) {
+        for (const [sesiIdStr, cell] of Object.entries(entry.by_sesi)) {
+            const sid = Number(sesiIdStr);
+            if (!perSesi[sid]) {
+                perSesi[sid] = { hadir: 0, izin: 0, sakit: 0, alfa: 0, cuti: 0, total: 0 };
+            }
+            entry.total += 1;
+            totalTerisi += 1;
+            perSesi[sid].total += 1;
+            if (cell.status === 'hadir') { entry.hadir += 1; totalHadir += 1; perSesi[sid].hadir += 1; }
+            else if (cell.status === 'izin') { entry.izin += 1; totalIzin += 1; perSesi[sid].izin += 1; }
+            else if (cell.status === 'sakit') { entry.sakit += 1; totalSakit += 1; perSesi[sid].sakit += 1; }
+            else if (cell.status === 'alfa') { entry.alfa += 1; totalAlfa += 1; perSesi[sid].alfa += 1; }
+            else if (cell.status === 'cuti') { entry.cuti += 1; totalCuti += 1; perSesi[sid].cuti += 1; }
+        }
+    }
+
+    const activeSesiIds = new Set(sesiRes.results.map((s) => s.id));
+    const expectedTotal = rowMap.size * activeSesiIds.size;
+    const belumDiabsen = Math.max(0, expectedTotal - totalTerisi);
+
+    return successResponse(c, {
+        tanggal,
+        kelas_id: kelasId,
+        sesi: sesiRes.results,
+        summary: {
+            total_santri: rowMap.size,
+            hadir: totalHadir,
+            izin: totalIzin,
+            sakit: totalSakit,
+            alfa: totalAlfa,
+            cuti: totalCuti,
+            total_terisi: totalTerisi,
+            belum_diabsen: belumDiabsen,
+            per_sesi: perSesi,
+        },
+        rows: Array.from(rowMap.values()),
+    });
+});
+
 // GET /api/absensi/heatmap - Matriks kehadiran santri x sesi & data atensi
 absensi.get('/heatmap', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const query = c.req.query();
