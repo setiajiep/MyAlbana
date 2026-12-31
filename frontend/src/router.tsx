@@ -84,7 +84,7 @@ export function AppRouter() {
                         <Route path="guru" element={<RoleGuard roles={['admin']}><GuruPage /></RoleGuard>} />
                         <Route path="kitab" element={<KitabPage />} />
                         <Route path="absensi" element={<AbsensiPage />} />
-                        <Route path="jurnal" element={<RoleGuard roles={['admin', 'guru']}><JurnalPengajianPage /></RoleGuard>} />
+                        <Route path="jurnal" element={<JurnalPengajianPage />} />
                         <Route path="users" element={<RoleGuard roles={['admin']}><UserManagementPage /></RoleGuard>} />
                         <Route path="landing" element={<RoleGuard roles={['admin']}><LandingContentPage /></RoleGuard>} />
 

@@ -226,11 +226,7 @@ export function KelasDetailPage() {
             return;
         }
         if (urlTab === 'jurnal') {
-            if (user?.role === 'admin' || user?.role === 'guru') {
-                navigate(`/dashboard/jurnal?kelas_id=${kelasId}`, { replace: true });
-                return;
-            }
-            setActiveTab('overview');
+            navigate(`/dashboard/jurnal?kelas_id=${kelasId}`, { replace: true });
             return;
         }
         if (urlTab) {

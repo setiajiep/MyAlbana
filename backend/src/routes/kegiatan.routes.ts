@@ -15,19 +15,24 @@ kegiatan.get('/', authMiddleware, async (c) => {
     const params: any[] = [];
 
     if (periode_id && periode_id !== 'all') {
+        const parsedPeriodeId = Number(periode_id);
+        if (Number.isNaN(parsedPeriodeId) || parsedPeriodeId <= 0) {
+            return errorResponse(c, 'Validation Error', 'periode_id tidak valid', 400);
+        }
         const periode = await c.env.DB.prepare(
             'SELECT kelas_id, kitab_id, start_date, target_date FROM kelas_kitab WHERE id = ?'
-        ).bind(Number(periode_id)).first<{ kelas_id: number; kitab_id: number; start_date: string | null; target_date: string | null }>();
-        if (periode) {
-            where += ' AND k.kelas_id = ? AND k.kitab_id = ?';
-            params.push(periode.kelas_id, periode.kitab_id);
-            if (periode.start_date) { where += ' AND k.tanggal >= ?'; params.push(periode.start_date); }
-            if (periode.target_date) { where += ' AND k.tanggal <= ?'; params.push(periode.target_date); }
+        ).bind(parsedPeriodeId).first<{ kelas_id: number; kitab_id: number; start_date: string | null; target_date: string | null }>();
+        if (!periode) {
+            return successResponse(c, []);
         }
+        where += ' AND k.kelas_id = ? AND k.kitab_id = ?';
+        params.push(periode.kelas_id, periode.kitab_id);
+        if (periode.start_date) { where += ' AND k.tanggal >= ?'; params.push(periode.start_date); }
+        if (periode.target_date) { where += ' AND k.tanggal <= ?'; params.push(periode.target_date); }
     }
 
     if (user.role === 'santri') {
-        where += ' AND k.kelas_id IN (SELECT kelas_id FROM kelas_santri WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = "aktif")';
+        where += " AND k.kelas_id IN (SELECT kelas_id FROM kelas_santri WHERE santri_id = (SELECT id FROM santri WHERE user_id = ?) AND status = 'aktif')";
         params.push(user.userId);
     } else if (user.role === 'guru') {
         // Guru can see all or specific
@@ -44,12 +49,12 @@ kegiatan.get('/', authMiddleware, async (c) => {
     const results = await c.env.DB.prepare(`
         SELECT k.*, kl.nama_kelas, s.nama_sesi, g.nama as nama_guru, g.user_id as guru_user_id, kt.nama_kitab
         FROM kegiatan k
-        JOIN kelas kl ON k.kelas_id = kl.id
-        JOIN sesi s ON k.sesi_id = s.id
-        JOIN guru g ON k.guru_id = g.id
-        JOIN kitab kt ON k.kitab_id = kt.id
+        LEFT JOIN kelas kl ON k.kelas_id = kl.id
+        LEFT JOIN sesi s ON k.sesi_id = s.id
+        LEFT JOIN guru g ON k.guru_id = g.id
+        LEFT JOIN kitab kt ON k.kitab_id = kt.id
         ${where}
-        ORDER BY k.tanggal DESC, s.jam_mulai DESC
+        ORDER BY k.tanggal DESC, s.jam_mulai DESC, k.id DESC
     `).bind(...params).all();
 
     return successResponse(c, results.results);
@@ -73,10 +78,18 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
         return errorResponse(c, 'Validation Error', 'Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi', 422);
     }
 
+    const dup = await c.env.DB.prepare(
+        `SELECT id FROM kegiatan
+         WHERE tanggal = ? AND kelas_id = ? AND sesi_id = ? AND kitab_id = ? AND jilid = ?`
+    ).bind(tanggal, kelas_id, sesi_id, kitab_id, jilid).first<{ id: number }>();
+    if (dup) {
+        return errorResponse(c, 'Conflict', 'Jurnal untuk tanggal, kelas, sesi, kitab, dan jilid tersebut sudah tercatat', 409);
+    }
+
     const result = await c.env.DB.prepare(
         `INSERT INTO kegiatan (tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan) 
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan || null).run();
+    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, String(halaman).trim(), catatan ? String(catatan).trim() : null).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Jurnal kegiatan berhasil dicatat');
 });
@@ -115,11 +128,19 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
         return errorResponse(c, 'Validation Error', 'Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi', 422);
     }
 
+    const dup = await c.env.DB.prepare(
+        `SELECT id FROM kegiatan
+         WHERE tanggal = ? AND kelas_id = ? AND sesi_id = ? AND kitab_id = ? AND jilid = ? AND id != ?`
+    ).bind(tanggal, kelas_id, sesi_id, kitab_id, jilid, id).first<{ id: number }>();
+    if (dup) {
+        return errorResponse(c, 'Conflict', 'Jurnal lain dengan tanggal, kelas, sesi, kitab, dan jilid yang sama sudah ada', 409);
+    }
+
     await c.env.DB.prepare(
         `UPDATE kegiatan
          SET tanggal = ?, kelas_id = ?, sesi_id = ?, guru_id = ?, kitab_id = ?, jilid = ?, halaman = ?, catatan = ?
          WHERE id = ?`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan || null, id).run();
+    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, String(halaman).trim(), catatan ? String(catatan).trim() : null, id).run();
 
     return successResponse(c, null, 'Jurnal kegiatan berhasil diperbarui');
 });
