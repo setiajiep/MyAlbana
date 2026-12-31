@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { isLimitedAdmin } from './utils/permissions';
+import { isLimitedAdmin, hasKeuanganRead } from './utils/permissions';
+import { lazy, Suspense } from 'react';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LandingPage } from './pages/public/LandingPage';
 import { LoginPage } from './pages/public/LoginPage';
@@ -29,6 +30,36 @@ import { JadwalMengajarPage } from './pages/dashboard/JadwalMengajarPage';
 import { TerobosanPage } from './pages/dashboard/TerobosanPage';
 import { PerizinanPage } from './pages/dashboard/PerizinanPage';
 import { PenitipanBarangPage } from './pages/dashboard/PenitipanBarangPage';
+
+// Lazy-load modul Keuangan agar bundle utama MyAlbana tetap ringan
+const KeuanganDashboardPage = lazy(() => import('./keuangan/pages/KeuanganDashboardPage'));
+const KeuanganTransactionsPage = lazy(() => import('./keuangan/pages/TransactionsPage'));
+const KeuanganWalletsPage = lazy(() => import('./keuangan/pages/WalletsPage'));
+const KeuanganBudgetsPage = lazy(() => import('./keuangan/pages/BudgetsPage'));
+const KeuanganCategoriesPage = lazy(() => import('./keuangan/pages/CategoriesPage'));
+const KeuanganStudentsPage = lazy(() => import('./keuangan/pages/StudentsPage'));
+const KeuanganFoodPage = lazy(() => import('./keuangan/pages/FoodPage'));
+const KeuanganConsumptionsPage = lazy(() => import('./keuangan/pages/ConsumptionsPage'));
+const KeuanganReportsPage = lazy(() => import('./keuangan/pages/ReportsPage'));
+const KeuanganReportsPrintPage = lazy(() => import('./keuangan/pages/ReportsPrintPage'));
+const KeuanganChartsPage = lazy(() => import('./keuangan/pages/ChartsPage'));
+const PortalTransparansiPage = lazy(() => import('./keuangan/pages/PortalTransparansiPage'));
+
+function KeuanganFallback() {
+    return (
+        <div style={{ minHeight: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
+            Memuat modul keuangan...
+        </div>
+    );
+}
+
+function KeuanganGuard({ children }: { children: ReactNode }) {
+    const { user } = useAuth();
+    if (!hasKeuanganRead(user)) {
+        return <Navigate to="/dashboard" replace />;
+    }
+    return <Suspense fallback={<KeuanganFallback />}>{children}</Suspense>;
+}
 
 function NotFound() {
     return (
@@ -75,6 +106,7 @@ export function AppRouter() {
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
                     <Route path="/ortu" element={<PortalOrtuPage />} />
+                    <Route path="/transparansi" element={<Suspense fallback={<KeuanganFallback />}><PortalTransparansiPage /></Suspense>} />
 
                     {/* Dashboard routes */}
                     <Route path="/dashboard" element={<DashboardLayout />}>
@@ -100,7 +132,21 @@ export function AppRouter() {
                         <Route path="terobosan" element={<TerobosanPage />} />
                         <Route path="perizinan" element={<PerizinanPage />} />
                         <Route path="penitipan" element={<PenitipanBarangPage />} />
+
+                        {/* Modul Keuangan (ex Albana CashFlow) */}
+                        <Route path="keuangan" element={<KeuanganGuard><KeuanganDashboardPage /></KeuanganGuard>} />
+                        <Route path="keuangan/transaksi" element={<KeuanganGuard><KeuanganTransactionsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/dompet" element={<KeuanganGuard><KeuanganWalletsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/anggaran" element={<KeuanganGuard><KeuanganBudgetsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/kategori" element={<KeuanganGuard><KeuanganCategoriesPage /></KeuanganGuard>} />
+                        <Route path="keuangan/hpp" element={<KeuanganGuard><KeuanganStudentsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/dapur" element={<KeuanganGuard><KeuanganFoodPage /></KeuanganGuard>} />
+                        <Route path="keuangan/konsumsi" element={<KeuanganGuard><KeuanganConsumptionsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/laporan" element={<KeuanganGuard><KeuanganReportsPage /></KeuanganGuard>} />
+                        <Route path="keuangan/grafik" element={<KeuanganGuard><KeuanganChartsPage /></KeuanganGuard>} />
                     </Route>
+
+                    <Route path="/dashboard/keuangan/laporan/cetak" element={<KeuanganGuard><KeuanganReportsPrintPage /></KeuanganGuard>} />
 
                     <Route path="*" element={<NotFound />} />
                 </Routes>

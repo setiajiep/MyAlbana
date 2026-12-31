@@ -128,6 +128,7 @@ export interface UserModel {
     email: string;
     name: string;
     role: 'admin' | 'guru' | 'santri';
+    permissions?: string[] | null;
     status: 'active' | 'inactive' | 'pending';
     created_at: string;
     updated_at: string;

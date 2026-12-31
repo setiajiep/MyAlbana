@@ -40,7 +40,8 @@ export function UserManagementPage() {
         email: '', 
         role: 'santri', 
         status: 'active', 
-        password: '' 
+        password: '',
+        permissions: [] as string[],
     });
     const [isCreate, setIsCreate] = useState(false);
     const [showModal, setShowModal] = useState(false);
@@ -72,7 +73,8 @@ export function UserManagementPage() {
             email: u.email, 
             role: u.role, 
             status: u.status, 
-            password: '' 
+            password: '',
+            permissions: Array.isArray(u.permissions) ? u.permissions : [],
         });
         setIsCreate(false);
         setShowModal(true);
@@ -85,21 +87,49 @@ export function UserManagementPage() {
             email: '', 
             role: 'santri', 
             status: 'active', 
-            password: '' 
+            password: '',
+            permissions: [],
         });
         setIsCreate(true);
         setShowModal(true);
+    };
+
+    const PERMISSION_OPTIONS = [
+        { key: 'keuangan', label: 'Keuangan (Kelola Penuh)', desc: 'Baca, input, edit, dan hapus transaksi, dompet, RAB, & dapur' },
+        { key: 'keuangan_view', label: 'Keuangan (Baca Saja)', desc: 'Hanya lihat ringkasan, laporan, grafik, dan riwayat transaksi' },
+        { key: 'absensi', label: 'Absensi, Perizinan & Penitipan', desc: 'Akses modul absensi, izin keluar, sambang, & penitipan barang' },
+        { key: 'terobosan', label: 'Lembar Terobosan', desc: 'Kelola catatan dan kirim laporan terobosan' },
+        { key: 'pengajuan', label: 'Pengajuan Kembali', desc: 'Verifikasi pengajuan re-santri' },
+    ];
+
+    const togglePermission = (key: string) => {
+        setEditForm(prev => {
+            const exists = prev.permissions.includes(key);
+            let next = exists ? prev.permissions.filter(p => p !== key) : [...prev.permissions, key];
+            if (!exists && key === 'keuangan') {
+                next = next.filter(p => p !== 'keuangan_view');
+            } else if (!exists && key === 'keuangan_view') {
+                next = next.filter(p => p !== 'keuangan');
+            }
+            return { ...prev, permissions: next };
+        });
     };
 
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSaving(true);
         try {
+            const payload = {
+                ...editForm,
+                permissions: editForm.role === 'admin'
+                    ? (editForm.permissions.length > 0 ? editForm.permissions : null)
+                    : null,
+            };
             if (isCreate) {
-                await userService.create(editForm);
+                await userService.create(payload);
                 addToast('success', 'User ' + editForm.name + ' berhasil ditambahkan');
             } else if (editTarget) {
-                await userService.update(editTarget.id, editForm);
+                await userService.update(editTarget.id, payload);
                 addToast('success', 'Update user ' + editForm.name + ' berhasil');
             }
             setShowModal(false);
@@ -466,6 +496,48 @@ export function UserManagementPage() {
                             </select>
                         </div>
                     </div>
+
+                    {editForm.role === 'admin' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--background)' }}>
+                            <div>
+                                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Izin Modul Admin Terbatas (Opsional)</div>
+                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                    Kosongkan semua untuk <strong>Admin Penuh</strong>. Centang modul tertentu bila ingin membatasi akses.
+                                </div>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {PERMISSION_OPTIONS.map((opt) => {
+                                    const checked = editForm.permissions.includes(opt.key);
+                                    return (
+                                        <label
+                                            key={opt.key}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'flex-start',
+                                                gap: 10,
+                                                padding: '8px 10px',
+                                                borderRadius: 8,
+                                                border: `1px solid ${checked ? 'var(--primary)' : 'var(--border-light)'}`,
+                                                background: checked ? 'var(--primary-glow)' : 'var(--surface)',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => togglePermission(opt.key)}
+                                                style={{ marginTop: 2, accentColor: 'var(--primary)', width: 16, height: 16 }}
+                                            />
+                                            <div style={{ lineHeight: 1.35 }}>
+                                                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{opt.label}</div>
+                                                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{opt.desc}</div>
+                                            </div>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </form>
             </Modal>
 

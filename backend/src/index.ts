@@ -25,6 +25,7 @@ import jadwalTerobosanRoutes from './routes/jadwal_terobosan.routes';
 import ortuRoutes from './routes/ortu.routes';
 import perizinanRoutes from './routes/perizinan.routes';
 import penitipanRoutes from './routes/penitipan.routes';
+import keuanganRoutes, { keuanganPublicRoutes } from './keuangan/index';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -74,6 +75,8 @@ app.route('/api/upload', uploadRoutes);
 app.route('/api/ortu', ortuRoutes);
 app.route('/api/perizinan', perizinanRoutes);
 app.route('/api/penitipan', penitipanRoutes);
+app.route('/api/keuangan', keuanganRoutes);
+app.route('/api/public/keuangan', keuanganPublicRoutes);
 
 // 404 handler
 app.notFound((c) => c.json({ success: false, error: 'Not Found', message: 'Route not found' }, 404));

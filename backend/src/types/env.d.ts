@@ -2,6 +2,9 @@
 export interface Env {
     DB: D1Database;
     R2: R2Bucket;
+    DB_KEUANGAN: D1Database;
+    KV_KEUANGAN: KVNamespace;
+    R2_KEUANGAN: R2Bucket;
     JWT_SECRET: string;
     FRONTEND_URL: string;
     JWT_EXPIRY: string;
@@ -25,5 +28,12 @@ export interface JWTPayload {
 declare module 'hono' {
     interface ContextVariableMap {
         user: JWTPayload;
+        jwtPayload: {
+            sub: string;
+            email: string;
+            role: string;
+            canWrite: boolean;
+            myAlbanaUserId: number;
+        };
     }
 }

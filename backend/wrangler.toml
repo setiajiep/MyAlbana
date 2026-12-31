@@ -19,3 +19,17 @@ migrations_dir = "migrations"
 binding = "R2"
 bucket_name = "myalbana-assets"
 preview_bucket_name = "myalbana-assets-preview"
+
+# === Modul Keuangan (Multi-Binding ke Albana CashFlow eksisting) ===
+[[d1_databases]]
+binding = "DB_KEUANGAN"
+database_name = "albana-db"
+database_id = "2fd476bb-195c-4689-80dd-27ece8cc3eec"
+
+[[kv_namespaces]]
+binding = "KV_KEUANGAN"
+id = "0793b5a84795402e8a6026622a4077c5"
+
+[[r2_buckets]]
+binding = "R2_KEUANGAN"
+bucket_name = "albana-receipts"

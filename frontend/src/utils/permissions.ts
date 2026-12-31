@@ -13,3 +13,15 @@ export function hasAdminAccess(user: User | null | undefined, module?: string): 
     if (!user.permissions || user.permissions.length === 0) return true;
     return !!module && user.permissions.includes(module);
 }
+
+export function hasKeuanganRead(user: User | null | undefined): boolean {
+    if (!user || user.role !== 'admin') return false;
+    if (!user.permissions || user.permissions.length === 0) return true;
+    return user.permissions.includes('keuangan') || user.permissions.includes('keuangan_view');
+}
+
+export function hasKeuanganWrite(user: User | null | undefined): boolean {
+    if (!user || user.role !== 'admin') return false;
+    if (!user.permissions || user.permissions.length === 0) return true;
+    return user.permissions.includes('keuangan');
+}

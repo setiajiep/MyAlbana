@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
     LayoutDashboard, Users, UserCheck, GraduationCap,
     BookOpen, Settings, ClipboardList,
     BookText, Landmark, History, FileText,
-    ChevronDown, ChevronRight, X, Calendar, BookMarked, NotebookPen, User, DoorOpen, Smartphone
+    ChevronDown, ChevronRight, X, Calendar, BookMarked, NotebookPen, User, DoorOpen, Smartphone,
+    Wallet, ArrowRightLeft, WalletCards, PieChart, Layers3, UtensilsCrossed, FileBarChart2, TrendingUp, LayoutGrid
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { hasAdminAccess, isLimitedAdmin } from '../../utils/permissions';
+import { hasAdminAccess, hasKeuanganRead, isLimitedAdmin } from '../../utils/permissions';
 
 interface SidebarProps {
     open: boolean;
@@ -21,7 +22,7 @@ interface NavItem {
     label: string;
     roles: string[];
     permission?: string;
-    section: 'Utama' | 'Akademik' | 'Administrasi';
+    section: 'Utama' | 'Akademik' | 'Keuangan' | 'Administrasi';
     submenu?: NavItem[];
 }
 
@@ -36,6 +37,25 @@ const navItems: NavItem[] = [
     { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'], section: 'Akademik' },
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'], section: 'Akademik' },
+    {
+        to: '/dashboard/keuangan',
+        icon: Wallet,
+        label: 'Keuangan',
+        roles: ['admin'],
+        permission: 'keuangan',
+        section: 'Keuangan',
+        submenu: [
+            { to: '/dashboard/keuangan', icon: LayoutGrid, label: 'Ringkasan', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/transaksi', icon: ArrowRightLeft, label: 'Transaksi', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/dompet', icon: WalletCards, label: 'Dompet & Kas', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/anggaran', icon: PieChart, label: 'Anggaran (RAB)', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/kategori', icon: Layers3, label: 'Kategori Akun', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/hpp', icon: GraduationCap, label: 'HPP & Log Santri', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/dapur', icon: UtensilsCrossed, label: 'Bahan Dapur', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/laporan', icon: FileBarChart2, label: 'Laporan Keuangan', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/grafik', icon: TrendingUp, label: 'Analitik & Grafik', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+        ],
+    },
     { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'], section: 'Administrasi' },
     { to: '/dashboard/perizinan', icon: DoorOpen, label: 'Izin Keluar & Sambang', roles: ['admin', 'guru', 'santri'], section: 'Administrasi' },
     { to: '/dashboard/penitipan', icon: Smartphone, label: 'Penitipan Barang', roles: ['admin', 'guru', 'santri'], section: 'Administrasi' },
@@ -45,14 +65,30 @@ const navItems: NavItem[] = [
     { to: '/dashboard/landing', icon: BookText, label: 'Konten Landing', roles: ['admin'], section: 'Administrasi' },
 ];
 
-const SECTIONS: Array<NavItem['section']> = ['Utama', 'Akademik', 'Administrasi'];
+const SECTIONS: Array<NavItem['section']> = ['Utama', 'Akademik', 'Keuangan', 'Administrasi'];
 
 export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) => {
     const { user } = useAuth();
-    const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
+    const { pathname } = useLocation();
+    const [expandedMenus, setExpandedMenus] = useState<Set<string>>(() => {
+        const initial = new Set<string>();
+        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/dashboard/keuangan')) {
+            initial.add('/dashboard/keuangan');
+        }
+        return initial;
+    });
+
+    useEffect(() => {
+        if (pathname.startsWith('/dashboard/keuangan')) {
+            setExpandedMenus(prev => (prev.has('/dashboard/keuangan') ? prev : new Set(prev).add('/dashboard/keuangan')));
+        }
+    }, [pathname]);
 
     const canSeeItem = (item: NavItem) => {
         if (!user?.role || !item.roles.includes(user.role)) return false;
+        if (item.permission === 'keuangan') {
+            return hasKeuanganRead(user);
+        }
         if (user.role === 'admin' && isLimitedAdmin(user)) {
             if (item.roles.length === 1 && item.roles[0] === 'admin') {
                 return hasAdminAccess(user, item.permission);
@@ -167,7 +203,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
                                                                     <NavLink
                                                                         key={subItem.to}
                                                                         to={subItem.to}
-                                                                        end={subItem.to === '/dashboard/kelas'}
+                                                                        end={subItem.to === '/dashboard/kelas' || subItem.to === '/dashboard/keuangan'}
                                                                         className={({ isActive }) => `submenu-item ${isActive ? 'active' : ''}`}
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
