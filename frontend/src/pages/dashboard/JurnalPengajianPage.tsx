@@ -238,6 +238,10 @@ export function JurnalPengajianPage() {
             addToast('error', 'Tanggal, kelas, sesi, kitab, dan halaman wajib diisi');
             return;
         }
+        if (!/^\d+$/.test(halamanTrimmed) || Number(halamanTrimmed) < 1) {
+            addToast('error', 'Isi 1 angka halaman terakhir yang dikaji (mis. 45), bukan rentang');
+            return;
+        }
         if (user?.role === 'admin' && !form.guru_id) {
             addToast('error', 'Pilih guru pengampu terlebih dahulu');
             return;
@@ -383,7 +387,7 @@ export function JurnalPengajianPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <Badge variant="success">Hal. {k.halaman}</Badge>
+                                <Badge variant="success">s.d. Hal. {k.halaman}</Badge>
                             </div>
 
                             <div style={{
@@ -521,8 +525,23 @@ export function JurnalPengajianPage() {
                                         <input id="jurnal-tanggal" type="date" className="form-input" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} required />
                                     </div>
                                     <div className="form-group" style={{ marginBottom: 0 }}>
-                                        <label className="form-label" htmlFor="jurnal-halaman">Halaman (Progres Terakhir)</label>
-                                        <input id="jurnal-halaman" className="form-input" placeholder="Contoh: 45 atau 45-50" value={form.halaman} onChange={e => setForm(f => ({ ...f, halaman: e.target.value }))} required />
+                                        <label className="form-label" htmlFor="jurnal-halaman">Halaman Terakhir Dikaji</label>
+                                        <input
+                                            id="jurnal-halaman"
+                                            type="number"
+                                            min={1}
+                                            step={1}
+                                            inputMode="numeric"
+                                            className="form-input"
+                                            placeholder="Contoh: 45"
+                                            value={form.halaman}
+                                            onChange={e => setForm(f => ({ ...f, halaman: e.target.value }))}
+                                            aria-describedby="jurnal-halaman-hint"
+                                            required
+                                        />
+                                        <span id="jurnal-halaman-hint" style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                                            Isi 1 angka saja: nomor halaman terakhir yang selesai dikaji (bukan rentang).
+                                        </span>
                                     </div>
                                 </div>
 

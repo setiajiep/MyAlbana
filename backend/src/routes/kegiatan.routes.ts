@@ -77,6 +77,10 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     if (!tanggal || !kelas_id || !sesi_id || !guru_id || !kitab_id || !jilid || !halaman) {
         return errorResponse(c, 'Validation Error', 'Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi', 422);
     }
+    const halamanStr = String(halaman).trim();
+    if (!/^\d+$/.test(halamanStr) || Number(halamanStr) < 1) {
+        return errorResponse(c, 'Validation Error', 'Halaman harus berupa 1 angka halaman terakhir yang dikaji (contoh: 45), bukan rentang', 422);
+    }
 
     const dup = await c.env.DB.prepare(
         `SELECT id FROM kegiatan
@@ -89,7 +93,7 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const result = await c.env.DB.prepare(
         `INSERT INTO kegiatan (tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan) 
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, String(halaman).trim(), catatan ? String(catatan).trim() : null).run();
+    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr, catatan ? String(catatan).trim() : null).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Jurnal kegiatan berhasil dicatat');
 });
@@ -127,6 +131,10 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
     if (!tanggal || !kelas_id || !sesi_id || !guru_id || !kitab_id || !jilid || !halaman) {
         return errorResponse(c, 'Validation Error', 'Field wajib (tanggal, kelas, sesi, guru, kitab, jilid, halaman) harus diisi', 422);
     }
+    const halamanStr = String(halaman).trim();
+    if (!/^\d+$/.test(halamanStr) || Number(halamanStr) < 1) {
+        return errorResponse(c, 'Validation Error', 'Halaman harus berupa 1 angka halaman terakhir yang dikaji (contoh: 45), bukan rentang', 422);
+    }
 
     const dup = await c.env.DB.prepare(
         `SELECT id FROM kegiatan
@@ -140,7 +148,7 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
         `UPDATE kegiatan
          SET tanggal = ?, kelas_id = ?, sesi_id = ?, guru_id = ?, kitab_id = ?, jilid = ?, halaman = ?, catatan = ?
          WHERE id = ?`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, String(halaman).trim(), catatan ? String(catatan).trim() : null, id).run();
+    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr, catatan ? String(catatan).trim() : null, id).run();
 
     return successResponse(c, null, 'Jurnal kegiatan berhasil diperbarui');
 });
