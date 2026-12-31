@@ -284,7 +284,7 @@ export default function CategoriesPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama atau kode kategori…"
+                placeholder="Cari nama kategori…"
                 className="w-full min-h-[40px] pl-10 pr-9 py-2 bg-canvas border border-line rounded-xl text-xs sm:text-sm text-ink placeholder:text-ink-muted outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors"
               />
               {searchQuery && (
@@ -364,8 +364,7 @@ export default function CategoriesPage() {
                     <tr className="bg-surface-subtle border-b border-line text-ink-secondary text-xs font-semibold">
                       <th className="py-3 px-5 w-14 text-center">No</th>
                       <th className="py-3 px-4">Nama kategori</th>
-                      <th className="py-3 px-4 w-72">Kode</th>
-                      <th className="py-3 px-4 w-36">Tipe</th>
+                      <th className="py-3 px-4 w-40">Tipe</th>
                       <th className="py-3 px-5 w-28 text-right">Aksi</th>
                     </tr>
                   </thead>
@@ -393,11 +392,6 @@ export default function CategoriesPage() {
                                 </span>
                               )}
                             </div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <code className="text-xs font-mono text-ink-secondary bg-canvas border border-line px-2 py-1 rounded-lg">
-                              {cat.id}
-                            </code>
                           </td>
                           <td className="py-3.5 px-4">
                             <span
@@ -473,9 +467,6 @@ export default function CategoriesPage() {
                               Sistem
                             </span>
                           )}
-                          <code className="text-[11px] font-mono text-ink-muted truncate max-w-[180px]">
-                            {cat.id}
-                          </code>
                         </div>
                       </div>
 
@@ -526,7 +517,7 @@ export default function CategoriesPage() {
                     {editingCategory ? 'Edit kategori' : 'Tambah kategori baru'}
                   </h2>
                   <p className="text-xs text-ink-muted mt-0.5">
-                    {editingCategory ? 'Perbarui nama atau tipe kategori transaksi.' : 'Kode kategori dibuat otomatis dari nama.'}
+                    {editingCategory ? 'Perbarui nama atau tipe kategori transaksi.' : 'Tambahkan pos pemasukan atau pengeluaran baru.'}
                   </p>
                 </div>
                 <button
@@ -595,22 +586,6 @@ export default function CategoriesPage() {
                       Pengeluaran
                     </button>
                   </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="cat-id" className="text-xs font-semibold text-ink-secondary">
-                    Kode kategori
-                  </label>
-                  <input
-                    id="cat-id"
-                    type="text"
-                    value={formData.id}
-                    onChange={(e) => setFormData({ ...formData, id: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })}
-                    placeholder="Otomatis dari nama kategori"
-                    disabled={!!editingCategory}
-                    className="w-full min-h-[42px] bg-canvas border border-line rounded-xl px-3.5 py-2 font-mono text-xs text-ink-secondary outline-none focus:border-brand disabled:opacity-70"
-                    required
-                  />
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-line">
