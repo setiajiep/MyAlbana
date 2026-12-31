@@ -35,17 +35,19 @@ export function RfidConfirmModal({
     const [keperluan, setKeperluan] = useState('');
     const [estimasiKembali, setEstimasiKembali] = useState(defaultDateTimeLocal(2));
     const [catatanKembali, setCatatanKembali] = useState('');
+    const [prevState, setPrevState] = useState<{ isOpen: boolean; lookup: RfidLookupResult | null }>({ isOpen, lookup });
 
-    useEffect(() => {
+    if (prevState.isOpen !== isOpen || prevState.lookup !== lookup) {
+        setPrevState({ isOpen, lookup });
         if (!isOpen || !lookup) {
             setSelectedBarang(null);
-            return;
+        } else {
+            setKeperluan('');
+            setCatatanKembali('');
+            setEstimasiKembali(defaultDateTimeLocal(2));
+            setSelectedBarang(lookup.barang.length === 1 ? lookup.barang[0] : null);
         }
-        setKeperluan('');
-        setCatatanKembali('');
-        setEstimasiKembali(defaultDateTimeLocal(2));
-        setSelectedBarang(lookup.barang.length === 1 ? lookup.barang[0] : null);
-    }, [isOpen, lookup]);
+    }
 
     if (!lookup) return null;
 
@@ -410,13 +412,20 @@ export function ActionConfirmModal({
     const [keperluan, setKeperluan] = useState('');
     const [estimasiKembali, setEstimasiKembali] = useState(defaultDateTimeLocal(2));
     const [catatanKembali, setCatatanKembali] = useState('');
+    const [prevAction, setPrevAction] = useState<{
+        mode: 'ambil' | 'kembali' | null;
+        barang: BarangTitipanItem | null;
+        log: PenitipanLogItem | null;
+    }>({ mode, barang, log });
 
-    useEffect(() => {
-        if (!mode) return;
-        setKeperluan('');
-        setCatatanKembali('');
-        setEstimasiKembali(defaultDateTimeLocal(2));
-    }, [mode, barang, log]);
+    if (prevAction.mode !== mode || prevAction.barang !== barang || prevAction.log !== log) {
+        setPrevAction({ mode, barang, log });
+        if (mode) {
+            setKeperluan('');
+            setCatatanKembali('');
+            setEstimasiKembali(defaultDateTimeLocal(2));
+        }
+    }
 
     if (!mode) return null;
     const titleLabel = mode === 'ambil' ? 'Konfirmasi pengambilan barang' : 'Konfirmasi pengembalian barang';
