@@ -42,8 +42,9 @@ app.use('*', cors({
         ) return origin;
         return 'https://myalbana.pages.dev';
     },
-    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'Authorization', 'Range'],
+    exposeHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length'],
     credentials: true,
 }));
 

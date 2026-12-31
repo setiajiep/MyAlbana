@@ -10,8 +10,10 @@ import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
-import { Plus, BookMarked, Landmark, ArrowLeft, Search, Calendar, Clock, BookOpen, GraduationCap, Edit2, Trash2 } from 'lucide-react';
+import { Plus, BookMarked, Landmark, ArrowLeft, Search, Calendar, Clock, BookOpen, GraduationCap, Edit2, Trash2, Headphones, Upload, Play, Pause, Link2, X } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { KajianAudioPlayer, type KajianTrack } from '../../components/jurnal/KajianAudioPlayer';
+import { formatAudioDuration } from '../../utils/audio';
 
 export function JurnalPengajianPage() {
     const { user } = useAuth();
@@ -27,6 +29,11 @@ export function JurnalPengajianPage() {
         nama_kitab?: string;
         jilid?: number;
         halaman?: string;
+        hadits_dari?: number | null;
+        hadits_sampai?: number | null;
+        audio_url?: string | null;
+        audio_name?: string | null;
+        audio_duration?: number | null;
         catatan?: string;
         guru_id?: number;
         nama_guru?: string;
@@ -45,6 +52,11 @@ export function JurnalPengajianPage() {
     const [deleteTarget, setDeleteTarget] = useState<JurnalItem | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [uploadingAudio, setUploadingAudio] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [showAudioUrlInput, setShowAudioUrlInput] = useState(false);
+    const [activeTrack, setActiveTrack] = useState<KajianTrack | null>(null);
+    const [isTrackPlaying, setIsTrackPlaying] = useState(false);
     const [searchParams, setSearchParams] = useSearchParams();
     const initialKelas = parseInt(searchParams.get('kelas_id') || '0', 10) || 0;
     const { toasts, addToast, removeToast } = useToast();
@@ -69,9 +81,97 @@ export function JurnalPengajianPage() {
         kitab_id: 0,
         jilid: 1,
         halaman: '',
+        hadits_dari: '',
+        hadits_sampai: '',
+        audio_url: '',
+        audio_name: '',
+        audio_duration: null as number | null,
         catatan: '',
         guru_id: 0
     });
+
+    const formatHaditsRange = (dari?: number | null, sampai?: number | null): string | null => {
+        if (dari && sampai) return dari === sampai ? `No. Hadits ${dari}` : `No. Hadits ${dari}–${sampai}`;
+        if (dari) return `No. Hadits ${dari}`;
+        if (sampai) return `s.d. No. Hadits ${sampai}`;
+        return null;
+    };
+
+    const readAudioDuration = (file: File): Promise<number | null> =>
+        new Promise((resolve) => {
+            try {
+                const objUrl = URL.createObjectURL(file);
+                const audio = new Audio();
+                audio.preload = 'metadata';
+                const cleanup = () => {
+                    URL.revokeObjectURL(objUrl);
+                };
+                audio.onloadedmetadata = () => {
+                    const d = Number.isFinite(audio.duration) && audio.duration > 0 ? Math.round(audio.duration) : null;
+                    cleanup();
+                    resolve(d);
+                };
+                audio.onerror = () => {
+                    cleanup();
+                    resolve(null);
+                };
+                audio.src = objUrl;
+            } catch {
+                resolve(null);
+            }
+        });
+
+    const handleToggleCardAudio = (item: JurnalItem) => {
+        if (!item.audio_url) return;
+        if (activeTrack?.id === item.id) {
+            setIsTrackPlaying((p) => !p);
+            return;
+        }
+        const haditsLabel = formatHaditsRange(item.hadits_dari, item.hadits_sampai);
+        setActiveTrack({
+            id: item.id,
+            title: `${item.nama_kitab || 'Kajian'} · Jilid ${item.jilid || 1}`,
+            subtitle: [
+                formatTanggalId(item.tanggal),
+                item.nama_sesi || '-',
+                item.nama_guru || '-',
+                haditsLabel || `Hal. ${item.halaman || '-'}`,
+            ].filter(Boolean).join(' · '),
+            url: item.audio_url,
+            duration: item.audio_duration || null,
+        });
+        setIsTrackPlaying(true);
+    };
+
+    const handleUploadAudioFile = async (file?: File) => {
+        if (!file) return;
+        const MAX_BYTES = 80 * 1024 * 1024;
+        if (file.size > MAX_BYTES) {
+            addToast('error', 'Ukuran rekaman maksimal 80 MB');
+            return;
+        }
+        setUploadingAudio(true);
+        setUploadProgress(0);
+        try {
+            const [detectedDuration, res] = await Promise.all([
+                readAudioDuration(file),
+                kegiatanService.uploadAudio(file, (pct) => setUploadProgress(pct)),
+            ]);
+            setForm((f) => ({
+                ...f,
+                audio_url: res.data.url,
+                audio_name: res.data.name || file.name,
+                audio_duration: detectedDuration,
+            }));
+            setShowAudioUrlInput(false);
+            addToast('success', 'Rekaman kajian berhasil diunggah');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mengunggah rekaman kajian'));
+        } finally {
+            setUploadingAudio(false);
+            setUploadProgress(0);
+        }
+    };
 
     const formatTanggalId = (value?: string) => {
         if (!value) return '-';
@@ -92,18 +192,25 @@ export function JurnalPengajianPage() {
         kitab_id: activeKitabId || kitabList[0]?.id || 0,
         jilid: 1,
         halaman: '',
+        hadits_dari: '',
+        hadits_sampai: '',
+        audio_url: '',
+        audio_name: '',
+        audio_duration: null as number | null,
         catatan: '',
         guru_id: user?.role === 'admin' ? (guruList[0]?.id || 0) : 0
     }), [filterKelas, kelasList, sesiList, activeKitabId, kitabList, guruList, user?.role]);
 
     const openCreateModal = useCallback(() => {
         setEditingItem(null);
+        setShowAudioUrlInput(false);
         setForm(buildDefaultForm());
         setIsModalOpen(true);
     }, [buildDefaultForm]);
 
     const openEditModal = (item: JurnalItem) => {
         setEditingItem(item);
+        setShowAudioUrlInput(Boolean(item.audio_url && !item.audio_url.startsWith('/api/upload/')));
         setForm({
             tanggal: String(item.tanggal || '').slice(0, 10) || new Date().toISOString().split('T')[0],
             kelas_id: item.kelas_id || kelasList[0]?.id || 0,
@@ -111,6 +218,11 @@ export function JurnalPengajianPage() {
             kitab_id: item.kitab_id || kitabList[0]?.id || 0,
             jilid: item.jilid || 1,
             halaman: item.halaman || '',
+            hadits_dari: item.hadits_dari ? String(item.hadits_dari) : '',
+            hadits_sampai: item.hadits_sampai ? String(item.hadits_sampai) : '',
+            audio_url: item.audio_url || '',
+            audio_name: item.audio_name || '',
+            audio_duration: item.audio_duration || null,
             catatan: item.catatan || '',
             guru_id: item.guru_id || guruList[0]?.id || 0
         });
@@ -227,7 +339,10 @@ export function JurnalPengajianPage() {
         return list.filter(k =>
             (k.nama_guru || '').toLowerCase().includes(q) ||
             (k.nama_kitab || '').toLowerCase().includes(q) ||
-            (k.catatan || '').toLowerCase().includes(q)
+            (k.catatan || '').toLowerCase().includes(q) ||
+            (k.audio_name || '').toLowerCase().includes(q) ||
+            String(k.hadits_dari || '').includes(q) ||
+            String(k.hadits_sampai || '').includes(q)
         );
     }, [list, search]);
 
@@ -242,14 +357,43 @@ export function JurnalPengajianPage() {
             addToast('error', 'Isi 1 angka halaman terakhir yang dikaji (mis. 45), bukan rentang');
             return;
         }
+        const haditsDariTrim = form.hadits_dari.trim();
+        const haditsSampaiTrim = form.hadits_sampai.trim();
+        if (haditsDariTrim && (!/^\d+$/.test(haditsDariTrim) || Number(haditsDariTrim) < 1)) {
+            addToast('error', 'No. Hadits awal harus berupa angka bulat positif');
+            return;
+        }
+        if (haditsSampaiTrim && (!/^\d+$/.test(haditsSampaiTrim) || Number(haditsSampaiTrim) < 1)) {
+            addToast('error', 'No. Hadits akhir harus berupa angka bulat positif');
+            return;
+        }
+        if (haditsDariTrim && haditsSampaiTrim && Number(haditsSampaiTrim) < Number(haditsDariTrim)) {
+            addToast('error', 'No. Hadits akhir tidak boleh lebih kecil dari No. Hadits awal');
+            return;
+        }
+        const audioUrlTrim = form.audio_url.trim();
+        if (audioUrlTrim && !/^(\/api\/upload\/|https?:\/\/)/i.test(audioUrlTrim)) {
+            addToast('error', 'URL rekaman harus diawali https:// atau hasil unggahan');
+            return;
+        }
         if (user?.role === 'admin' && !form.guru_id) {
             addToast('error', 'Pilih guru pengampu terlebih dahulu');
             return;
         }
         const payload = {
-            ...form,
+            tanggal: form.tanggal,
+            kelas_id: form.kelas_id,
+            sesi_id: form.sesi_id,
+            kitab_id: form.kitab_id,
+            jilid: form.jilid,
             halaman: halamanTrimmed,
-            catatan: form.catatan.trim() || undefined
+            hadits_dari: haditsDariTrim ? Number(haditsDariTrim) : null,
+            hadits_sampai: haditsSampaiTrim ? Number(haditsSampaiTrim) : null,
+            audio_url: audioUrlTrim || null,
+            audio_name: audioUrlTrim ? (form.audio_name.trim() || null) : null,
+            audio_duration: audioUrlTrim ? form.audio_duration : null,
+            catatan: form.catatan.trim() || undefined,
+            guru_id: form.guru_id || undefined,
         };
         setSaving(true);
         try {
@@ -284,7 +428,7 @@ export function JurnalPengajianPage() {
     };
 
     return (
-        <div className="page-content">
+        <div className="page-content" style={activeTrack ? { paddingBottom: 180 } : undefined}>
             <ToastContainer toasts={toasts} removeToast={removeToast} />
             <div style={{ marginBottom: 24 }}>
                 <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-light)', fontSize: 13, fontWeight: 700, boxShadow: 'var(--shadow-xs)' }}>
@@ -319,7 +463,7 @@ export function JurnalPengajianPage() {
                     <input
                         type="search"
                         className="form-input"
-                        placeholder="Cari guru, kitab, atau catatan..."
+                        placeholder="Cari guru, kitab, no. hadits, atau catatan..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         style={{ paddingLeft: 40, background: 'var(--surface-hover)', width: '100%' }}
@@ -408,7 +552,34 @@ export function JurnalPengajianPage() {
                                     <GraduationCap size={14} style={{ flexShrink: 0 }} />
                                     <span>{k.nama_guru || '-'}</span>
                                 </div>
+                                {formatHaditsRange(k.hadits_dari, k.hadits_sampai) && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--primary)', fontSize: 12.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                                        <BookMarked size={14} style={{ flexShrink: 0 }} />
+                                        <span>{formatHaditsRange(k.hadits_dari, k.hadits_sampai)}</span>
+                                    </div>
+                                )}
                             </div>
+
+                            {k.audio_url && (
+                                <button
+                                    type="button"
+                                    className={`jurnal-audio-btn${activeTrack?.id === k.id && isTrackPlaying ? ' playing' : ''}`}
+                                    onClick={() => handleToggleCardAudio(k)}
+                                    aria-label={`${activeTrack?.id === k.id && isTrackPlaying ? 'Jeda' : 'Putar'} rekaman ${k.nama_kitab || 'kajian'}`}
+                                >
+                                    <span className="jurnal-audio-icon" aria-hidden="true">
+                                        {activeTrack?.id === k.id && isTrackPlaying ? <Pause size={15} /> : <Play size={15} style={{ marginLeft: 1 }} />}
+                                    </span>
+                                    <span className="jurnal-audio-label">
+                                        {activeTrack?.id === k.id && isTrackPlaying
+                                            ? 'Sedang diputar'
+                                            : 'Putar rekaman kajian'}
+                                    </span>
+                                    {k.audio_duration ? (
+                                        <span className="jurnal-audio-dur">{formatAudioDuration(k.audio_duration)}</span>
+                                    ) : null}
+                                </button>
+                            )}
 
                             {k.catatan && (
                                 <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
@@ -463,9 +634,9 @@ export function JurnalPengajianPage() {
                             type="submit"
                             form="jurnal-form"
                             className="btn btn-primary"
-                            disabled={saving || !form.sesi_id || !form.kitab_id || !form.kelas_id || (user?.role === 'admin' && !form.guru_id)}
+                            disabled={saving || uploadingAudio || !form.sesi_id || !form.kitab_id || !form.kelas_id || (user?.role === 'admin' && !form.guru_id)}
                         >
-                            {saving ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Simpan Jurnal'}
+                            {uploadingAudio ? `Mengunggah ${uploadProgress}%` : saving ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Simpan Jurnal'}
                         </button>
                     </>
                 }
@@ -547,6 +718,37 @@ export function JurnalPengajianPage() {
 
                                 <div className="grid-2-cols" style={{ gap: 10 }}>
                                     <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="form-label" htmlFor="jurnal-hadits-dari">No. Hadits Awal (Opsional)</label>
+                                        <input
+                                            id="jurnal-hadits-dari"
+                                            type="number"
+                                            min={1}
+                                            step={1}
+                                            inputMode="numeric"
+                                            className="form-input"
+                                            placeholder="Mis. 1"
+                                            value={form.hadits_dari}
+                                            onChange={e => setForm(f => ({ ...f, hadits_dari: e.target.value }))}
+                                        />
+                                    </div>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="form-label" htmlFor="jurnal-hadits-sampai">s.d. No. Hadits Akhir (Opsional)</label>
+                                        <input
+                                            id="jurnal-hadits-sampai"
+                                            type="number"
+                                            min={1}
+                                            step={1}
+                                            inputMode="numeric"
+                                            className="form-input"
+                                            placeholder="Mis. 15"
+                                            value={form.hadits_sampai}
+                                            onChange={e => setForm(f => ({ ...f, hadits_sampai: e.target.value }))}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid-2-cols" style={{ gap: 10 }}>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label">Sesi</label>
                                         {sesiList.length === 0 ? (
                                             <div style={{ fontSize: 12.5, color: 'var(--danger)' }}>Belum ada sesi aktif.</div>
@@ -615,6 +817,114 @@ export function JurnalPengajianPage() {
                         <label className="form-label" htmlFor="jurnal-catatan">Catatan (Opsional)</label>
                         <input id="jurnal-catatan" className="form-input" placeholder="Catatan singkat jika ada..." value={form.catatan} onChange={e => setForm(f => ({ ...f, catatan: e.target.value }))} />
                     </div>
+
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                            <label className="form-label" style={{ marginBottom: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <Headphones size={14} style={{ color: 'var(--primary)' }} /> Rekaman Kajian (Opsional)
+                            </label>
+                            <button
+                                type="button"
+                                className="jurnal-link-toggle"
+                                onClick={() => setShowAudioUrlInput((v) => !v)}
+                            >
+                                <Link2 size={12} /> {showAudioUrlInput ? 'Sembunyikan URL' : 'Tempel URL audio'}
+                            </button>
+                        </div>
+
+                        <div style={{
+                            padding: '10px 12px',
+                            borderRadius: 12,
+                            border: '1px dashed var(--border)',
+                            background: 'var(--surface-hover)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                                <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                                    {form.audio_url ? (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                {form.audio_name || 'Rekaman terlampir'}
+                                            </span>
+                                            <span style={{ fontSize: 11.5, color: 'var(--primary)', fontWeight: 600 }}>
+                                                Siap diputar santri{form.audio_duration ? ` · ${formatAudioDuration(form.audio_duration)}` : ''}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                                            MP3, M4A, AAC, OGG, WAV, WebM (maks. 80 MB)
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    {form.audio_url && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            onClick={() => setForm((f) => ({ ...f, audio_url: '', audio_name: '', audio_duration: null }))}
+                                            aria-label="Hapus rekaman"
+                                            style={{ minHeight: 38, color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                        >
+                                            <X size={14} /> Hapus
+                                        </button>
+                                    )}
+                                    <label
+                                        className="btn btn-secondary btn-sm"
+                                        style={{
+                                            minHeight: 38,
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 6,
+                                            cursor: uploadingAudio ? 'not-allowed' : 'pointer',
+                                            opacity: uploadingAudio ? 0.65 : 1,
+                                        }}
+                                    >
+                                        <Upload size={14} /> {uploadingAudio ? `Mengunggah ${uploadProgress}%` : form.audio_url ? 'Ganti Audio' : 'Upload Audio'}
+                                        <input
+                                            type="file"
+                                            accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.webm,.flac,.3gp"
+                                            style={{ display: 'none' }}
+                                            disabled={uploadingAudio}
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                if (f) handleUploadAudioFile(f);
+                                                e.target.value = '';
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+
+                            {uploadingAudio && (
+                                <div style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+                                    <div style={{
+                                        height: '100%',
+                                        width: `${uploadProgress}%`,
+                                        background: 'var(--primary)',
+                                        transition: 'width 0.15s ease',
+                                    }} />
+                                </div>
+                            )}
+
+                            {showAudioUrlInput && (
+                                <input
+                                    type="url"
+                                    className="form-input"
+                                    placeholder="https://... (tautan audio Albana Stream / R2)"
+                                    value={form.audio_url}
+                                    onChange={(e) => setForm((f) => ({
+                                        ...f,
+                                        audio_url: e.target.value,
+                                        audio_name: f.audio_name || (e.target.value.trim() ? 'Tautan Rekaman' : ''),
+                                    }))}
+                                    aria-label="URL rekaman audio"
+                                />
+                            )}
+                        </div>
+                    </div>
                 </form>
             </Modal>
 
@@ -627,6 +937,18 @@ export function JurnalPengajianPage() {
                 confirmText="Ya, Hapus"
                 loading={deleteLoading}
             />
+
+            {activeTrack && (
+                <KajianAudioPlayer
+                    track={activeTrack}
+                    isPlaying={isTrackPlaying}
+                    onPlayStateChange={setIsTrackPlaying}
+                    onClose={() => {
+                        setIsTrackPlaying(false);
+                        setActiveTrack(null);
+                    }}
+                />
+            )}
 
             <style>{`
                 .jurnal-pill {
@@ -650,16 +972,77 @@ export function JurnalPengajianPage() {
                 .jurnal-pill:hover {
                     border-color: var(--primary);
                 }
-                .jurnal-pill:focus-visible {
+                .jurnal-pill:focus-visible,
+                .jurnal-audio-btn:focus-visible,
+                .jurnal-link-toggle:focus-visible {
                     outline: 2px solid var(--primary);
                     outline-offset: 2px;
                 }
-                .jurnal-pill:active {
+                .jurnal-pill:active,
+                .jurnal-audio-btn:active {
                     transform: scale(0.97);
                 }
                 .jurnal-pill:disabled {
                     opacity: 0.55;
                     cursor: not-allowed;
+                }
+                .jurnal-audio-btn {
+                    width: 100%;
+                    min-height: 44px;
+                    padding: 8px 12px;
+                    border-radius: 12px;
+                    border: 1px solid var(--border);
+                    background: var(--surface-hover);
+                    color: var(--text-primary);
+                    font-size: 13px;
+                    font-weight: 700;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    cursor: pointer;
+                    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+                }
+                .jurnal-audio-btn:hover,
+                .jurnal-audio-btn.playing {
+                    background: var(--primary-glow);
+                    border-color: var(--primary);
+                    color: var(--primary);
+                }
+                .jurnal-audio-icon {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 999px;
+                    background: var(--primary);
+                    color: var(--ivory);
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                }
+                .jurnal-audio-label {
+                    flex: 1;
+                    text-align: left;
+                }
+                .jurnal-audio-dur {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: var(--text-secondary);
+                    font-variant-numeric: tabular-nums;
+                }
+                .jurnal-link-toggle {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: var(--primary);
+                    background: transparent;
+                    padding: 4px 6px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                }
+                .jurnal-link-toggle:hover {
+                    background: var(--primary-glow);
                 }
             `}</style>
         </div>

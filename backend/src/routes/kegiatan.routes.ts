@@ -60,6 +60,47 @@ kegiatan.get('/', authMiddleware, async (c) => {
     return successResponse(c, results.results);
 });
 
+function parseOptionalPositiveInt(value: unknown): { ok: true; value: number | null } | { ok: false } {
+    if (value === undefined || value === null || String(value).trim() === '') {
+        return { ok: true, value: null };
+    }
+    const raw = String(value).trim();
+    if (!/^\d+$/.test(raw)) return { ok: false };
+    const n = Number(raw);
+    if (!Number.isSafeInteger(n) || n < 1) return { ok: false };
+    return { ok: true, value: n };
+}
+
+function parseOptionalAudioFields(body: Record<string, unknown>): {
+    error?: string;
+    audio_url: string | null;
+    audio_name: string | null;
+    audio_duration: number | null;
+} {
+    const rawUrl = typeof body.audio_url === 'string' ? body.audio_url.trim() : '';
+    if (rawUrl && !/^(\/api\/upload\/|https?:\/\/)/i.test(rawUrl)) {
+        return {
+            error: 'URL rekaman harus hasil unggahan atau tautan http/https yang valid',
+            audio_url: null,
+            audio_name: null,
+            audio_duration: null,
+        };
+    }
+    const rawName = typeof body.audio_name === 'string' ? body.audio_name.trim().slice(0, 200) : '';
+    let duration: number | null = null;
+    if (body.audio_duration !== undefined && body.audio_duration !== null && String(body.audio_duration).trim() !== '') {
+        const d = Number(body.audio_duration);
+        if (Number.isFinite(d) && d >= 0) {
+            duration = Math.round(d);
+        }
+    }
+    return {
+        audio_url: rawUrl || null,
+        audio_name: rawUrl ? (rawName || null) : null,
+        audio_duration: rawUrl ? duration : null,
+    };
+}
+
 // POST /api/kegiatan - Admin, Guru
 kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const user = c.get('user');
@@ -82,6 +123,20 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
         return errorResponse(c, 'Validation Error', 'Halaman harus berupa 1 angka halaman terakhir yang dikaji (contoh: 45), bukan rentang', 422);
     }
 
+    const hDari = parseOptionalPositiveInt(body.hadits_dari);
+    const hSampai = parseOptionalPositiveInt(body.hadits_sampai);
+    if (!hDari.ok || !hSampai.ok) {
+        return errorResponse(c, 'Validation Error', 'Nomor hadits harus berupa angka bulat positif', 422);
+    }
+    if (hDari.value !== null && hSampai.value !== null && hSampai.value < hDari.value) {
+        return errorResponse(c, 'Validation Error', 'No. Hadits akhir tidak boleh lebih kecil dari No. Hadits awal', 422);
+    }
+
+    const audio = parseOptionalAudioFields(body);
+    if (audio.error) {
+        return errorResponse(c, 'Validation Error', audio.error, 422);
+    }
+
     const dup = await c.env.DB.prepare(
         `SELECT id FROM kegiatan
          WHERE tanggal = ? AND kelas_id = ? AND sesi_id = ? AND kitab_id = ? AND jilid = ?`
@@ -91,9 +146,13 @@ kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     }
 
     const result = await c.env.DB.prepare(
-        `INSERT INTO kegiatan (tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, catatan) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr, catatan ? String(catatan).trim() : null).run();
+        `INSERT INTO kegiatan (tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halaman, hadits_dari, hadits_sampai, audio_url, audio_name, audio_duration, catatan) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+        tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr,
+        hDari.value, hSampai.value, audio.audio_url, audio.audio_name, audio.audio_duration,
+        catatan ? String(catatan).trim() : null
+    ).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Jurnal kegiatan berhasil dicatat');
 });
@@ -136,6 +195,20 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
         return errorResponse(c, 'Validation Error', 'Halaman harus berupa 1 angka halaman terakhir yang dikaji (contoh: 45), bukan rentang', 422);
     }
 
+    const hDari = parseOptionalPositiveInt(body.hadits_dari);
+    const hSampai = parseOptionalPositiveInt(body.hadits_sampai);
+    if (!hDari.ok || !hSampai.ok) {
+        return errorResponse(c, 'Validation Error', 'Nomor hadits harus berupa angka bulat positif', 422);
+    }
+    if (hDari.value !== null && hSampai.value !== null && hSampai.value < hDari.value) {
+        return errorResponse(c, 'Validation Error', 'No. Hadits akhir tidak boleh lebih kecil dari No. Hadits awal', 422);
+    }
+
+    const audio = parseOptionalAudioFields(body);
+    if (audio.error) {
+        return errorResponse(c, 'Validation Error', audio.error, 422);
+    }
+
     const dup = await c.env.DB.prepare(
         `SELECT id FROM kegiatan
          WHERE tanggal = ? AND kelas_id = ? AND sesi_id = ? AND kitab_id = ? AND jilid = ? AND id != ?`
@@ -146,9 +219,14 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
 
     await c.env.DB.prepare(
         `UPDATE kegiatan
-         SET tanggal = ?, kelas_id = ?, sesi_id = ?, guru_id = ?, kitab_id = ?, jilid = ?, halaman = ?, catatan = ?
+         SET tanggal = ?, kelas_id = ?, sesi_id = ?, guru_id = ?, kitab_id = ?, jilid = ?, halaman = ?,
+             hadits_dari = ?, hadits_sampai = ?, audio_url = ?, audio_name = ?, audio_duration = ?, catatan = ?
          WHERE id = ?`
-    ).bind(tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr, catatan ? String(catatan).trim() : null, id).run();
+    ).bind(
+        tanggal, kelas_id, sesi_id, guru_id, kitab_id, jilid, halamanStr,
+        hDari.value, hSampai.value, audio.audio_url, audio.audio_name, audio.audio_duration,
+        catatan ? String(catatan).trim() : null, id
+    ).run();
 
     return successResponse(c, null, 'Jurnal kegiatan berhasil diperbarui');
 });
