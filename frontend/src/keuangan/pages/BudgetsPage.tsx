@@ -108,89 +108,98 @@ export default function BudgetsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-24 md:pb-10">
-      <div className="max-w-[1600px] mx-auto space-y-6">
+    <div className="min-h-full bg-canvas text-ink p-4 pb-24 sm:p-6 md:p-7 md:pb-10">
+      <div className="max-w-[1440px] mx-auto space-y-5">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
               Anggaran (RAB)
             </h1>
-            <p className="text-slate-500 text-xs sm:text-sm mt-1">
+            <p className="text-ink-secondary text-xs sm:text-sm">
               Susun rencana anggaran bulanan per dompet, lalu cetak PDF RAB atau laporan SPJ.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 gap-2 w-full lg:flex lg:w-auto shrink-0">
             <button
               type="button"
               onClick={() => downloadRabPlanPdf(walletSummaries, month)}
               disabled={loading || totalPos === 0}
-              className="min-h-[44px] px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-[0.98]"
+              className="min-h-[44px] px-3 sm:px-4 py-2.5 bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
             >
               <FileDown size={16} />
-              <span>Download PDF RAB</span>
+              <span className="sm:hidden">PDF RAB</span>
+              <span className="hidden sm:inline">Download PDF RAB</span>
             </button>
             <button
               type="button"
               onClick={() => downloadSpjPdf(walletSummaries, month)}
               disabled={loading || walletSummaries.length === 0}
-              className="min-h-[44px] px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 active:scale-[0.98]"
+              className="min-h-[44px] px-3 sm:px-4 py-2.5 bg-surface hover:bg-surface-subtle text-ink border border-line rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
             >
               <FileDown size={16} />
-              <span>Download PDF SPJ</span>
+              <span className="sm:hidden">PDF SPJ</span>
+              <span className="hidden sm:inline">Download PDF SPJ</span>
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Month Selector & Summary */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Calendar size={16} className="text-slate-400 mr-1" />
-            <button
-              type="button"
-              onClick={() => setMonth(thisMonth)}
-              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                month === thisMonth
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              Bulan ini ({thisMonth})
-            </button>
-            <button
-              type="button"
-              onClick={() => setMonth(nextMonth)}
-              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                month === nextMonth
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              Bulan depan ({nextMonth})
-            </button>
-            <input
-              type="month"
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-              aria-label="Pilih bulan RAB"
-              className="min-h-[40px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800"
-            />
-          </div>
-          <div className="flex items-center gap-6 tabular-nums">
-            <div>
-              <p className="text-[11px] font-medium text-slate-500">Total rencana RAB</p>
-              <p className="text-lg font-bold text-emerald-700">{formatIDR(totalPlan)}</p>
+        <section className="bg-surface border border-line rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <button
+                type="button"
+                onClick={() => setMonth(thisMonth)}
+                className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  month === thisMonth
+                    ? 'bg-brand-solid text-brand-ink border-brand-solid'
+                    : 'bg-canvas text-ink-secondary border-line hover:bg-surface-subtle'
+                }`}
+              >
+                <span className="sm:hidden">Bulan ini</span>
+                <span className="hidden sm:inline">Bulan ini ({thisMonth})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMonth(nextMonth)}
+                className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  month === nextMonth
+                    ? 'bg-brand-solid text-brand-ink border-brand-solid'
+                    : 'bg-canvas text-ink-secondary border-line hover:bg-surface-subtle'
+                }`}
+              >
+                <span className="sm:hidden">Bulan depan</span>
+                <span className="hidden sm:inline">Bulan depan ({nextMonth})</span>
+              </button>
             </div>
-            <div>
-              <p className="text-[11px] font-medium text-slate-500">Pos dianggarkan</p>
-              <p className="text-lg font-bold text-slate-900">{totalPos} pos</p>
+            <div className="relative flex items-center w-full sm:w-auto">
+              <Calendar size={15} className="text-ink-muted absolute left-3 pointer-events-none" />
+              <input
+                type="month"
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                aria-label="Pilih bulan RAB"
+                className="w-full sm:w-auto min-h-[42px] bg-canvas border border-line rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-ink outline-none focus:border-brand"
+              />
             </div>
           </div>
-        </div>
 
-        {/* RAB Table grouped by Wallet (NO Realisasi / Selisih here) */}
+          <div className="grid grid-cols-2 gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-line tabular-nums lg:flex lg:items-center lg:gap-7 shrink-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-muted">Total rencana RAB</p>
+              <p className="text-base sm:text-lg font-bold text-brand-solid truncate">{formatIDR(totalPlan)}</p>
+            </div>
+            <div className="min-w-0 text-right lg:text-left">
+              <p className="text-[11px] font-medium text-ink-muted">Pos dianggarkan</p>
+              <p className="text-base sm:text-lg font-bold text-ink">{totalPos} pos</p>
+            </div>
+          </div>
+        </section>
+
+        {/* RAB List grouped by Wallet */}
         {loading ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 flex items-center justify-center gap-2 text-sm text-slate-500">
+          <div className="bg-surface border border-line rounded-2xl p-8 flex items-center justify-center gap-2 text-sm text-ink-muted">
             <RefreshCw size={16} className="motion-safe:animate-spin" />
             <span>Memuat data RAB…</span>
           </div>
@@ -199,35 +208,37 @@ export default function BudgetsPage() {
             {walletSummaries.map((w) => {
               const planItems = w.items.filter((i) => !i.isUnbudgeted && i.budget !== null);
               return (
-                <div
+                <section
                   key={w.walletId}
-                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
+                  className="bg-surface border border-line rounded-2xl overflow-hidden shadow-xs"
                 >
-                  <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  {/* Wallet Card Header */}
+                  <div className="p-4 sm:px-5 sm:py-3.5 bg-surface-subtle border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/70 text-brand-solid flex items-center justify-center shrink-0">
                         <Wallet size={17} />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                        <h2 className="text-sm sm:text-base font-bold text-ink truncate">
                           {WALLET_RAB_META[w.walletId]?.shortLabel || w.walletName}
                         </h2>
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-ink-muted truncate">
                           {w.walletName}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right tabular-nums">
-                        <p className="text-[11px] text-slate-500">Subtotal RAB</p>
-                        <p className="text-sm font-bold text-emerald-700">
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-line/70">
+                      <div className="text-left sm:text-right tabular-nums">
+                        <p className="text-[11px] text-ink-muted">Subtotal RAB</p>
+                        <p className="text-sm font-bold text-brand-solid">
                           {formatIDR(w.totalBudget)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => openManage(w)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-[0.98]"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-surface border border-emerald-200 text-brand-solid hover:bg-emerald-50 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         <Plus size={14} />
                         <span>Atur pos</span>
@@ -236,130 +247,238 @@ export default function BudgetsPage() {
                   </div>
 
                   {planItems.length === 0 ? (
-                    <div className="px-5 py-4 text-xs text-slate-400">
+                    <div className="px-4 sm:px-5 py-4 text-xs text-ink-muted">
                       Belum ada pos anggaran pada bulan {month}. Klik <strong>Atur pos</strong> untuk menambahkan.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[970px] table-fixed text-left text-xs border-collapse">
-                        <colgroup>
-                          <col className="w-[44px]" />
-                          <col className="w-[210px]" />
-                          <col className="w-[82px]" />
-                          <col className="w-[54px]" />
-                          <col className="w-[108px]" />
-                          <col className="w-[116px]" />
-                          <col />
-                          <col className="w-[70px]" />
-                          <col className="w-[116px]" />
-                        </colgroup>
-                        <thead className="bg-slate-100/80 text-slate-600 border-b border-slate-200">
-                          <tr>
-                            <th className="py-2.5 px-2.5 font-semibold text-center border-r border-slate-200/70">NO</th>
-                            <th className="py-2.5 px-3 font-semibold border-r border-slate-200/70">URAIAN</th>
-                            <th className="py-2.5 px-2.5 font-semibold text-center border-r border-slate-200/70">SATUAN</th>
-                            <th className="py-2.5 px-2 font-semibold text-center border-r border-slate-200/70">JML</th>
-                            <th className="py-2.5 px-3 font-semibold text-right border-r border-slate-200/70">HARGA</th>
-                            <th className="py-2.5 px-3 font-semibold text-right border-r border-slate-200/70">Rp</th>
-                            <th className="py-2.5 px-3 font-semibold border-r border-slate-200/70">KETERANGAN</th>
-                            <th className="py-2.5 px-2 font-semibold text-center border-r border-slate-200/70">GAMBAR</th>
-                            <th className="py-2.5 px-2 font-semibold text-center">AKSI</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {planItems.map((item, idx) => (
-                            <tr key={item.id ?? `${item.categoryId}-${idx}`} className="hover:bg-emerald-50/30 transition-colors">
-                              <td className="py-2.5 px-2.5 text-center text-slate-500 tabular-nums border-r border-slate-100">
-                                {idx + 1}
-                              </td>
-                              <td className="py-2.5 px-3 border-r border-slate-100">
-                                <p className="font-semibold text-slate-900 leading-snug">
-                                  {item.uraian || item.categoryName}
-                                </p>
-                                {item.uraian && item.uraian.toLowerCase() !== item.categoryName.toLowerCase() && (
-                                  <p className="text-[10px] text-slate-400 mt-0.5 truncate">
-                                    {item.categoryName}
+                    <>
+                      {/* Mobile Card List (zero horizontal scroll!) */}
+                      <div className="md:hidden divide-y divide-line">
+                        {planItems.map((item, idx) => {
+                          const hasMeta =
+                            (item.qty !== null && item.qty !== undefined) ||
+                            Boolean(item.satuan) ||
+                            (item.unitPrice !== null && item.unitPrice !== undefined);
+                          const attachmentUrl = item.attachmentKey
+                            ? `${API_URL}/api/keuangan/wallets/budgets/attachment/${encodeURIComponent(item.attachmentKey)}`
+                            : null;
+
+                          return (
+                            <div
+                              key={item.id ?? `${item.categoryId}-${idx}`}
+                              className="p-4 space-y-2.5"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-semibold text-ink leading-snug break-words">
+                                    <span className="text-ink-muted font-medium tabular-nums mr-1.5">
+                                      {idx + 1}.
+                                    </span>
+                                    {item.uraian || item.categoryName}
                                   </p>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-2.5 text-center text-slate-600 border-r border-slate-100 whitespace-nowrap">
-                                {item.satuan || '-'}
-                              </td>
-                              <td className="py-2.5 px-2 text-center text-slate-700 tabular-nums border-r border-slate-100 whitespace-nowrap">
-                                {item.qty !== null && item.qty !== undefined ? item.qty : '-'}
-                              </td>
-                              <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums border-r border-slate-100 whitespace-nowrap">
-                                {item.unitPrice !== null && item.unitPrice !== undefined
-                                  ? formatIDR(item.unitPrice)
-                                  : '-'}
-                              </td>
-                              <td className="py-2.5 px-3 text-right font-bold tabular-nums text-slate-900 border-r border-slate-100 whitespace-nowrap">
-                                {formatIDR(item.budget || 0)}
-                              </td>
-                              <td className="py-2.5 px-3 text-slate-600 leading-relaxed border-r border-slate-100">
-                                {item.note || '-'}
-                              </td>
-                              <td className="py-2 px-2 text-center whitespace-nowrap border-r border-slate-100">
-                                {item.attachmentKey ? (
-                                  <a
-                                    href={`${API_URL}/api/keuangan/wallets/budgets/attachment/${encodeURIComponent(item.attachmentKey)}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title="Buka gambar"
-                                    className="inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-200 hover:border-emerald-400"
-                                  >
-                                    <img
-                                      src={`${API_URL}/api/keuangan/wallets/budgets/attachment/${encodeURIComponent(item.attachmentKey)}`}
-                                      alt={item.uraian || item.categoryName}
-                                      className="w-10 h-10 object-cover"
-                                    />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-300">-</span>
-                                )}
-                              </td>
-                              <td className="py-2 px-2 text-center whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1">
+                                  {item.uraian && item.uraian.toLowerCase() !== item.categoryName.toLowerCase() && (
+                                    <p className="text-[11px] text-ink-muted mt-0.5 truncate">
+                                      {item.categoryName}
+                                    </p>
+                                  )}
+                                </div>
+                                <p className="text-sm font-bold text-ink tabular-nums shrink-0">
+                                  {formatIDR(item.budget || 0)}
+                                </p>
+                              </div>
+
+                              {hasMeta && (
+                                <p className="text-xs text-ink-secondary tabular-nums">
+                                  {item.qty !== null && item.qty !== undefined ? item.qty : '-'}
+                                  {item.satuan ? ` ${item.satuan}` : ''}
+                                  {item.unitPrice !== null && item.unitPrice !== undefined
+                                    ? ` × ${formatIDR(item.unitPrice)}`
+                                    : ''}
+                                </p>
+                              )}
+
+                              {item.note && (
+                                <p className="text-xs text-ink-secondary bg-canvas border border-line rounded-xl px-3 py-2 leading-relaxed break-words">
+                                  {item.note}
+                                </p>
+                              )}
+
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <div>
+                                  {attachmentUrl && (
+                                    <a
+                                      href={attachmentUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="Buka gambar"
+                                      className="inline-flex items-center gap-2 text-xs font-medium text-brand-solid"
+                                    >
+                                      <img
+                                        src={attachmentUrl}
+                                        alt={item.uraian || item.categoryName}
+                                        className="w-11 h-11 rounded-lg object-cover border border-line"
+                                      />
+                                      <span>Lihat foto</span>
+                                    </a>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => openManage(w, item)}
-                                    title="Edit item ini"
-                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-[0.98]"
+                                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                   >
-                                    <Pencil size={12} />
+                                    <Pencil size={13} />
                                     <span>Edit</span>
                                   </button>
                                   {item.id && (
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteItem(w, item)}
-                                      title="Hapus item ini"
                                       aria-label={`Hapus ${item.uraian || item.categoryName}`}
-                                      className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 active:scale-[0.98]"
+                                      className="min-h-[38px] w-10 rounded-xl bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 inline-flex items-center justify-center transition-colors cursor-pointer"
                                     >
-                                      <Trash2 size={12} />
+                                      <Trash2 size={14} />
                                     </button>
                                   )}
                                 </div>
-                              </td>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        <div className="px-4 py-3 bg-canvas border-t border-line flex items-center justify-between text-xs">
+                          <span className="font-semibold text-ink-secondary">
+                            Subtotal {WALLET_RAB_META[w.walletId]?.shortLabel || w.walletName}
+                          </span>
+                          <span className="font-bold text-brand-solid tabular-nums">
+                            {formatIDR(w.totalBudget)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Desktop Table */}
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full min-w-[970px] table-fixed text-left text-xs border-collapse">
+                          <colgroup>
+                            <col className="w-[44px]" />
+                            <col className="w-[210px]" />
+                            <col className="w-[82px]" />
+                            <col className="w-[54px]" />
+                            <col className="w-[108px]" />
+                            <col className="w-[116px]" />
+                            <col />
+                            <col className="w-[70px]" />
+                            <col className="w-[116px]" />
+                          </colgroup>
+                          <thead className="bg-canvas text-ink-secondary border-b border-line">
+                            <tr>
+                              <th className="py-2.5 px-2.5 font-semibold text-center border-r border-line">No</th>
+                              <th className="py-2.5 px-3 font-semibold border-r border-line">Uraian</th>
+                              <th className="py-2.5 px-2.5 font-semibold text-center border-r border-line">Satuan</th>
+                              <th className="py-2.5 px-2 font-semibold text-center border-r border-line">Jml</th>
+                              <th className="py-2.5 px-3 font-semibold text-right border-r border-line">Harga</th>
+                              <th className="py-2.5 px-3 font-semibold text-right border-r border-line">Total (Rp)</th>
+                              <th className="py-2.5 px-3 font-semibold border-r border-line">Keterangan</th>
+                              <th className="py-2.5 px-2 font-semibold text-center border-r border-line">Gambar</th>
+                              <th className="py-2.5 px-2 font-semibold text-center">Aksi</th>
                             </tr>
-                          ))}
-                        </tbody>
-                        <tfoot className="bg-slate-50 border-t border-slate-200">
-                          <tr>
-                            <td colSpan={5} className="py-2.5 px-3 text-right font-bold text-slate-600 border-r border-slate-200/70">
-                              Subtotal {w.walletName}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-bold tabular-nums text-emerald-700 border-r border-slate-200/70 whitespace-nowrap">
-                              {formatIDR(w.totalBudget)}
-                            </td>
-                            <td colSpan={3} className="py-2.5 px-3" />
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-line">
+                            {planItems.map((item, idx) => (
+                              <tr key={item.id ?? `${item.categoryId}-${idx}`} className="hover:bg-emerald-50/30 transition-colors">
+                                <td className="py-2.5 px-2.5 text-center text-ink-muted tabular-nums border-r border-line/60">
+                                  {idx + 1}
+                                </td>
+                                <td className="py-2.5 px-3 border-r border-line/60">
+                                  <p className="font-semibold text-ink leading-snug">
+                                    {item.uraian || item.categoryName}
+                                  </p>
+                                  {item.uraian && item.uraian.toLowerCase() !== item.categoryName.toLowerCase() && (
+                                    <p className="text-[11px] text-ink-muted mt-0.5 truncate">
+                                      {item.categoryName}
+                                    </p>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-2.5 text-center text-ink-secondary border-r border-line/60 whitespace-nowrap">
+                                  {item.satuan || '-'}
+                                </td>
+                                <td className="py-2.5 px-2 text-center text-ink tabular-nums border-r border-line/60 whitespace-nowrap">
+                                  {item.qty !== null && item.qty !== undefined ? item.qty : '-'}
+                                </td>
+                                <td className="py-2.5 px-3 text-right text-ink-secondary tabular-nums border-r border-line/60 whitespace-nowrap">
+                                  {item.unitPrice !== null && item.unitPrice !== undefined
+                                    ? formatIDR(item.unitPrice)
+                                    : '-'}
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-bold tabular-nums text-ink border-r border-line/60 whitespace-nowrap">
+                                  {formatIDR(item.budget || 0)}
+                                </td>
+                                <td className="py-2.5 px-3 text-ink-secondary leading-relaxed border-r border-line/60">
+                                  {item.note || '-'}
+                                </td>
+                                <td className="py-2 px-2 text-center whitespace-nowrap border-r border-line/60">
+                                  {item.attachmentKey ? (
+                                    <a
+                                      href={`${API_URL}/api/keuangan/wallets/budgets/attachment/${encodeURIComponent(item.attachmentKey)}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="Buka gambar"
+                                      className="inline-flex items-center justify-center rounded-lg overflow-hidden border border-line hover:border-brand"
+                                    >
+                                      <img
+                                        src={`${API_URL}/api/keuangan/wallets/budgets/attachment/${encodeURIComponent(item.attachmentKey)}`}
+                                        alt={item.uraian || item.categoryName}
+                                        className="w-10 h-10 object-cover"
+                                      />
+                                    </a>
+                                  ) : (
+                                    <span className="text-ink-muted">-</span>
+                                  )}
+                                </td>
+                                <td className="py-2 px-2 text-center whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => openManage(w, item)}
+                                      title="Edit item ini"
+                                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-[11px] font-semibold transition-colors cursor-pointer"
+                                    >
+                                      <Pencil size={12} />
+                                      <span>Edit</span>
+                                    </button>
+                                    {item.id && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteItem(w, item)}
+                                        title="Hapus item ini"
+                                        aria-label={`Hapus ${item.uraian || item.categoryName}`}
+                                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot className="bg-canvas border-t border-line">
+                            <tr>
+                              <td colSpan={5} className="py-2.5 px-3 text-right font-semibold text-ink-secondary border-r border-line">
+                                Subtotal {w.walletName}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-bold tabular-nums text-brand-solid border-r border-line whitespace-nowrap">
+                                {formatIDR(w.totalBudget)}
+                              </td>
+                              <td colSpan={3} className="py-2.5 px-3" />
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    </>
                   )}
-                </div>
+                </section>
               );
             })}
           </div>
