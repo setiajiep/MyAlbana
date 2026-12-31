@@ -230,7 +230,7 @@ export default function CategoriesPage() {
   ];
 
   return (
-    <div className="min-h-full bg-canvas text-ink p-4 sm:p-6 md:p-7">
+    <div className="min-h-full bg-canvas text-ink p-4 pb-24 sm:p-6 md:p-7 md:pb-7">
       <div className="max-w-[1440px] mx-auto space-y-5">
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -264,14 +264,16 @@ export default function CategoriesPage() {
           <div className="bg-surface border border-line rounded-2xl p-3 sm:px-5 sm:py-4 min-w-0">
             <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-brand flex-shrink-0" />
-              <span className="truncate">Pemasukan</span>
+              <span className="sm:hidden">Masuk</span>
+              <span className="hidden sm:inline">Pemasukan</span>
             </p>
             <p className="text-xl sm:text-2xl font-bold text-brand-solid tabular-nums mt-1">{counts.income}</p>
           </div>
           <div className="bg-surface border border-line rounded-2xl p-3 sm:px-5 sm:py-4 min-w-0">
             <p className="text-[11px] sm:text-xs font-medium text-ink-muted flex items-center gap-1.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-rose-500 flex-shrink-0" />
-              <span className="truncate">Pengeluaran</span>
+              <span className="sm:hidden">Keluar</span>
+              <span className="hidden sm:inline">Pengeluaran</span>
             </p>
             <p className="text-xl sm:text-2xl font-bold text-rose-700 tabular-nums mt-1">{counts.expense}</p>
           </div>
