@@ -94,36 +94,44 @@ export default function PublicPortal() {
 
   const income = data.cashFlow?.find((s: any) => s.type === 'INCOME')?.total || 0;
   const expense = data.cashFlow?.find((s: any) => s.type === 'EXPENSE')?.total || 0;
+  const saldo = income - expense;
   const lastTxs = data.lastTransactions || [];
 
   return (
     <div className="min-h-screen bg-slate-950 text-white font-sans">
       <nav className="border-b border-slate-800 bg-slate-900 sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
-          <Link to="/" className="text-lg font-bold tracking-tight text-emerald-500">Portal Keuangan Albana</Link>
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-emerald-400">
+            <img src="/LOGO.png" alt="Logo PP Burhan Albana" className="w-8 h-8 rounded-lg object-contain bg-white/5 p-0.5" />
+            <span>Portal Keuangan Albana</span>
+          </Link>
           <span className="text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full font-semibold">Laporan Publik</span>
         </div>
       </nav>
 
       <main className="max-w-5xl mx-auto px-6 py-12">
         <header className="mb-12 text-center">
-          <h1 className="text-3xl font-bold mb-3">Laporan Transparansi Dana</h1>
+          <h1 className="text-3xl font-bold text-white mb-3">Laporan Transparansi Dana</h1>
           <p className="text-slate-400">Ringkasan penerimaan dan penggunaan dana operasional Pondok Pesantren Burhan Albana.</p>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-          <div className="p-8 bg-slate-900 border border-slate-800 rounded-3xl text-center">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <div className="p-7 bg-slate-900 border border-slate-800 rounded-3xl text-center">
             <h2 className="text-slate-400 text-sm font-semibold mb-2">Total Donasi Masuk</h2>
-            <p className="text-4xl font-bold text-emerald-400">{formatIDR(income)}</p>
+            <p className="text-3xl font-bold text-emerald-400 tabular-nums">{formatIDR(income)}</p>
           </div>
-          <div className="p-8 bg-slate-900 border border-slate-800 rounded-3xl text-center">
+          <div className="p-7 bg-slate-900 border border-slate-800 rounded-3xl text-center">
             <h2 className="text-slate-400 text-sm font-semibold mb-2">Total Dana Terpakai</h2>
-            <p className="text-4xl font-bold text-red-400">{formatIDR(expense)}</p>
+            <p className="text-3xl font-bold text-red-400 tabular-nums">{formatIDR(expense)}</p>
+          </div>
+          <div className="p-7 bg-slate-900 border border-emerald-500/30 rounded-3xl text-center">
+            <h2 className="text-slate-400 text-sm font-semibold mb-2">Saldo Bersih Tercatat</h2>
+            <p className={`text-3xl font-bold tabular-nums ${saldo >= 0 ? 'text-white' : 'text-red-400'}`}>{formatIDR(saldo)}</p>
           </div>
         </div>
 
         <section>
-          <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+          <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
             <span className="w-1.5 h-6 bg-emerald-500 rounded-full"></span>
             Transaksi Terakhir
           </h3>
