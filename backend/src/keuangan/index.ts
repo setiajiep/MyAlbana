@@ -56,14 +56,18 @@ keuangan.get('/me', (c) => {
   });
 });
 
-// Bonus Integrasi: Ambil jumlah santri aktif langsung dari myalbana-db
+// Bonus Integrasi: Ambil jumlah santri aktif langsung dari kelas aktif di myalbana-db
 keuangan.get('/student-logs/myalbana-count', async (c) => {
   try {
-    const row = await c.env.DB.prepare("SELECT COUNT(*) as cnt FROM santri WHERE status = 'aktif'")
+    const row = await c.env.DB.prepare(
+      "SELECT COUNT(DISTINCT ks.santri_id) as cnt FROM kelas_santri ks JOIN santri s ON s.id = ks.santri_id WHERE ks.status = 'aktif' AND s.status = 'aktif'"
+    ).first<{ cnt: number }>();
+    const totalSantriRow = await c.env.DB.prepare("SELECT COUNT(*) as cnt FROM santri WHERE status = 'aktif'")
       .first<{ cnt: number }>();
     return c.json({
       count: Number(row?.cnt ?? 0),
-      source: 'myalbana-db',
+      totalSantriTable: Number(totalSantriRow?.cnt ?? 0),
+      source: 'myalbana-db (kelas_santri aktif)',
       fetchedAt: new Date().toISOString(),
     });
   } catch (err) {
@@ -81,8 +85,9 @@ keuangan.post('/student-logs/sync-myalbana', requireFinanceWrite, async (c) => {
       : getWIBDateString();
     const month = date.slice(0, 7);
 
-    const row = await c.env.DB.prepare("SELECT COUNT(*) as cnt FROM santri WHERE status = 'aktif'")
-      .first<{ cnt: number }>();
+    const row = await c.env.DB.prepare(
+      "SELECT COUNT(DISTINCT ks.santri_id) as cnt FROM kelas_santri ks JOIN santri s ON s.id = ks.santri_id WHERE ks.status = 'aktif' AND s.status = 'aktif'"
+    ).first<{ cnt: number }>();
     const countNum = Number(row?.cnt ?? 0);
     if (countNum <= 0) {
       return c.json({ error: 'Jumlah santri aktif MyAlbana kosong (0), sinkron dibatalkan' }, 400);

@@ -55,10 +55,10 @@ export default function StudentsPage() {
       }
       const { count } = await previewRes.json();
       if (!count || count <= 0) {
-        alert('Jumlah santri aktif di MyAlbana masih 0.');
+        alert('Jumlah santri aktif di kelas aktif MyAlbana masih 0.');
         return;
       }
-      if (!confirm(`Sinkronkan jumlah santri aktif hari ini (${targetDate}) menjadi ${count} santri dari data MyAlbana?`)) {
+      if (!confirm(`Sinkronkan jumlah santri aktif hari ini (${targetDate}) menjadi ${count} santri (berdasarkan kelas aktif MyAlbana)?`)) {
         return;
       }
       const res = await fetch(`${API_URL}/api/keuangan/student-logs/sync-myalbana`, {
@@ -367,16 +367,16 @@ export default function StudentsPage() {
   const avgHppPerMeal = avgHppDaily / 3; // 3x makan sehari
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 md:p-8 lg:p-10">
-      <div className="max-w-[1600px] mx-auto space-y-6">
+    <div className="min-h-full bg-canvas text-ink p-4 sm:p-6 md:p-7">
+      <div className="max-w-[1440px] mx-auto space-y-5">
       
       {/* Top Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
             HPP &amp; Log Santri
           </h1>
-          <p className="text-slate-500 text-xs md:text-sm font-medium mt-1">
+          <p className="text-ink-secondary text-xs sm:text-sm mt-1">
             Catat jumlah santri aktif setiap hari dan pantau efisiensi biaya konsumsi per santri.
           </p>
         </div>
@@ -388,165 +388,140 @@ export default function StudentsPage() {
               setEditingLog(null);
               setModalForm({
                 date: new Date().toLocaleDateString('sv').split(' ')[0],
-                studentCount: todayCount || 200,
+                studentCount: todayCount || 18,
                 note: ''
               });
               setShowModal(true);
             }}
-            className="flex-1 md:flex-none px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 active:scale-95 transition-colors"
+            className="flex-1 md:flex-none min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-colors cursor-pointer"
           >
             <Plus size={16} /> Catat Tanggal Lain
           </button>
         </div>
       </div>
 
-      {/* Hero Card: Today's Status & Quick Stepper */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-6 md:p-8 rounded-[32px] shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 p-8 opacity-10 pointer-events-none">
-          <Users size={160} />
+      {/* Hero Card: Today's Status & Quick Stepper (Light Emerald Theme matching MyAlbana) */}
+      <div className="bg-white border border-line rounded-3xl p-5 sm:p-6 md:p-7 shadow-sm relative overflow-hidden">
+        <div className="absolute -right-6 -bottom-6 text-emerald-600/5 pointer-events-none">
+          <Users size={180} />
         </div>
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           
           {/* Status info */}
-          <div className="lg:col-span-5 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1 ${
+          <div className="lg:col-span-5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border ${
                 todayRecorded 
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' 
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
               }`}>
-                {todayRecorded ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                {todayRecorded ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
                 {todayRecorded ? 'Sudah Dicatat Hari Ini' : 'Belum Diperbarui Hari Ini'}
               </span>
-              <span className="text-slate-400 text-xs font-semibold">
+              <span className="text-ink-muted text-xs font-medium">
                 {todayDate ? new Date(todayDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Hari Ini'}
               </span>
             </div>
 
-            <p className="text-slate-300 text-xs font-semibold">Jumlah Santri Aktif Hari Ini:</p>
+            <p className="text-ink-secondary text-xs font-medium">Jumlah santri aktif hari ini:</p>
             <div className="flex items-baseline gap-2">
-              <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight">{quickCount}</h2>
-              <span className="text-emerald-400 text-lg font-bold">Santri</span>
+              <h2 className="text-4xl md:text-5xl font-extrabold text-ink tracking-tight tabular-nums">{quickCount}</h2>
+              <span className="text-emerald-700 text-base font-bold">Santri</span>
             </div>
             {todayNote && (
-              <p className="text-slate-300 text-xs italic bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
-                "{todayNote}"
+              <p className="text-ink-secondary text-xs bg-surface-subtle px-3 py-2 rounded-xl border border-line">
+                {todayNote}
               </p>
             )}
           </div>
 
           {/* Quick interactive stepper */}
-          <div className="lg:col-span-7 bg-white/10 backdrop-blur-md p-4 sm:p-6 rounded-2xl border border-white/10 space-y-3.5 w-full max-w-full overflow-hidden">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-slate-200">Ubah Cepat Santri Hari Ini:</span>
+          <div className="lg:col-span-7 bg-emerald-50/45 p-4 sm:p-5 rounded-2xl border border-emerald-200/70 space-y-3.5 w-full max-w-full">
+            <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <span className="font-semibold text-ink">Ubah cepat jumlah santri hari ini</span>
               {quickSuccess && (
-                <span className="text-emerald-300 font-bold text-[11px] flex items-center gap-1 motion-safe:animate-in fade-in">
-                  <CheckCircle2 size={13} /> Tersimpan Sukses!
+                <span className="text-emerald-700 font-semibold text-xs flex items-center gap-1">
+                  <CheckCircle2 size={14} /> Tersimpan sukses
                 </span>
               )}
             </div>
 
-            {/* Steppers & Input (Mobile Optimized) */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full">
-              {/* Main Counter Buttons */}
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-center">
+            {/* Steppers & Input */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+              <div className="flex items-center gap-2 justify-center sm:justify-start">
                 <button
                   type="button"
                   onClick={() => setQuickCount(prev => Math.max(1, prev - 1))}
-                  className="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0"
+                  className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                   title="Kurangi 1"
                 >
                   -
                 </button>
 
-                <div className="relative flex-1 sm:flex-none">
-                  <input
-                    type="number"
-                    min="1"
-                    value={quickCount}
-                    onChange={(e) => setQuickCount(parseInt(e.target.value) || 0)}
-                    className="w-full sm:w-28 text-center py-2 bg-white text-slate-900 font-black text-2xl rounded-2xl outline-none focus:ring-2 focus:ring-emerald-400 shadow-md"
-                  />
-                  <span className="block text-[9px] font-bold text-slate-400 text-center mt-0.5 sm:hidden">
-                    Santri
-                  </span>
-                </div>
+                <input
+                  type="number"
+                  min="1"
+                  aria-label="Jumlah santri aktif hari ini"
+                  value={quickCount}
+                  onChange={(e) => setQuickCount(parseInt(e.target.value) || 0)}
+                  className="w-24 sm:w-28 h-11 text-center bg-white text-ink border border-emerald-300 font-extrabold text-2xl rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 tabular-nums"
+                />
 
                 <button
                   type="button"
                   onClick={() => setQuickCount(prev => prev + 1)}
-                  className="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0"
+                  className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                   title="Tambah 1"
                 >
                   +
                 </button>
               </div>
 
-              {/* Quick Jump Buttons */}
-              <div className="flex items-center gap-1.5 w-full sm:w-auto justify-center flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => Math.max(1, prev - 10))}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs active:scale-95 transition-colors"
-                  title="Kurangi 10"
-                >
-                  -10
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => Math.max(1, prev - 5))}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs active:scale-95 transition-colors"
-                  title="Kurangi 5"
-                >
-                  -5
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => prev + 5)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs active:scale-95 transition-colors"
-                  title="Tambah 5"
-                >
-                  +5
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => prev + 10)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs active:scale-95 transition-colors"
-                  title="Tambah 10"
-                >
-                  +10
-                </button>
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start flex-wrap">
+                {[-10, -5, 5, 10].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    onClick={() => setQuickCount(prev => Math.max(1, prev + delta))}
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-ink-secondary hover:text-emerald-700 border border-line font-semibold text-xs active:scale-95 transition-colors cursor-pointer"
+                    title={delta > 0 ? `Tambah ${delta}` : `Kurangi ${Math.abs(delta)}`}
+                  >
+                    {delta > 0 ? `+${delta}` : delta}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Note & Save */}
-            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            {/* Note (full width) */}
+            <div className="space-y-2.5 pt-0.5">
               <input
                 type="text"
                 value={quickNote}
                 onChange={(e) => setQuickNote(e.target.value)}
-                placeholder="Catatan hari ini (opsional, cth: 5 santri izin)..."
-                className="flex-1 min-w-0 px-3 py-2.5 bg-slate-900/60 border border-white/10 rounded-xl text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-400 font-medium"
+                placeholder="Catatan hari ini (opsional, cth: 2 santri izin pulang)..."
+                className="w-full px-3.5 py-2.5 bg-white border border-line rounded-xl text-xs text-ink placeholder:text-ink-muted outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
               />
-              <button
-                type="button"
-                onClick={handleSyncFromMyAlbana}
-                disabled={syncingMyAlbana || quickSaving}
-                className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 rounded-xl font-bold text-xs transition-colors active:scale-95 disabled:opacity-50 whitespace-nowrap flex items-center justify-center gap-1.5"
-                title="Ambil jumlah santri aktif dari data Santri MyAlbana"
-              >
-                <RefreshCw size={13} className={syncingMyAlbana ? 'animate-spin' : ''} />
-                {syncingMyAlbana ? 'Menarik...' : 'Tarik MyAlbana'}
-              </button>
-              <button
-                type="button"
-                onClick={handleQuickSave}
-                disabled={quickSaving}
-                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-black text-xs transition-colors shadow-md shadow-emerald-500/30 active:scale-95 disabled:opacity-50 whitespace-nowrap"
-              >
-                {quickSaving ? 'Menyimpan...' : 'Simpan Hari Ini'}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+                <button
+                  type="button"
+                  onClick={handleSyncFromMyAlbana}
+                  disabled={syncingMyAlbana || quickSaving}
+                  className="min-h-[42px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-semibold text-xs transition-colors active:scale-95 disabled:opacity-50 whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
+                  title="Ambil jumlah santri dari kelas aktif MyAlbana"
+                >
+                  <RefreshCw size={13} className={syncingMyAlbana ? 'animate-spin' : ''} />
+                  {syncingMyAlbana ? 'Menarik...' : 'Tarik dari MyAlbana'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickSave}
+                  disabled={quickSaving}
+                  className="min-h-[42px] px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs transition-colors shadow-sm active:scale-95 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                >
+                  {quickSaving ? 'Menyimpan...' : 'Simpan Hari Ini'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -713,7 +688,7 @@ export default function StudentsPage() {
             <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900 text-white text-[10px] font-black">
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] font-bold">
                     <th className="py-3.5 px-4 w-12 text-center">No</th>
                     <th className="py-3.5 px-4 w-32">Tanggal</th>
                     <th className="py-3.5 px-4 w-36 text-center">Jumlah Santri</th>
