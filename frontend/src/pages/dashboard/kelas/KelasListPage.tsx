@@ -214,7 +214,7 @@ export function KelasListPage() {
                                         color: getStatusColor(k.jumlah_santri || 0)
                                     }}>
                                         <div style={{ ...listStyles.statusDot, background: getStatusColor(k.jumlah_santri || 0) }} />
-                                        {k.jumlah_santri >= 30 ? 'FULL' : 'OPEN'}
+                                        {(k.jumlah_santri || 0) >= 30 ? 'FULL' : 'OPEN'}
                                     </div>
                                 </div>
 

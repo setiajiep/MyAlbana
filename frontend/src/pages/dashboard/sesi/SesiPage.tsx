@@ -39,6 +39,7 @@ export function SesiPage() {
         hari: number;
         minggu_ke: number;
         sesi_ids?: number[] | null;
+        nama_sesi?: string;
         keterangan?: string;
     }
 

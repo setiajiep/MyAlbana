@@ -22,7 +22,8 @@ interface OrtuIzinItem {
 
 interface OrtuLookupData {
     bulan: string;
-    santri: { nama: string; kelas?: string; [key: string]: unknown };
+    santri: { nama: string; kelas?: string; nama_kelas?: string; gedung?: string; wali?: string; [key: string]: unknown };
+    summary: { pct: number; hadir: number; izin: number; sakit: number; alfa: number; cuti: number; [key: string]: number };
     ringkasan: Record<string, number>;
     riwayat: OrtuRiwayatItem[];
     izin?: OrtuIzinItem[];

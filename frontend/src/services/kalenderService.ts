@@ -20,7 +20,16 @@ export const liburRutinService = {
         const res = await apiClient.get('/api/libur-rutin');
         return res.data;
     },
-    async create(data: { tipe: string; nilai: string; sesi_id?: number | null; keterangan?: string }) {
+    async create(data: {
+        hari?: number;
+        minggu_ke?: number;
+        sesi_ids?: number[] | null;
+        status?: string;
+        tipe?: string;
+        nilai?: string;
+        sesi_id?: number | null;
+        keterangan?: string;
+    }) {
         const res = await apiClient.post('/api/libur-rutin', data);
         return res.data;
     },

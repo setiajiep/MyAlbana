@@ -15,6 +15,8 @@ export function AlumniPage() {
         pekerjaan?: string;
         alamat?: string;
         kegiatan_setelah_lulus?: string;
+        email?: string;
+        nomor_whatsapp?: string;
         [key: string]: unknown;
     }
     interface SantriOption {

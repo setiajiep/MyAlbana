@@ -11,8 +11,10 @@ export interface Santri {
     nomor_whatsapp: string;
     status: 'pending' | 'aktif' | 'ditolak';
     email?: string;
+    profil_lengkap?: Record<string, unknown> | string | null;
     created_at: string;
     updated_at: string;
+    [key: string]: unknown;
 }
 
 export interface GuruActiveAssignment {

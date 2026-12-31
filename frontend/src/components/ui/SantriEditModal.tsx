@@ -95,6 +95,12 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
     if (!santri) return null;
 
     const setP = (key: string, val: ProfilValue) => setProfil(prev => ({ ...prev, [key]: val }));
+    const getP = (key: string): string => {
+        const v = profil[key];
+        if (typeof v === 'string') return v;
+        if (typeof v === 'number') return String(v);
+        return '';
+    };
 
     const handleUploadR2 = async (fieldKey: string, file?: File) => {
         if (!file) return;
@@ -140,7 +146,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                 nomor_whatsapp: form.nomor_whatsapp || '-',
                 profil_lengkap: cleanProfil
             });
-            onSaved(res?.data || { ...santri, ...form, profil_lengkap: cleanProfil });
+            onSaved((res?.data as SantriRecord) || { ...santri, ...form, profil_lengkap: cleanProfil });
             onClose();
         } catch (err: unknown) {
             onError?.(getErrorMessage(err, 'Gagal memperbarui data santri'));
@@ -231,13 +237,13 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Nama Panggilan</label>
-                                <input type="text" className="form-input" value={profil.nama_panggilan || ''} onChange={e => setP('nama_panggilan', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('nama_panggilan')} onChange={e => setP('nama_panggilan', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Tempat Lahir</label>
-                                <input type="text" className="form-input" value={profil.tempat_lahir || ''} onChange={e => setP('tempat_lahir', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('tempat_lahir')} onChange={e => setP('tempat_lahir', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Tanggal Lahir</label>
@@ -247,14 +253,14 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Jenis Kelamin</label>
-                                <select className="form-input" value={profil.jenis_kelamin || 'laki-laki'} onChange={e => setP('jenis_kelamin', e.target.value)}>
+                                <select className="form-input" value={getP('jenis_kelamin') || 'laki-laki'} onChange={e => setP('jenis_kelamin', e.target.value)}>
                                     <option value="laki-laki">Laki-laki</option>
                                     <option value="perempuan">Perempuan</option>
                                 </select>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Status Menikah</label>
-                                <select className="form-input" value={profil.status_menikah || 'belum_menikah'} onChange={e => setP('status_menikah', e.target.value)}>
+                                <select className="form-input" value={getP('status_menikah') || 'belum_menikah'} onChange={e => setP('status_menikah', e.target.value)}>
                                     <option value="belum_menikah">Belum Menikah</option>
                                     <option value="menikah">Menikah</option>
                                 </select>
@@ -263,37 +269,37 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">NIK</label>
-                                <input type="text" className="form-input" value={profil.nomor_identitas || ''} onChange={e => setP('nomor_identitas', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('nomor_identitas')} onChange={e => setP('nomor_identitas', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">No. Kartu Keluarga (KK)</label>
-                                <input type="text" className="form-input" value={profil.kartu_keluarga || ''} onChange={e => setP('kartu_keluarga', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('kartu_keluarga')} onChange={e => setP('kartu_keluarga', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Golongan Darah</label>
-                                <input type="text" className="form-input" placeholder="A / B / AB / O" value={profil.golongan_darah || ''} onChange={e => setP('golongan_darah', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="A / B / AB / O" value={getP('golongan_darah')} onChange={e => setP('golongan_darah', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Bahasa Keseharian</label>
-                                <input type="text" className="form-input" placeholder="Indonesia, Jawa..." value={profil.bahasa_keseharian || ''} onChange={e => setP('bahasa_keseharian', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="Indonesia, Jawa..." value={getP('bahasa_keseharian')} onChange={e => setP('bahasa_keseharian', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Anak Ke-</label>
-                                <input type="number" className="form-input" value={profil.anak_ke || ''} onChange={e => setP('anak_ke', e.target.value)} />
+                                <input type="number" className="form-input" value={getP('anak_ke')} onChange={e => setP('anak_ke', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Jumlah Saudara</label>
-                                <input type="number" className="form-input" value={profil.jumlah_saudara || ''} onChange={e => setP('jumlah_saudara', e.target.value)} />
+                                <input type="number" className="form-input" value={getP('jumlah_saudara')} onChange={e => setP('jumlah_saudara', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Bahasa Makna (pisahkan koma)</label>
-                                <input type="text" className="form-input" placeholder="Indonesia, Jawa" value={profil.bahasa_makna_text || ''} onChange={e => setP('bahasa_makna_text', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="Indonesia, Jawa" value={getP('bahasa_makna_text')} onChange={e => setP('bahasa_makna_text', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">RFID Card UID</label>
@@ -333,13 +339,13 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">RT / RW</label>
                                 <div style={{ display: 'flex', gap: 8 }}>
-                                    <input type="text" className="form-input" placeholder="RT" value={profil.rt || ''} onChange={e => setP('rt', e.target.value)} />
-                                    <input type="text" className="form-input" placeholder="RW" value={profil.rw || ''} onChange={e => setP('rw', e.target.value)} />
+                                    <input type="text" className="form-input" placeholder="RT" value={getP('rt')} onChange={e => setP('rt', e.target.value)} />
+                                    <input type="text" className="form-input" placeholder="RW" value={getP('rw')} onChange={e => setP('rw', e.target.value)} />
                                 </div>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Kode Pos</label>
-                                <input type="text" className="form-input" value={profil.kode_pos || ''} onChange={e => setP('kode_pos', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('kode_pos')} onChange={e => setP('kode_pos', e.target.value)} />
                             </div>
                         </div>
                     </div>
@@ -350,7 +356,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Status Pelajar</label>
-                                <select className="form-input" value={profil.status_pelajar || 'tidak'} onChange={e => setP('status_pelajar', e.target.value)}>
+                                <select className="form-input" value={getP('status_pelajar') || 'tidak'} onChange={e => setP('status_pelajar', e.target.value)}>
                                     <option value="pelajar">Masih Pelajar / Mahasiswa</option>
                                     <option value="lulus">Sudah Lulus</option>
                                     <option value="tidak">Tidak Sekolah</option>
@@ -358,53 +364,53 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Jenjang Pendidikan</label>
-                                <input type="text" className="form-input" placeholder="SMA / SMK / S1" value={profil.jenjang_pendidikan || ''} onChange={e => setP('jenjang_pendidikan', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="SMA / SMK / S1" value={getP('jenjang_pendidikan')} onChange={e => setP('jenjang_pendidikan', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Instansi / Sekolah</label>
-                                <input type="text" className="form-input" value={profil.nama_instansi_pendidikan || ''} onChange={e => setP('nama_instansi_pendidikan', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('nama_instansi_pendidikan')} onChange={e => setP('nama_instansi_pendidikan', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Jurusan</label>
-                                <input type="text" className="form-input" value={profil.jurusan_pendidikan || ''} onChange={e => setP('jurusan_pendidikan', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('jurusan_pendidikan')} onChange={e => setP('jurusan_pendidikan', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Tinggi / Berat Badan</label>
                                 <div style={{ display: 'flex', gap: 8 }}>
-                                    <input type="number" className="form-input" placeholder="cm" value={profil.tinggi_badan || ''} onChange={e => setP('tinggi_badan', e.target.value)} />
-                                    <input type="number" className="form-input" placeholder="kg" value={profil.berat_badan || ''} onChange={e => setP('berat_badan', e.target.value)} />
+                                    <input type="number" className="form-input" placeholder="cm" value={getP('tinggi_badan')} onChange={e => setP('tinggi_badan', e.target.value)} />
+                                    <input type="number" className="form-input" placeholder="kg" value={getP('berat_badan')} onChange={e => setP('berat_badan', e.target.value)} />
                                 </div>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Ukuran Baju / Songkok</label>
                                 <div style={{ display: 'flex', gap: 8 }}>
-                                    <input type="text" className="form-input" placeholder="Baju (L)" value={profil.ukuran_baju || ''} onChange={e => setP('ukuran_baju', e.target.value)} />
-                                    <input type="text" className="form-input" placeholder="Songkok (7)" value={profil.ukuran_songkok || ''} onChange={e => setP('ukuran_songkok', e.target.value)} />
+                                    <input type="text" className="form-input" placeholder="Baju (L)" value={getP('ukuran_baju')} onChange={e => setP('ukuran_baju', e.target.value)} />
+                                    <input type="text" className="form-input" placeholder="Songkok (7)" value={getP('ukuran_songkok')} onChange={e => setP('ukuran_songkok', e.target.value)} />
                                 </div>
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Hobi</label>
-                                <input type="text" className="form-input" value={profil.hobi || ''} onChange={e => setP('hobi', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('hobi')} onChange={e => setP('hobi', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Keahlian</label>
-                                <input type="text" className="form-input" value={profil.keahlian || ''} onChange={e => setP('keahlian', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('keahlian')} onChange={e => setP('keahlian', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Riwayat Penyakit (koma)</label>
-                                <input type="text" className="form-input" placeholder="Tidak ada" value={profil.riwayat_penyakit_text || ''} onChange={e => setP('riwayat_penyakit_text', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="Tidak ada" value={getP('riwayat_penyakit_text')} onChange={e => setP('riwayat_penyakit_text', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Alergi (koma)</label>
-                                <input type="text" className="form-input" placeholder="Tidak ada" value={profil.alergi_text || ''} onChange={e => setP('alergi_text', e.target.value)} />
+                                <input type="text" className="form-input" placeholder="Tidak ada" value={getP('alergi_text')} onChange={e => setP('alergi_text', e.target.value)} />
                             </div>
                         </div>
                     </div>
@@ -415,21 +421,21 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Nama Ayah</label>
-                                <input type="text" className="form-input" value={profil.ayah_nama || ''} onChange={e => setP('ayah_nama', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('ayah_nama')} onChange={e => setP('ayah_nama', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">No. HP Ayah</label>
-                                <input type="text" className="form-input" value={profil.ayah_hp || ''} onChange={e => setP('ayah_hp', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('ayah_hp')} onChange={e => setP('ayah_hp', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Nama Ibu</label>
-                                <input type="text" className="form-input" value={profil.ibu_nama || ''} onChange={e => setP('ibu_nama', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('ibu_nama')} onChange={e => setP('ibu_nama', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">No. HP Ibu</label>
-                                <input type="text" className="form-input" value={profil.ibu_hp || ''} onChange={e => setP('ibu_hp', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('ibu_hp')} onChange={e => setP('ibu_hp', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid-2-cols">
@@ -445,11 +451,11 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                         <div className="grid-2-cols">
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Bank (Opsional)</label>
-                                <input type="text" className="form-input" value={profil.nama_bank || ''} onChange={e => setP('nama_bank', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('nama_bank')} onChange={e => setP('nama_bank', e.target.value)} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">No. Rekening</label>
-                                <input type="text" className="form-input" value={profil.nomor_rekening || ''} onChange={e => setP('nomor_rekening', e.target.value)} />
+                                <input type="text" className="form-input" value={getP('nomor_rekening')} onChange={e => setP('nomor_rekening', e.target.value)} />
                             </div>
                         </div>
                     </div>
@@ -458,7 +464,7 @@ export const SantriEditModal: React.FC<SantriEditModalProps> = ({
                 {tab === 'berkas' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                         {berkasFields.map((bf) => {
-                            const currentUrl = resolveMediaUrl(profil[bf.key]);
+                            const currentUrl = resolveMediaUrl(getP(bf.key));
                             const isUploading = uploadingKey === bf.key;
                             return (
                                 <div key={bf.key} style={{

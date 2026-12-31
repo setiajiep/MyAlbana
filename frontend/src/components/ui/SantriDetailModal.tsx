@@ -14,16 +14,16 @@ export interface SantriRecord extends SantriMediaSource {
     status?: string;
     daerah?: string;
     desa?: string;
-    kelompok?: string;
+    kelompok?: string | null;
     tanggal_lahir?: string;
     alamat?: string;
     wali?: string;
     no_hp_santri?: string;
     no_hp_wali?: string;
-    nomor_whatsapp?: string;
-    rfid_uid?: string;
-    kode_akses?: string;
-    email?: string;
+    nomor_whatsapp?: string | null;
+    rfid_uid?: string | null;
+    kode_akses?: string | null;
+    email?: string | null;
     [key: string]: unknown;
 }
 

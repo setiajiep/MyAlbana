@@ -46,6 +46,7 @@ export function TerobosanPage() {
         guru_id: number;
         guru_nama?: string;
         nama_guru?: string;
+        guru_whatsapp?: string;
         jilid?: string | number;
         hadits_dari?: string;
         hadits_sampai?: string;

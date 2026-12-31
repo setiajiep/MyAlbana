@@ -8,7 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { statusBadge, statusLabel } from '../../utils/badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmDialog } from '../../components/ui/Modal';
-import { SantriDetailModal } from '../../components/ui/SantriDetailModal';
+import { SantriDetailModal, type SantriRecord } from '../../components/ui/SantriDetailModal';
 import { SantriEditModal } from '../../components/ui/SantriEditModal';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
@@ -36,8 +36,8 @@ export function SantriPage() {
     const [total, setTotal] = useState(0);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
-    const [editModal, setEditModal] = useState<Santri | null>(null);
-    const [detailModal, setDetailModal] = useState<Santri | null>(null);
+    const [editModal, setEditModal] = useState<SantriRecord | null>(null);
+    const [detailModal, setDetailModal] = useState<SantriRecord | null>(null);
     const [deleteConfirm, setDeleteConfirm] = useState<Santri | null>(null);
     const [permanentDelete, setPermanentDelete] = useState<Santri | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -97,7 +97,7 @@ export function SantriPage() {
         }
     };
 
-    const openEdit = (s: Santri) => {
+    const openEdit = (s: SantriRecord) => {
         setEditModal(s);
     };
 

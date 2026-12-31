@@ -29,6 +29,8 @@ export function TargetHarianPage() {
         guru_nama?: string;
         start_page?: number;
         end_page?: number;
+        totalPacing?: number;
+        totalCumulativePacing?: number;
         [key: string]: unknown;
     }
     interface TargetStats {

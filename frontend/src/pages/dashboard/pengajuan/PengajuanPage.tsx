@@ -11,6 +11,7 @@ export function PengajuanPage() {
         status: string;
         alasan?: string;
         nama?: string;
+        tahun_lulus?: number | string;
         created_at?: string;
         [key: string]: unknown;
     }
@@ -122,7 +123,7 @@ export function PengajuanPage() {
                                 pengajuanList.map(p => (
                                     <div key={p.id} style={{ padding: 20, borderRadius: 12, border: '1px solid var(--border-light)', background: '#f8fafc' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                                            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{new Date(p.created_at).toLocaleDateString('id-ID')}</span>
+                                            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{p.created_at ? new Date(p.created_at).toLocaleDateString('id-ID') : '-'}</span>
                                             <span style={{
                                                 fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 20,
                                                 background: p.status === 'pending' ? '#fef3c7' : p.status === 'diterima' ? '#d1fae5' : '#fee2e2',
@@ -188,7 +189,7 @@ export function PengajuanPage() {
                                         </td>
                                         <td data-label="Alasan Pengajuan">
                                             <p style={{ maxWidth: 400, fontSize: 13, lineHeight: '1.5', textAlign: 'left' }}>{p.alasan}</p>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'left' }}>Diajukan: {new Date(p.created_at).toLocaleString('id-ID')}</div>
+                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'left' }}>Diajukan: {p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</div>
                                         </td>
                                         <td data-label="Status">
                                             <span style={{

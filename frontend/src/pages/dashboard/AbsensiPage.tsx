@@ -118,6 +118,7 @@ interface StaffOption {
 interface KodeOrtuRecord {
     id: number;
     nama: string;
+    wali?: string | null;
     kode_akses?: string | null;
     daerah?: string;
 }
@@ -154,7 +155,7 @@ function shiftIsoDate(iso: string, deltaDays: number): string {
     return `${y}-${m}-${d}`;
 }
 
-function isSesiScheduledOnDate(sesi: Pick<SesiOption, 'jadwal_tipe' | 'jadwal_nilai'> | null | undefined, isoDate: string): boolean {
+function isSesiScheduledOnDate(sesi: Pick<SesiOption, 'jadwal_tipe' | 'jadwal_nilai'> | { jadwal_tipe?: string | null; jadwal_nilai?: string | null } | null | undefined, isoDate: string): boolean {
     const tipe = sesi?.jadwal_tipe || 'harian';
     const raw = String(sesi?.jadwal_nilai || '').trim();
     if (tipe === 'harian' || !raw) return true;
@@ -652,7 +653,7 @@ export function AbsensiPage() {
             } else if (errObj?.name === 'NotSupportedError') {
                 addToast('error', 'Perangkat atau browser ini tidak mendukung Web NFC.');
             } else {
-                addToast('error', err?.message || 'Gagal mengaktifkan NFC Android');
+                addToast('error', getErrorMessage(err, 'Gagal mengaktifkan NFC Android'));
             }
         }
     };
@@ -869,7 +870,7 @@ export function AbsensiPage() {
                     </div>
                     <div className="premium-header-text">
                         <h1 className="premium-header-title">
-                            Absensi Santri{searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` · ${kelasList.find(k => k.id === kelasId).nama_kelas}` : ''}
+                            Absensi Santri{searchParams.get('kelas_id') && kelasList.find(k => k.id === kelasId)?.nama_kelas ? ` · ${kelasList.find(k => k.id === kelasId)?.nama_kelas}` : ''}
                         </h1>
                         <p className="premium-header-subtitle">
                             Catat kehadiran per sesi dan pantau rekapitulasi bulanan.
@@ -1779,7 +1780,7 @@ export function AbsensiPage() {
                                     ) : allScopes.map((sc: ScopeRecord) => (
                                         <div key={sc.id} style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-hover)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                             <div>
-                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{sc.user_name}</div>
+                                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{sc.user_nama || '-'}</div>
                                                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                                                     {sc.scope_type === 'wali_gedung' ? 'Wali Gedung' : 'PJ Absen'}
                                                     {sc.nama_kelas ? ` · ${sc.nama_kelas}` : ''}
@@ -1818,6 +1819,7 @@ export function AbsensiPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
+                                                        if (!s.kode_akses) return;
                                                         navigator.clipboard?.writeText(s.kode_akses);
                                                         addToast('success', `Kode ${s.kode_akses} disalin`);
                                                     }}

@@ -67,6 +67,8 @@ interface GuruInKelasItem {
     total_target_pages?: number;
     expected_page_now?: number;
     current_page?: number;
+    last_page?: number;
+    target_page_should?: number;
     isBehind?: boolean;
     [key: string]: unknown;
 }
@@ -101,6 +103,7 @@ interface KitabInKelasItem {
     target_sesi_nama?: string;
     current_page?: number;
     expected_page_now?: number;
+    target_page_should?: number;
     isBehind?: boolean;
     jilidBreakdown?: GuruInKelasItem[];
     [key: string]: unknown;
@@ -110,6 +113,8 @@ interface AbsensiHistoryItem {
     id?: number;
     santri_id: number;
     santri_nama?: string;
+    nama_santri?: string;
+    santri_foto?: string | null;
     nama?: string;
     tanggal: string;
     sesi_id?: number | null;
@@ -132,6 +137,7 @@ interface JurnalItem {
     catatan?: string;
     guru_id?: number;
     guru_nama?: string;
+    nama_guru?: string;
     guru_user_id?: number;
     [key: string]: unknown;
 }
@@ -159,6 +165,7 @@ interface LiburRutinItem {
     hari: number;
     minggu_ke: number;
     sesi_ids?: number[] | null;
+    nama_sesi?: string;
     keterangan?: string;
 }
 
@@ -169,6 +176,7 @@ interface JadwalMengajarItem {
     nama_sesi?: string;
     guru_id: number;
     guru_nama?: string;
+    nama_guru?: string;
     target_halaman?: string;
     catatan?: string;
 }
@@ -718,7 +726,7 @@ export function KelasDetailPage() {
 
     const openGuruModal = async (editItem?: GuruInKelasItem) => {
         const isEdit = Boolean(editItem && typeof editItem.id === 'number');
-        setEditingGuruId(isEdit ? editItem.id : null);
+        setEditingGuruId(editItem && typeof editItem.id === 'number' ? editItem.id : null);
         setIsGuruModalOpen(true);
         const [gRes, ktRes, libRes] = await Promise.all([
             guruService.getAll(),
@@ -740,7 +748,7 @@ export function KelasDetailPage() {
             kitsInClass.find((k: KitabInKelasItem) => k.status !== 'arsip') ||
             kitsInClass[0];
 
-        if (isEdit) {
+        if (isEdit && editItem) {
             setGuruForm({
                 guru_id: editItem.guru_id || (gurus.length > 0 ? gurus[0].id : 0),
                 kitab_id: editItem.kitab_id || 0,
@@ -2044,7 +2052,7 @@ export function KelasDetailPage() {
                                         <div
                                             key={s.id}
                                             className="card"
-                                            onClick={() => { if (isAdmin) { setSesiForm(s); setIsSesiEditModalOpen(true); } }}
+                                            onClick={() => { if (isAdmin) { setSesiForm({ ...s, urutan: s.urutan ?? 0 }); setIsSesiEditModalOpen(true); } }}
                                             style={{
                                                 ...kelasDetailStyles.sesiCard,
                                                 background: s.aktif ? 'var(--surface)' : 'var(--surface-hover)',
@@ -2101,7 +2109,7 @@ export function KelasDetailPage() {
                                     ) : (
                                         kalenderList.map((kl: KalenderItem, idx: number) => (
                                             <div key={kl.id} className="card" style={{
-                                                ...kelasDetailStyles.kalenderCard(kl.status === 'libur' ? '#ef4444' : 'var(--primary)'),
+                                                ...getKalenderCardStyle(kl.status === 'libur' ? '#ef4444' : 'var(--primary)'),
                                                 padding: '16px',
                                                 borderRadius: '16px',
                                                 display: 'flex',
@@ -3473,6 +3481,20 @@ function HubCardPremium({ icon, glowColor, iconBg, title, footerText, onClick, b
 }
 
 // Inline Styles for Premium Glassmorphism Design
+const getKalenderCardStyle = (borderColor: string): React.CSSProperties => ({
+    padding: '18px',
+    borderRadius: '18px',
+    border: 'none',
+    borderLeft: `4px solid ${borderColor}`,
+    boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
+    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+    animation: 'slideInUp 0.4s ease forwards',
+    opacity: 0,
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+});
+
 const kelasDetailStyles: Record<string, React.CSSProperties> = {
     pageContent: {
         padding: '20px',
@@ -4296,19 +4318,6 @@ const kelasDetailStyles: Record<string, React.CSSProperties> = {
         flexDirection: 'column' as const,
         gap: '10px'
     },
-    kalenderCard: (borderColor: string) => ({
-        padding: '18px',
-        borderRadius: '18px',
-        border: 'none',
-        borderLeft: `4px solid ${borderColor}`,
-        boxShadow: '0 4px 16px rgba(0,0,0,0.04)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        animation: 'slideInUp 0.4s ease forwards',
-        opacity: 0,
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-    }),
     kalenderContent: {
         flex: 1
     },
