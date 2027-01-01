@@ -232,3 +232,22 @@ export const userService = {
         return res.data;
     },
 };
+
+export const roleService = {
+    async getAll() {
+        const res = await apiClient.get('/api/roles');
+        return res.data.data;
+    },
+    async create(data: { label: string; key?: string; description?: string; base_role?: 'admin' | 'guru' | 'santri'; permissions?: string[] | null }) {
+        const res = await apiClient.post('/api/roles', data);
+        return res.data;
+    },
+    async update(key: string, data: { label?: string; description?: string; permissions?: string[] | null }) {
+        const res = await apiClient.put(`/api/roles/${encodeURIComponent(key)}`, data);
+        return res.data;
+    },
+    async delete(key: string) {
+        const res = await apiClient.delete(`/api/roles/${encodeURIComponent(key)}`);
+        return res.data;
+    },
+};

@@ -123,11 +123,25 @@ export interface LandingContent {
     updated_by?: number | null;
 }
 
+export interface RoleModel {
+    key: string;
+    label: string;
+    description: string;
+    base_role: 'admin' | 'guru' | 'santri';
+    permissions: string[] | null;
+    is_system: boolean;
+    user_count: number;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface UserModel {
     id: number;
     email: string;
     name: string;
     role: 'admin' | 'guru' | 'santri';
+    role_key?: string | null;
+    role_label?: string | null;
     permissions?: string[] | null;
     status: 'active' | 'inactive' | 'pending';
     created_at: string;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import { getErrorMessage } from '../../utils/error';
 import { useNavigate } from 'react-router-dom';
-import { userService } from '../../services/services';
+import { userService, roleService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
@@ -9,16 +9,21 @@ import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Badge } from '../../components/ui/Badge';
+import { RoleAccessPanel, ROLE_MODULES } from '../../components/users/RoleAccessPanel';
 import { statusBadge, statusLabel } from '../../utils/badge';
 import { 
     Edit, Trash2, Settings, UserPlus, XCircle, Search, 
-    AtSign, Shield, Filter, Users, UserCheck, ShieldAlert, Eye 
+    AtSign, Shield, Filter, Users, UserCheck, ShieldAlert, Eye, KeyRound
 } from 'lucide-react';
-import type { UserModel } from '../../types/models';
+import type { RoleModel, UserModel } from '../../types/models';
 
 export function UserManagementPage() {
     const navigate = useNavigate();
-    const { startPreview } = useAuth();
+    const { user: currentUser, startPreview } = useAuth();
+    const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
+    const [rolesList, setRolesList] = useState<RoleModel[]>([]);
+    const [rolesLoading, setRolesLoading] = useState(true);
+    const [quickRoleUserId, setQuickRoleUserId] = useState<number | null>(null);
     type UserWithPermissions = UserModel & { permissions?: string[] | null };
     const [list, setList] = useState<UserWithPermissions[]>([]);
     const [loading, setLoading] = useState(true);
@@ -38,13 +43,26 @@ export function UserManagementPage() {
     const [editForm, setEditForm] = useState({ 
         name: '', 
         email: '', 
-        role: 'santri', 
+        role: 'santri',
+        role_key: 'santri',
         status: 'active', 
         password: '',
         permissions: [] as string[],
     });
     const [isCreate, setIsCreate] = useState(false);
     const [showModal, setShowModal] = useState(false);
+
+    const fetchRoles = useCallback(async () => {
+        setRolesLoading(true);
+        try {
+            const data = await roleService.getAll();
+            setRolesList(data || []);
+        } catch {
+            addToast('error', 'Gagal memuat daftar role');
+        } finally {
+            setRolesLoading(false);
+        }
+    }, [addToast]);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -64,14 +82,22 @@ export function UserManagementPage() {
     }, [page, search, roleFilter, addToast]);
 
     useEffect(() => { setPage(1); }, [search, roleFilter]);
+    useEffect(() => { fetchRoles(); }, [fetchRoles]);
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    const resolveUserRoleKey = (u: UserModel): string => {
+        if (u.role_key) return u.role_key;
+        if (u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0) return '';
+        return u.role;
+    };
 
     const openEdit = (u: UserModel) => {
         setEditTarget(u);
         setEditForm({ 
             name: u.name, 
             email: u.email, 
-            role: u.role, 
+            role: u.role,
+            role_key: resolveUserRoleKey(u),
             status: u.status, 
             password: '',
             permissions: Array.isArray(u.permissions) ? u.permissions : [],
@@ -85,7 +111,8 @@ export function UserManagementPage() {
         setEditForm({ 
             name: '', 
             email: '', 
-            role: 'santri', 
+            role: 'santri',
+            role_key: 'santri',
             status: 'active', 
             password: '',
             permissions: [],
@@ -94,36 +121,40 @@ export function UserManagementPage() {
         setShowModal(true);
     };
 
-    const PERMISSION_OPTIONS = [
-        { key: 'keuangan', label: 'Keuangan (Kelola Penuh)', desc: 'Baca, input, edit, dan hapus transaksi, dompet, RAB, & dapur' },
-        { key: 'keuangan_view', label: 'Keuangan (Baca Saja)', desc: 'Hanya lihat ringkasan, laporan, grafik, dan riwayat transaksi' },
-        { key: 'absensi', label: 'Absensi, Perizinan & Penitipan', desc: 'Akses modul absensi, izin keluar, sambang, & penitipan barang' },
-        { key: 'terobosan', label: 'Lembar Terobosan', desc: 'Kelola catatan dan kirim laporan terobosan' },
-        { key: 'pengajuan', label: 'Pengajuan Kembali', desc: 'Verifikasi pengajuan re-santri' },
-    ];
-
-    const togglePermission = (key: string) => {
-        setEditForm(prev => {
-            const exists = prev.permissions.includes(key);
-            let next = exists ? prev.permissions.filter(p => p !== key) : [...prev.permissions, key];
-            if (!exists && key === 'keuangan') {
-                next = next.filter(p => p !== 'keuangan_view');
-            } else if (!exists && key === 'keuangan_view') {
-                next = next.filter(p => p !== 'keuangan');
-            }
-            return { ...prev, permissions: next };
-        });
+    const handleQuickRoleChange = async (u: UserWithPermissions, nextRoleKey: string) => {
+        const chosen = rolesList.find((r) => r.key === nextRoleKey);
+        if (!chosen) return;
+        setQuickRoleUserId(u.id);
+        try {
+            await userService.update(u.id, {
+                role_key: chosen.key,
+                role: chosen.base_role,
+                permissions: chosen.base_role === 'admin' ? chosen.permissions : null,
+            });
+            addToast('success', `Role ${u.name} diubah ke ${chosen.label}`);
+            await Promise.all([fetchData(), fetchRoles()]);
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mengubah role user'));
+        } finally {
+            setQuickRoleUserId(null);
+        }
     };
 
     const handleSave = async (e: FormEvent) => {
         e.preventDefault();
         setSaving(true);
         try {
+            const chosen = rolesList.find((r) => r.key === editForm.role_key);
             const payload = {
-                ...editForm,
-                permissions: editForm.role === 'admin'
-                    ? (editForm.permissions.length > 0 ? editForm.permissions : null)
-                    : null,
+                name: editForm.name,
+                email: editForm.email,
+                status: editForm.status,
+                ...(editForm.password.trim() ? { password: editForm.password.trim() } : {}),
+                role_key: chosen ? chosen.key : null,
+                role: chosen ? chosen.base_role : editForm.role,
+                permissions: chosen
+                    ? (chosen.base_role === 'admin' ? chosen.permissions : null)
+                    : (editForm.role === 'admin' && editForm.permissions.length > 0 ? editForm.permissions : null),
             };
             if (isCreate) {
                 await userService.create(payload);
@@ -133,7 +164,7 @@ export function UserManagementPage() {
                 addToast('success', 'Update user ' + editForm.name + ' berhasil');
             }
             setShowModal(false);
-            fetchData();
+            await Promise.all([fetchData(), fetchRoles()]);
         } catch (err: unknown) {
             addToast('error', getErrorMessage(err, 'Gagal menyimpan perubahan user'));
         } finally { 
@@ -197,10 +228,62 @@ export function UserManagementPage() {
                         <p className="premium-header-subtitle">Pengaturan hak akses sistem, pengelolaan akun, dan status pengguna.</p>
                     </div>
                 </div>
-                <button className="btn btn-primary" onClick={openCreate} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
-                    <UserPlus size={20} /> Tambah User Baru
+                {activeTab === 'users' && (
+                    <button className="btn btn-primary" onClick={openCreate} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700, minHeight: 44 }}>
+                        <UserPlus size={20} /> Tambah User Baru
+                    </button>
+                )}
+            </div>
+
+            {/* Tabs */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('users')}
+                    className={`btn ${activeTab === 'users' ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{
+                        borderRadius: 12,
+                        padding: '10px 18px',
+                        minHeight: 44,
+                        fontWeight: 600,
+                        border: activeTab === 'users' ? 'none' : '1px solid var(--border)',
+                        background: activeTab === 'users' ? undefined : 'var(--surface)',
+                    }}
+                >
+                    <Users size={16} /> Daftar user ({total})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('roles')}
+                    className={`btn ${activeTab === 'roles' ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{
+                        borderRadius: 12,
+                        padding: '10px 18px',
+                        minHeight: 44,
+                        fontWeight: 600,
+                        border: activeTab === 'roles' ? 'none' : '1px solid var(--border)',
+                        background: activeTab === 'roles' ? undefined : 'var(--surface)',
+                    }}
+                >
+                    <KeyRound size={16} /> Role &amp; hak akses ({rolesList.length})
                 </button>
             </div>
+
+            {activeTab === 'roles' ? (
+                <RoleAccessPanel
+                    roles={rolesList}
+                    loading={rolesLoading}
+                    onRefresh={async () => {
+                        await Promise.all([fetchRoles(), fetchData()]);
+                    }}
+                    onFilterUsersByRole={(key) => {
+                        setRoleFilter(key);
+                        setActiveTab('users');
+                    }}
+                    addToast={addToast}
+                />
+            ) : (
+            <>
 
             {/* Quick Stats */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 30 }}>
@@ -246,14 +329,16 @@ export function UserManagementPage() {
                         </div>
                         <select
                             className="form-input"
-                            style={{ width: 180, borderRadius: 12, background: '#f8fafc' }}
+                            style={{ width: 220, borderRadius: 12, background: '#f8fafc', minHeight: 44 }}
                             value={roleFilter}
                             onChange={e => setRoleFilter(e.target.value)}
                         >
-                            <option value="">Semua Peranan</option>
-                            <option value="admin">Administrator</option>
-                            <option value="guru">Guru / Asatidz</option>
-                            <option value="santri">Santri</option>
+                            <option value="">Semua role</option>
+                            {rolesList.map((r) => (
+                                <option key={r.key} value={r.key}>
+                                    {r.label} ({r.user_count})
+                                </option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -315,13 +400,39 @@ export function UserManagementPage() {
                                         </div>
                                     </td>
                                     <td data-label="Peranan">
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                                            <Badge variant={(roleBadge[u.role] as 'success' | 'warning' | 'error' | 'info' | 'neutral') || 'neutral'}>
-                                                <Shield size={11} style={{ marginRight: 4 }}/>
-                                                {u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0
-                                                    ? 'Admin Terbatas'
-                                                    : (roleLabel[u.role] || u.role)}
-                                            </Badge>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+                                            {rolesList.length > 0 && u.id !== currentUser?.id ? (
+                                                <select
+                                                    aria-label={`Ubah role untuk ${u.name}`}
+                                                    className="form-input"
+                                                    disabled={quickRoleUserId === u.id}
+                                                    value={resolveUserRoleKey(u)}
+                                                    onChange={(e) => handleQuickRoleChange(u, e.target.value)}
+                                                    style={{
+                                                        padding: '6px 10px',
+                                                        minHeight: 38,
+                                                        fontSize: 12.5,
+                                                        fontWeight: 600,
+                                                        borderRadius: 10,
+                                                        minWidth: 165,
+                                                        background: 'var(--surface)',
+                                                    }}
+                                                >
+                                                    {!resolveUserRoleKey(u) && (
+                                                        <option value="">Admin terbatas (kustom)</option>
+                                                    )}
+                                                    {rolesList.map((r) => (
+                                                        <option key={r.key} value={r.key}>{r.label}</option>
+                                                    ))}
+                                                </select>
+                                            ) : (
+                                                <Badge variant={(roleBadge[u.role] as 'success' | 'warning' | 'error' | 'info' | 'neutral') || 'neutral'}>
+                                                    <Shield size={11} style={{ marginRight: 4 }}/>
+                                                    {u.role_label || (u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0
+                                                        ? 'Admin Terbatas'
+                                                        : (roleLabel[u.role] || u.role))}
+                                                </Badge>
+                                            )}
                                             {u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0 && (
                                                 <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                                     {u.permissions.join(', ')}
@@ -391,6 +502,8 @@ export function UserManagementPage() {
                     <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
                 </div>
             </div>
+            </>
+            )}
 
             {/* Integrated Modal with robust layout */}
             <Modal
@@ -470,23 +583,33 @@ export function UserManagementPage() {
 
                     <div className="grid-2-cols" style={{ gap: 16 }}>
                         <div className="form-group">
-                            <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Peranan / Role</label>
+                            <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Role / peranan</label>
                             <select 
                                 className="form-input" 
-                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
-                                value={editForm.role} 
-                                onChange={e => setEditForm(p => ({ ...p, role: e.target.value }))}
+                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc', minHeight: 44 }}
+                                value={editForm.role_key}
+                                disabled={editTarget?.id === currentUser?.id}
+                                onChange={(e) => {
+                                    const chosen = rolesList.find((r) => r.key === e.target.value);
+                                    setEditForm((p) => ({
+                                        ...p,
+                                        role_key: e.target.value,
+                                        role: chosen ? chosen.base_role : p.role,
+                                        permissions: chosen && chosen.base_role === 'admin' && Array.isArray(chosen.permissions) ? chosen.permissions : [],
+                                    }));
+                                }}
                             >
-                                <option value="admin">Administrator (Menu Lengkap)</option>
-                                <option value="guru">Guru / Pengajar</option>
-                                <option value="santri">Santri (Akses Terbatas)</option>
+                                {!editForm.role_key && <option value="">Admin terbatas (kustom)</option>}
+                                {rolesList.map((r) => (
+                                    <option key={r.key} value={r.key}>{r.label}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="form-group">
                             <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Status Akun</label>
                             <select 
                                 className="form-input" 
-                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
+                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc', minHeight: 44 }}
                                 value={editForm.status} 
                                 onChange={e => setEditForm(p => ({ ...p, status: e.target.value }))}
                             >
@@ -497,47 +620,34 @@ export function UserManagementPage() {
                         </div>
                     </div>
 
-                    {editForm.role === 'admin' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--background)' }}>
-                            <div>
-                                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Izin Modul Admin Terbatas (Opsional)</div>
-                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                                    Kosongkan semua untuk <strong>Admin Penuh</strong>. Centang modul tertentu bila ingin membatasi akses.
+                    {(() => {
+                        const selectedRole = rolesList.find((r) => r.key === editForm.role_key);
+                        if (!selectedRole) return null;
+                        const activeMods = selectedRole.key === 'admin'
+                            ? ['Semua menu & pengaturan sistem']
+                            : selectedRole.key === 'guru'
+                                ? ['Kelas, Absensi, Jurnal, Jadwal, Terobosan, Perizinan, Penitipan, lihat Santri']
+                                : selectedRole.key === 'santri'
+                                    ? ['Dashboard, Kelas, Kehadiran, Jurnal, Jadwal, Terobosan, Izin, Re-Santri']
+                                    : (selectedRole.permissions || []).map((k) => ROLE_MODULES.find((m) => m.key === k)?.label || k);
+                        return (
+                            <div style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface-hover)' }}>
+                                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    Ringkasan akses: {selectedRole.label}
                                 </div>
+                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.4 }}>
+                                    {activeMods.join(' · ')}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => { setShowModal(false); setActiveTab('roles'); }}
+                                    style={{ marginTop: 8, background: 'none', border: 'none', padding: 0, fontSize: 12, fontWeight: 600, color: 'var(--primary)', cursor: 'pointer' }}
+                                >
+                                    Ubah izin atau tambah role di tab Role &amp; hak akses
+                                </button>
                             </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {PERMISSION_OPTIONS.map((opt) => {
-                                    const checked = editForm.permissions.includes(opt.key);
-                                    return (
-                                        <label
-                                            key={opt.key}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'flex-start',
-                                                gap: 10,
-                                                padding: '8px 10px',
-                                                borderRadius: 8,
-                                                border: `1px solid ${checked ? 'var(--primary)' : 'var(--border-light)'}`,
-                                                background: checked ? 'var(--primary-glow)' : 'var(--surface)',
-                                                cursor: 'pointer',
-                                            }}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={checked}
-                                                onChange={() => togglePermission(opt.key)}
-                                                style={{ marginTop: 2, accentColor: 'var(--primary)', width: 16, height: 16 }}
-                                            />
-                                            <div style={{ lineHeight: 1.35 }}>
-                                                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{opt.label}</div>
-                                                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{opt.desc}</div>
-                                            </div>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
+                        );
+                    })()}
                 </form>
             </Modal>
 

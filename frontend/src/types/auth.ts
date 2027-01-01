@@ -5,6 +5,7 @@ export interface User {
     email: string;
     name: string;
     role: UserRole;
+    role_key?: string | null;
     permissions?: string[] | null;
 }
 

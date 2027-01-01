@@ -94,8 +94,8 @@ auth.post('/login', async (c) => {
         }
 
         const user = await c.env.DB.prepare(
-            'SELECT id, email, password_hash, name, role, status, permissions FROM users WHERE email = ?'
-        ).bind(email).first<{ id: number; email: string; password_hash: string; name: string; role: string; status: string; permissions: string | null }>();
+            'SELECT id, email, password_hash, name, role, role_key, status, permissions FROM users WHERE email = ?'
+        ).bind(email).first<{ id: number; email: string; password_hash: string; name: string; role: string; role_key: string | null; status: string; permissions: string | null }>();
 
         if (!user) {
             return errorResponse(c, 'Invalid credentials', 'Email atau password salah', 401);
@@ -129,7 +129,7 @@ auth.post('/login', async (c) => {
 
         return successResponse(c, {
             token,
-            user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
+            user: { id: user.id, name: user.name, email: user.email, role: user.role, role_key: user.role_key, permissions },
         }, 'Login berhasil');
     } catch (err) {
         console.error('Login error:', err);
@@ -141,8 +141,8 @@ auth.post('/login', async (c) => {
 auth.get('/me', authMiddleware, async (c) => {
     const jwtUser = c.get('user');
     const user = await c.env.DB.prepare(
-        'SELECT id, email, name, role, permissions FROM users WHERE id = ?'
-    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; permissions: string | null }>();
+        'SELECT id, email, name, role, role_key, permissions FROM users WHERE id = ?'
+    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; role_key: string | null; permissions: string | null }>();
 
     if (!user) return errorResponse(c, 'Not Found', 'User tidak ditemukan', 404);
     return successResponse(c, { ...user, permissions: parsePermissions(user.permissions) });
@@ -152,8 +152,8 @@ auth.get('/me', authMiddleware, async (c) => {
 auth.post('/refresh', authMiddleware, async (c) => {
     const jwtUser = c.get('user');
     const user = await c.env.DB.prepare(
-        'SELECT id, email, name, role, status, permissions FROM users WHERE id = ?'
-    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; status: string; permissions: string | null }>();
+        'SELECT id, email, name, role, role_key, status, permissions FROM users WHERE id = ?'
+    ).bind(jwtUser.userId).first<{ id: number; email: string; name: string; role: string; role_key: string | null; status: string; permissions: string | null }>();
 
     if (!user || user.status !== 'active') {
         return errorResponse(c, 'Unauthorized', 'Akun tidak ditemukan atau tidak aktif', 401);
@@ -171,7 +171,7 @@ auth.post('/refresh', authMiddleware, async (c) => {
 
     return successResponse(c, {
         token,
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
+        user: { id: user.id, name: user.name, email: user.email, role: user.role, role_key: user.role_key, permissions },
     }, 'Sesi diperpanjang');
 });
 
@@ -236,8 +236,8 @@ auth.post('/magic-login', async (c) => {
         }
 
         const user = await c.env.DB.prepare(
-            'SELECT id, email, name, role, status, permissions FROM users WHERE id = ?'
-        ).bind(consumed.user_id).first<{ id: number; email: string; name: string; role: string; status: string; permissions: string | null }>();
+            'SELECT id, email, name, role, role_key, status, permissions FROM users WHERE id = ?'
+        ).bind(consumed.user_id).first<{ id: number; email: string; name: string; role: string; role_key: string | null; status: string; permissions: string | null }>();
 
         if (!user || user.status !== 'active') {
             return errorResponse(c, 'Account inactive', 'Akun pengguna tidak aktif', 401);
@@ -255,7 +255,7 @@ auth.post('/magic-login', async (c) => {
 
         return successResponse(c, {
             token: jwtToken,
-            user: { id: user.id, name: user.name, email: user.email, role: user.role, permissions },
+            user: { id: user.id, name: user.name, email: user.email, role: user.role, role_key: user.role_key, permissions },
         }, 'Login berhasil');
     } catch (err) {
         console.error('Magic login error:', err);
