@@ -11,11 +11,27 @@ import { EmptyState } from '../../components/ui/LoadingSpinner';
 import { Badge } from '../../components/ui/Badge';
 import { RoleAccessPanel, ROLE_MODULES } from '../../components/users/RoleAccessPanel';
 import { statusBadge, statusLabel } from '../../utils/badge';
-import { 
-    Edit, Trash2, Settings, UserPlus, XCircle, Search, 
-    AtSign, Shield, Filter, Users, UserCheck, ShieldAlert, Eye, KeyRound
+import {
+    Edit, Trash2, Settings, UserPlus, XCircle, Search,
+    Shield, Users, Eye, KeyRound, Lock, X
 } from 'lucide-react';
 import type { RoleModel, UserModel } from '../../types/models';
+
+type UserWithPermissions = UserModel & { permissions?: string[] | null };
+
+function getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+}
+
+function getAvatarTone(role: string, isLimited: boolean): { bg: string; color: string } {
+    if (role === 'admin' && !isLimited) return { bg: 'var(--primary-glow)', color: 'var(--primary)' };
+    if (role === 'admin' && isLimited) return { bg: '#fef3c7', color: '#92400e' };
+    if (role === 'guru') return { bg: '#dbeafe', color: '#1d4ed8' };
+    return { bg: 'var(--surface-hover)', color: 'var(--text-secondary)' };
+}
 
 export function UserManagementPage() {
     const navigate = useNavigate();
@@ -24,7 +40,6 @@ export function UserManagementPage() {
     const [rolesList, setRolesList] = useState<RoleModel[]>([]);
     const [rolesLoading, setRolesLoading] = useState(true);
     const [quickRoleUserId, setQuickRoleUserId] = useState<number | null>(null);
-    type UserWithPermissions = UserModel & { permissions?: string[] | null };
     const [list, setList] = useState<UserWithPermissions[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -39,13 +54,13 @@ export function UserManagementPage() {
     const [saving, setSaving] = useState(false);
     const { toasts, addToast, removeToast } = useToast();
     const LIMIT = 15;
-    
-    const [editForm, setEditForm] = useState({ 
-        name: '', 
-        email: '', 
+
+    const [editForm, setEditForm] = useState({
+        name: '',
+        email: '',
         role: 'santri',
         role_key: 'santri',
-        status: 'active', 
+        status: 'active',
         password: '',
         permissions: [] as string[],
     });
@@ -74,10 +89,10 @@ export function UserManagementPage() {
             setList(res.data || []);
             setTotal(res.meta?.total || 0);
             setTotalPages(res.meta?.totalPages || 1);
-        } catch { 
-            addToast('error', 'Gagal memuat list user'); 
-        } finally { 
-            setLoading(false); 
+        } catch {
+            addToast('error', 'Gagal memuat daftar user');
+        } finally {
+            setLoading(false);
         }
     }, [page, search, roleFilter, addToast]);
 
@@ -91,14 +106,16 @@ export function UserManagementPage() {
         return u.role;
     };
 
+    const totalAllUsers = rolesList.reduce((sum, r) => sum + (r.user_count || 0), 0) || total;
+
     const openEdit = (u: UserModel) => {
         setEditTarget(u);
-        setEditForm({ 
-            name: u.name, 
-            email: u.email, 
+        setEditForm({
+            name: u.name,
+            email: u.email,
             role: u.role,
             role_key: resolveUserRoleKey(u),
-            status: u.status, 
+            status: u.status,
             password: '',
             permissions: Array.isArray(u.permissions) ? u.permissions : [],
         });
@@ -108,12 +125,12 @@ export function UserManagementPage() {
 
     const openCreate = () => {
         setEditTarget(null);
-        setEditForm({ 
-            name: '', 
-            email: '', 
+        setEditForm({
+            name: '',
+            email: '',
             role: 'santri',
             role_key: 'santri',
-            status: 'active', 
+            status: 'active',
             password: '',
             permissions: [],
         });
@@ -158,17 +175,17 @@ export function UserManagementPage() {
             };
             if (isCreate) {
                 await userService.create(payload);
-                addToast('success', 'User ' + editForm.name + ' berhasil ditambahkan');
+                addToast('success', `User ${editForm.name} berhasil ditambahkan`);
             } else if (editTarget) {
                 await userService.update(editTarget.id, payload);
-                addToast('success', 'Update user ' + editForm.name + ' berhasil');
+                addToast('success', `Data ${editForm.name} berhasil diperbarui`);
             }
             setShowModal(false);
             await Promise.all([fetchData(), fetchRoles()]);
         } catch (err: unknown) {
             addToast('error', getErrorMessage(err, 'Gagal menyimpan perubahan user'));
-        } finally { 
-            setSaving(false); 
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -177,13 +194,13 @@ export function UserManagementPage() {
         setDeleteLoading(true);
         try {
             await userService.delete(deleteTarget.id);
-            addToast('success', 'User ' + deleteTarget.name + ' telah dinonaktifkan');
+            addToast('success', `Akun ${deleteTarget.name} dinonaktifkan`);
             setDeleteTarget(null);
-            fetchData();
-        } catch { 
-            addToast('error', 'Gagal memproses nonaktivasi user'); 
-        } finally { 
-            setDeleteLoading(false); 
+            await Promise.all([fetchData(), fetchRoles()]);
+        } catch {
+            addToast('error', 'Gagal menonaktifkan user');
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
@@ -192,80 +209,76 @@ export function UserManagementPage() {
         setDeleteLoading(true);
         try {
             await userService.deletePermanent(permanentTarget.id);
-            addToast('success', 'User ' + permanentTarget.name + ' telah dihapus permanen');
+            addToast('success', `User ${permanentTarget.name} dihapus permanen`);
             setPermanentTarget(null);
-            fetchData();
+            await Promise.all([fetchData(), fetchRoles()]);
         } catch (err: unknown) {
             addToast('error', getErrorMessage(err, 'Gagal menghapus user secara permanen'));
-        } finally { 
-            setDeleteLoading(false); 
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
-    const roleLabel: Record<string, string> = { 
-        admin: 'Admin Utama', 
-        guru: 'Guru / Asatidz', 
-        santri: 'Santri / Siswa' 
-    };
-    
-    const roleBadge: Record<string, 'info' | 'success' | 'neutral'> = { 
-        admin: 'info', 
-        guru: 'success', 
-        santri: 'neutral' 
+    const handlePreview = async (u: UserWithPermissions) => {
+        try {
+            await startPreview({ user_id: u.id });
+            navigate('/dashboard');
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal membuka mode preview'));
+        }
     };
 
+    const hasActiveFilter = Boolean(search.trim() || roleFilter);
+
     return (
-        <div className="page-content" style={{ perspective: '1000px' }}>
+        <div className="page-content users-page">
             <ToastContainer toasts={toasts} removeToast={removeToast} />
-            
+
             <div className="premium-header">
                 <div className="premium-header-content">
                     <div className="premium-header-icon-box">
-                        <Settings size={28} />
+                        <Settings size={26} />
                     </div>
                     <div className="premium-header-text">
-                        <h1 className="premium-header-title">Manajemen User</h1>
-                        <p className="premium-header-subtitle">Pengaturan hak akses sistem, pengelolaan akun, dan status pengguna.</p>
+                        <h1 className="premium-header-title">Manajemen user</h1>
+                        <p className="premium-header-subtitle">Kelola akun, status login, dan hak akses semua role.</p>
                     </div>
                 </div>
                 {activeTab === 'users' && (
-                    <button className="btn btn-primary" onClick={openCreate} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700, minHeight: 44 }}>
-                        <UserPlus size={20} /> Tambah User Baru
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={openCreate}
+                        style={{ borderRadius: 12, padding: '10px 20px', fontWeight: 600, minHeight: 44 }}
+                    >
+                        <UserPlus size={18} /> Tambah user
                     </button>
                 )}
             </div>
 
             {/* Tabs */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
+            <div className="users-tabs" role="tablist" aria-label="Bagian manajemen user">
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'users'}
                     onClick={() => setActiveTab('users')}
-                    className={`btn ${activeTab === 'users' ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{
-                        borderRadius: 12,
-                        padding: '10px 18px',
-                        minHeight: 44,
-                        fontWeight: 600,
-                        border: activeTab === 'users' ? 'none' : '1px solid var(--border)',
-                        background: activeTab === 'users' ? undefined : 'var(--surface)',
-                    }}
+                    className={`users-tab ${activeTab === 'users' ? 'active' : ''}`}
                 >
-                    <Users size={16} /> Daftar user ({total})
+                    <Users size={16} />
+                    <span>Daftar user</span>
+                    <span className="users-tab-count">{totalAllUsers}</span>
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'roles'}
                     onClick={() => setActiveTab('roles')}
-                    className={`btn ${activeTab === 'roles' ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{
-                        borderRadius: 12,
-                        padding: '10px 18px',
-                        minHeight: 44,
-                        fontWeight: 600,
-                        border: activeTab === 'roles' ? 'none' : '1px solid var(--border)',
-                        background: activeTab === 'roles' ? undefined : 'var(--surface)',
-                    }}
+                    className={`users-tab ${activeTab === 'roles' ? 'active' : ''}`}
                 >
-                    <KeyRound size={16} /> Role &amp; hak akses ({rolesList.length})
+                    <KeyRound size={16} />
+                    <span>Role &amp; hak akses</span>
+                    <span className="users-tab-count">{rolesList.length}</span>
                 </button>
             </div>
 
@@ -283,310 +296,384 @@ export function UserManagementPage() {
                     addToast={addToast}
                 />
             ) : (
-            <>
-
-            {/* Quick Stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 30 }}>
-                <div className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div style={{ padding: 10, background: '#f1f5f9', borderRadius: 12, color: '#475569' }}><Users size={20}/></div>
-                    <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>Total User</div>
-                        <div style={{ fontSize: 20, fontWeight: 800 }}>{total}</div>
-                    </div>
-                </div>
-                <div className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div style={{ padding: 10, background: 'var(--primary-glow)', borderRadius: 12, color: 'var(--primary)' }}><UserCheck size={20}/></div>
-                    <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>Status Aktif</div>
-                        <div style={{ fontSize: 20, fontWeight: 800 }}>{list.filter(u => u.status === 'active').length} <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>halaman ini</span></div>
-                    </div>
-                </div>
-                <div className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div style={{ padding: 10, background: '#fef2f2', borderRadius: 12, color: '#ef4444' }}><ShieldAlert size={20}/></div>
-                    <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>Role Admin</div>
-                        <div style={{ fontSize: 20, fontWeight: 800 }}>{list.filter(u => u.role === 'admin').length} <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>halaman ini</span></div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Filters */}
-            <div className="card" style={{ padding: 20, marginBottom: 24, border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <div style={{ position: 'relative', flex: 1, minWidth: 280 }}>
-                        <Search size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                        <input
-                            className="form-input"
-                            style={{ paddingLeft: 44, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}
-                            placeholder="Cari berdasarkan nama atau alamat email..."
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                        />
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                             <Filter size={16}/> <span style={{ fontSize: 13, fontWeight: 600 }}>Filter:</span>
-                        </div>
-                        <select
-                            className="form-input"
-                            style={{ width: 220, borderRadius: 12, background: '#f8fafc', minHeight: 44 }}
-                            value={roleFilter}
-                            onChange={e => setRoleFilter(e.target.value)}
+                <div className="users-panel">
+                    {/* Role filter chips */}
+                    <div className="users-role-chips" role="group" aria-label="Filter berdasarkan role">
+                        <button
+                            type="button"
+                            onClick={() => setRoleFilter('')}
+                            className={`users-chip ${roleFilter === '' ? 'active' : ''}`}
                         >
-                            <option value="">Semua role</option>
-                            {rolesList.map((r) => (
-                                <option key={r.key} value={r.key}>
-                                    {r.label} ({r.user_count})
-                                </option>
-                            ))}
-                        </select>
+                            <span>Semua</span>
+                            <span className="users-chip-count">{totalAllUsers}</span>
+                        </button>
+                        {rolesList.map((r) => (
+                            <button
+                                key={r.key}
+                                type="button"
+                                onClick={() => setRoleFilter(r.key === roleFilter ? '' : r.key)}
+                                className={`users-chip ${roleFilter === r.key ? 'active' : ''}`}
+                            >
+                                <span>{r.label}</span>
+                                <span className="users-chip-count">{r.user_count}</span>
+                            </button>
+                        ))}
                     </div>
-                </div>
-            </div>
 
-            {/* Data Table */}
-            <div className="card" style={{ padding: 0, overflow: 'hidden', borderRadius: 16 }}>
-                <div className="table-wrapper" style={{ border: 'none' }}>
-                    <table className="data-table mobile-cards">
-                        <thead>
-                            <tr style={{ background: '#f8fafc' }}>
-                                <th style={{ width: 60, textAlign: 'center' }}>No</th>
-                                <th>Informasi Pengguna</th>
-                                <th>Kontak / Email</th>
-                                <th style={{ width: 140 }}>Peranan</th>
-                                <th style={{ width: 120 }}>Status Aktif</th>
-                                <th style={{ width: 120 }}>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                Array.from({ length: 6 }).map((_, i) => (
-                                    <tr key={i}>
-                                        <td data-label="No"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Informasi Pengguna"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Kontak / Email"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Peranan"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Status Aktif"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
-                                        <td data-label="Aksi"><div style={{ height: 16, background: '#f1f5f9', borderRadius: 4 }} /></td>
+                    {/* Search toolbar */}
+                    <div className="card users-toolbar">
+                        <div className="users-search-wrap">
+                            <Search size={17} className="users-search-icon" />
+                            <input
+                                type="search"
+                                className="form-input users-search-input"
+                                placeholder="Cari nama atau email..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                aria-label="Cari user berdasarkan nama atau email"
+                            />
+                        </div>
+                        {hasActiveFilter && (
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm users-reset-btn"
+                                onClick={() => { setSearch(''); setRoleFilter(''); }}
+                            >
+                                <X size={15} /> Reset filter
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Desktop table */}
+                    <div className="card users-table-card users-desktop-only">
+                        <div className="table-wrapper" style={{ border: 'none', borderRadius: 0 }}>
+                            <table className="data-table users-table">
+                                <thead>
+                                    <tr>
+                                        <th className="col-no">No</th>
+                                        <th>Pengguna</th>
+                                        <th className="col-role">Role</th>
+                                        <th className="col-status">Status</th>
+                                        <th className="col-actions">Aksi</th>
                                     </tr>
-                                ))
-                            ) : list.length === 0 ? (
-                                <tr><td colSpan={6} style={{ padding: '60px 0' }}><EmptyState message="Daftar user kosong atau tidak ditemukan" /></td></tr>
-                            ) : list.map((u, i) => (
-                                <tr key={u.id} style={{ transition: 'background 0.2s' }}>
-                                    <td data-label="No" style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' }}>{(page - 1) * LIMIT + i + 1}</td>
-                                    <td data-label="Informasi Pengguna">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                            <div className="avatar" style={{ 
-                                                width: 40, height: 40, 
-                                                fontSize: 14, fontWeight: 700,
-                                                background: u.role === 'admin' ? '#fee2e2' : 'var(--primary-glow)',
-                                                color: u.role === 'admin' ? '#ef4444' : 'var(--primary)',
-                                                borderRadius: 12,
-                                                border: '1px solid rgba(0,0,0,0.05)'
-                                            }}>
-                                                {u.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                                            </div>
-                                            <div style={{ textAlign: 'left' }}>
-                                                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>{u.name}</div>
-                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>ID: {u.id.toString().slice(0, 8)}...</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td data-label="Kontak / Email">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                                            <AtSign size={13} style={{ color: 'var(--text-muted)' }} />
-                                            {u.email}
-                                        </div>
-                                    </td>
-                                    <td data-label="Peranan">
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-                                            {rolesList.length > 0 && u.id !== currentUser?.id ? (
-                                                <select
-                                                    aria-label={`Ubah role untuk ${u.name}`}
-                                                    className="form-input"
-                                                    disabled={quickRoleUserId === u.id}
-                                                    value={resolveUserRoleKey(u)}
-                                                    onChange={(e) => handleQuickRoleChange(u, e.target.value)}
-                                                    style={{
-                                                        padding: '6px 10px',
-                                                        minHeight: 38,
-                                                        fontSize: 12.5,
-                                                        fontWeight: 600,
-                                                        borderRadius: 10,
-                                                        minWidth: 165,
-                                                        background: 'var(--surface)',
-                                                    }}
-                                                >
-                                                    {!resolveUserRoleKey(u) && (
-                                                        <option value="">Admin terbatas (kustom)</option>
+                                </thead>
+                                <tbody>
+                                    {loading ? (
+                                        Array.from({ length: 6 }).map((_, i) => (
+                                            <tr key={i}>
+                                                <td className="col-no"><div className="users-skeleton" style={{ width: 20, margin: '0 auto' }} /></td>
+                                                <td><div className="users-skeleton" style={{ width: '60%', height: 18 }} /></td>
+                                                <td><div className="users-skeleton" style={{ width: 150, height: 32 }} /></td>
+                                                <td><div className="users-skeleton" style={{ width: 68, height: 22 }} /></td>
+                                                <td><div className="users-skeleton" style={{ width: 120, marginLeft: 'auto' }} /></td>
+                                            </tr>
+                                        ))
+                                    ) : list.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={5} style={{ padding: '48px 16px' }}>
+                                                <EmptyState message={hasActiveFilter ? 'Tidak ada user yang cocok dengan filter.' : 'Daftar user masih kosong.'} />
+                                            </td>
+                                        </tr>
+                                    ) : list.map((u, i) => {
+                                        const isSelf = u.id === currentUser?.id;
+                                        const isLimited = u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0;
+                                        const tone = getAvatarTone(u.role, isLimited);
+                                        return (
+                                            <tr key={u.id}>
+                                                <td className="col-no">{(page - 1) * LIMIT + i + 1}</td>
+                                                <td>
+                                                    <div className="users-identity">
+                                                        <div
+                                                            className="users-avatar"
+                                                            style={{ background: tone.bg, color: tone.color }}
+                                                        >
+                                                            {getInitials(u.name)}
+                                                        </div>
+                                                        <div className="users-identity-text">
+                                                            <div className="users-name">
+                                                                <span>{u.name}</span>
+                                                                {isSelf && <span className="users-self-tag">Anda</span>}
+                                                            </div>
+                                                            <div className="users-email">{u.email}</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="col-role">
+                                                    {rolesList.length > 0 && !isSelf ? (
+                                                        <select
+                                                            aria-label={`Ubah role untuk ${u.name}`}
+                                                            className="form-input users-role-select"
+                                                            disabled={quickRoleUserId === u.id}
+                                                            value={resolveUserRoleKey(u)}
+                                                            onChange={(e) => handleQuickRoleChange(u, e.target.value)}
+                                                        >
+                                                            {!resolveUserRoleKey(u) && (
+                                                                <option value="">Admin terbatas (kustom)</option>
+                                                            )}
+                                                            {rolesList.map((r) => (
+                                                                <option key={r.key} value={r.key}>{r.label}</option>
+                                                            ))}
+                                                        </select>
+                                                    ) : (
+                                                        <span className="users-locked-role" title="Akun Anda sendiri tidak dapat diturunkan role-nya">
+                                                            <Shield size={13} />
+                                                            <span>{u.role_label || 'Admin Utama'}</span>
+                                                            <Lock size={12} style={{ color: 'var(--text-muted)' }} />
+                                                        </span>
                                                     )}
-                                                    {rolesList.map((r) => (
-                                                        <option key={r.key} value={r.key}>{r.label}</option>
-                                                    ))}
-                                                </select>
-                                            ) : (
-                                                <Badge variant={(roleBadge[u.role] as 'success' | 'warning' | 'error' | 'info' | 'neutral') || 'neutral'}>
-                                                    <Shield size={11} style={{ marginRight: 4 }}/>
-                                                    {u.role_label || (u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0
-                                                        ? 'Admin Terbatas'
-                                                        : (roleLabel[u.role] || u.role))}
-                                                </Badge>
-                                            )}
-                                            {u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0 && (
-                                                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                                    {u.permissions.join(', ')}
-                                                </span>
-                                            )}
+                                                </td>
+                                                <td className="col-status">
+                                                    <Badge variant={statusBadge(u.status)}>
+                                                        {statusLabel(u.status)}
+                                                    </Badge>
+                                                </td>
+                                                <td className="col-actions">
+                                                    <div className="users-action-group">
+                                                        {u.role !== 'admin' && u.status === 'active' && (
+                                                            <button
+                                                                type="button"
+                                                                className="users-icon-btn preview"
+                                                                onClick={() => handlePreview(u)}
+                                                                title={`Preview tampilan ${u.role}`}
+                                                                aria-label={`Preview ${u.name}`}
+                                                            >
+                                                                <Eye size={16} />
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            className="users-icon-btn"
+                                                            onClick={() => openEdit(u)}
+                                                            title="Edit detail user"
+                                                            aria-label={`Edit ${u.name}`}
+                                                        >
+                                                            <Edit size={16} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="users-icon-btn"
+                                                            disabled={isSelf}
+                                                            onClick={() => setDeleteTarget(u)}
+                                                            title={isSelf ? 'Tidak dapat menonaktifkan akun sendiri' : 'Nonaktifkan'}
+                                                            aria-label={`Nonaktifkan ${u.name}`}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="users-icon-btn danger"
+                                                            disabled={isSelf}
+                                                            onClick={() => setPermanentTarget(u)}
+                                                            title={isSelf ? 'Tidak dapat menghapus akun sendiri' : 'Hapus permanen'}
+                                                            aria-label={`Hapus permanen ${u.name}`}
+                                                        >
+                                                            <XCircle size={16} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* Mobile cards */}
+                    <div className="users-mobile-list users-mobile-only">
+                        {loading ? (
+                            Array.from({ length: 4 }).map((_, i) => (
+                                <div key={i} className="card users-mobile-card">
+                                    <div className="users-skeleton" style={{ width: '70%', height: 18 }} />
+                                    <div className="users-skeleton" style={{ width: '100%', height: 40, marginTop: 12 }} />
+                                </div>
+                            ))
+                        ) : list.length === 0 ? (
+                            <div className="card" style={{ padding: '40px 16px' }}>
+                                <EmptyState message={hasActiveFilter ? 'Tidak ada user yang cocok dengan filter.' : 'Daftar user masih kosong.'} />
+                            </div>
+                        ) : list.map((u) => {
+                            const isSelf = u.id === currentUser?.id;
+                            const isLimited = u.role === 'admin' && Array.isArray(u.permissions) && u.permissions.length > 0;
+                            const tone = getAvatarTone(u.role, isLimited);
+                            return (
+                                <article key={u.id} className="card users-mobile-card">
+                                    <div className="users-mobile-top">
+                                        <div className="users-identity" style={{ minWidth: 0, flex: 1 }}>
+                                            <div
+                                                className="users-avatar"
+                                                style={{ background: tone.bg, color: tone.color }}
+                                            >
+                                                {getInitials(u.name)}
+                                            </div>
+                                            <div className="users-identity-text">
+                                                <div className="users-name">
+                                                    <span>{u.name}</span>
+                                                    {isSelf && <span className="users-self-tag">Anda</span>}
+                                                </div>
+                                                <div className="users-email">{u.email}</div>
+                                            </div>
                                         </div>
-                                    </td>
-                                    <td data-label="Status Aktif">
                                         <Badge variant={statusBadge(u.status)}>
                                             {statusLabel(u.status)}
                                         </Badge>
-                                    </td>
-                                    <td data-label="Aksi">
-                                        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                                            {u.role !== 'admin' && u.status === 'active' && (
+                                    </div>
+
+                                    <div className="users-mobile-role">
+                                        <label htmlFor={`mobile-role-${u.id}`} className="users-mobile-role-label">Role</label>
+                                        {rolesList.length > 0 && !isSelf ? (
+                                            <select
+                                                id={`mobile-role-${u.id}`}
+                                                className="form-input users-role-select"
+                                                style={{ width: '100%', minHeight: 44 }}
+                                                disabled={quickRoleUserId === u.id}
+                                                value={resolveUserRoleKey(u)}
+                                                onChange={(e) => handleQuickRoleChange(u, e.target.value)}
+                                            >
+                                                {!resolveUserRoleKey(u) && (
+                                                    <option value="">Admin terbatas (kustom)</option>
+                                                )}
+                                                {rolesList.map((r) => (
+                                                    <option key={r.key} value={r.key}>{r.label}</option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            <span className="users-locked-role">
+                                                <Shield size={13} />
+                                                <span>{u.role_label || 'Admin Utama'}</span>
+                                                <Lock size={12} style={{ color: 'var(--text-muted)' }} />
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="users-mobile-actions">
+                                        {u.role !== 'admin' && u.status === 'active' && (
+                                            <button
+                                                type="button"
+                                                className="users-mobile-action-btn preview"
+                                                onClick={() => handlePreview(u)}
+                                                aria-label={`Preview ${u.name}`}
+                                            >
+                                                <Eye size={15} /> Preview
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="users-mobile-action-btn"
+                                            onClick={() => openEdit(u)}
+                                            aria-label={`Edit ${u.name}`}
+                                        >
+                                            <Edit size={15} /> Edit
+                                        </button>
+                                        {!isSelf && (
+                                            <>
                                                 <button
                                                     type="button"
-                                                    className="btn btn-ghost btn-sm"
-                                                    onClick={async () => {
-                                                        try {
-                                                            await startPreview({ user_id: u.id });
-                                                            navigate('/dashboard');
-                                                        } catch (err: unknown) {
-                                                            addToast('error', getErrorMessage(err, 'Gagal membuka mode preview'));
-                                                        }
-                                                    }}
-                                                    title={`Preview tampilan ${u.role}`}
-                                                    aria-label={`Preview ${u.name}`}
-                                                    style={{ width: 34, height: 34, padding: 0, borderRadius: 10, background: 'var(--primary-glow)', color: 'var(--primary)' }}
+                                                    className="users-mobile-action-btn"
+                                                    onClick={() => setDeleteTarget(u)}
+                                                    aria-label={`Nonaktifkan ${u.name}`}
                                                 >
-                                                    <Eye size={16} />
+                                                    <Trash2 size={15} /> Nonaktif
                                                 </button>
-                                            )}
-                                            <button 
-                                                className="btn btn-ghost btn-sm" 
-                                                onClick={() => openEdit(u)} 
-                                                title="Edit Detail User"
-                                                style={{ width: 34, height: 34, padding: 0, borderRadius: 10, background: '#f8fafc' }}
-                                            >
-                                                <Edit size={16} />
-                                            </button>
-                                            <button 
-                                                className="btn btn-ghost btn-sm" 
-                                                onClick={() => setDeleteTarget(u)} 
-                                                title="Nonaktifkan" 
-                                                style={{ width: 34, height: 34, padding: 0, borderRadius: 10, background: '#f8fafc', color: 'var(--text-muted)' }}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                            <button 
-                                                className="btn btn-ghost btn-sm" 
-                                                onClick={() => setPermanentTarget(u)} 
-                                                title="HAPUS PERMANEN" 
-                                                style={{ width: 34, height: 34, padding: 0, borderRadius: 10, background: '#fef2f2', color: 'var(--error)' }}
-                                            >
-                                                <XCircle size={16} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                                                <button
+                                                    type="button"
+                                                    className="users-mobile-action-btn danger"
+                                                    onClick={() => setPermanentTarget(u)}
+                                                    aria-label={`Hapus permanen ${u.name}`}
+                                                >
+                                                    <XCircle size={15} /> Hapus
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
 
-                <div style={{ padding: '0 20px', borderTop: '1px solid var(--border-light)' }}>
-                    <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                    {totalPages > 0 && (
+                        <div className="card users-pagination-card">
+                            <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={LIMIT} />
+                        </div>
+                    )}
                 </div>
-            </div>
-            </>
             )}
 
-            {/* Integrated Modal with robust layout */}
             <Modal
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
-                title={isCreate ? 'Konfigurasi User Baru' : 'Perbarui Profil User'}
+                title={isCreate ? 'Tambah user baru' : 'Edit data user'}
                 size="md"
                 footer={
-                    <div style={{ display: 'flex', width: '100%', gap: 12, justifyContent: 'flex-end' }}>
-                        <button className="btn btn-ghost btn-md" style={{ borderRadius: 10, padding: '10px 20px' }} onClick={() => setShowModal(false)}>Batalkan</button>
-                        <button 
-                            className="btn btn-primary btn-md" 
-                            style={{ borderRadius: 10, padding: '10px 24px', minWidth: 120, boxShadow: '0 4px 12px var(--primary-shadow)' }}
-                            onClick={handleSave as unknown as (e: MouseEvent<HTMLButtonElement>) => void} 
+                    <div style={{ display: 'flex', width: '100%', gap: 10, justifyContent: 'flex-end' }}>
+                        <button type="button" className="btn btn-ghost btn-md" onClick={() => setShowModal(false)}>Batal</button>
+                        <button
+                            type="button"
+                            className="btn btn-primary btn-md"
+                            style={{ minWidth: 120 }}
+                            onClick={handleSave as unknown as (e: MouseEvent<HTMLButtonElement>) => void}
                             disabled={saving}
                         >
-                            {saving ? <span className="spinner" /> : (isCreate ? 'Simpan User' : 'Perbarui Data')}
+                            {saving ? <span className="spinner" /> : (isCreate ? 'Simpan user' : 'Simpan perubahan')}
                         </button>
                     </div>
                 }
             >
-                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '4px 2px' }}>
+                <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div className="form-group">
-                        <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Nama Lengkap</label>
-                        <input 
-                            className="form-input" 
-                            style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
+                        <label className="form-label" htmlFor="user-name">Nama lengkap</label>
+                        <input
+                            id="user-name"
+                            className="form-input"
+                            style={{ minHeight: 44 }}
                             placeholder="Contoh: Ahmad Fauzi"
-                            value={editForm.name} 
-                            onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))} 
-                            required 
+                            value={editForm.name}
+                            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+                            required
                         />
                     </div>
-                    
-                    <div className="grid-2-cols" style={{ gap: 16 }}>
+
+                    <div className="grid-2-cols" style={{ gap: 14 }}>
                         <div className="form-group">
-                            <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Alamat Email</label>
-                            <input 
-                                type="email" 
-                                className="form-input" 
-                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
+                            <label className="form-label" htmlFor="user-email">Alamat email</label>
+                            <input
+                                id="user-email"
+                                type="email"
+                                className="form-input"
+                                style={{ minHeight: 44 }}
                                 placeholder="nama@email.com"
-                                value={editForm.email} 
-                                onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} 
-                                required 
+                                value={editForm.email}
+                                onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))}
+                                required
                             />
                         </div>
-                        {isCreate ? (
-                            <div className="form-group">
-                                <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Password Awal</label>
-                                <input 
-                                    type="password" 
-                                    className="form-input" 
-                                    style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
-                                    value={editForm.password} 
-                                    onChange={e => setEditForm(p => ({ ...p, password: e.target.value }))} 
-                                    required 
-                                    placeholder="Minimal 6 karakter" 
-                                />
-                            </div>
-                        ) : (
-                            <div className="form-group">
-                                <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Ganti Password (Opsional)</label>
-                                <input 
-                                    type="password" 
-                                    className="form-input" 
-                                    style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc' }}
-                                    value={editForm.password} 
-                                    onChange={e => setEditForm(p => ({ ...p, password: e.target.value }))} 
-                                    placeholder="Kosongkan jika tidak diganti" 
-                                />
-                            </div>
-                        )}
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="user-password">
+                                {isCreate ? 'Password awal' : 'Ganti password (opsional)'}
+                            </label>
+                            <input
+                                id="user-password"
+                                type="password"
+                                className="form-input"
+                                style={{ minHeight: 44 }}
+                                minLength={isCreate ? 8 : undefined}
+                                value={editForm.password}
+                                onChange={(e) => setEditForm((p) => ({ ...p, password: e.target.value }))}
+                                required={isCreate}
+                                placeholder={isCreate ? 'Minimal 8 karakter' : 'Kosongkan jika tetap'}
+                            />
+                        </div>
                     </div>
 
-                    <div style={{ height: 1, background: 'var(--border-light)', margin: '4px 0' }} />
+                    <div style={{ height: 1, background: 'var(--border-light)' }} />
 
-                    <div className="grid-2-cols" style={{ gap: 16 }}>
+                    <div className="grid-2-cols" style={{ gap: 14 }}>
                         <div className="form-group">
-                            <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Role / peranan</label>
-                            <select 
-                                className="form-input" 
-                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc', minHeight: 44 }}
+                            <label className="form-label" htmlFor="user-role">Role</label>
+                            <select
+                                id="user-role"
+                                className="form-input"
+                                style={{ minHeight: 44 }}
                                 value={editForm.role_key}
                                 disabled={editTarget?.id === currentUser?.id}
                                 onChange={(e) => {
@@ -606,16 +693,17 @@ export function UserManagementPage() {
                             </select>
                         </div>
                         <div className="form-group">
-                            <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Status Akun</label>
-                            <select 
-                                className="form-input" 
-                                style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc', minHeight: 44 }}
-                                value={editForm.status} 
-                                onChange={e => setEditForm(p => ({ ...p, status: e.target.value }))}
+                            <label className="form-label" htmlFor="user-status">Status akun</label>
+                            <select
+                                id="user-status"
+                                className="form-input"
+                                style={{ minHeight: 44 }}
+                                value={editForm.status}
+                                onChange={(e) => setEditForm((p) => ({ ...p, status: e.target.value }))}
                             >
-                                <option value="active">🟢 Aktif & Bisa Login</option>
-                                <option value="inactive">🔴 Nonaktif</option>
-                                <option value="pending">🟡 Menunggu Validasi</option>
+                                <option value="active">Aktif</option>
+                                <option value="inactive">Nonaktif</option>
+                                <option value="pending">Menunggu validasi</option>
                             </select>
                         </div>
                     </div>
@@ -651,27 +739,406 @@ export function UserManagementPage() {
                 </form>
             </Modal>
 
-            {/* Confirmations are already premium in Modal.tsx */}
             <ConfirmDialog
                 isOpen={!!deleteTarget}
-                title="Nonaktifkan User"
-                message={`Anda akan menonaktifkan akun ${deleteTarget?.name}. User ini tidak akan bisa login sampai diaktifkan kembali. Lanjutkan?`}
+                title="Nonaktifkan user"
+                message={`Nonaktifkan akun ${deleteTarget?.name}? User tidak dapat login sampai diaktifkan kembali.`}
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteTarget(null)}
-                confirmText="Ya, Nonaktifkan"
+                confirmText="Nonaktifkan"
                 loading={deleteLoading}
             />
 
             <ConfirmDialog
                 isOpen={!!permanentTarget}
-                title="Peringatan: Hapus Permanen"
-                message={`PERINGATAN: Anda akan menghapus user ${permanentTarget?.name} secara PERMANEN. Seluruh data terkait user ini akan hilang dan tidak dapat dikembalikan. Ketik 'KONFIRMASI' untuk melanjutkan? (Saat ini langsung hapus)`}
+                title="Hapus user permanen"
+                message={`Hapus akun ${permanentTarget?.name} secara permanen? Tindakan ini tidak dapat dibatalkan.`}
                 onConfirm={handlePermanentDelete}
                 onCancel={() => setPermanentTarget(null)}
-                confirmText="HAPUS PERMANEN"
+                confirmText="Hapus permanen"
                 loading={deleteLoading}
             />
+
+            <style>{`
+                .users-page {
+                    display: flex;
+                    flex-direction: column;
+                }
+                .users-tabs {
+                    display: inline-flex;
+                    align-self: flex-start;
+                    gap: 4px;
+                    padding: 4px;
+                    background: var(--surface);
+                    border: 1px solid var(--border);
+                    border-radius: 14px;
+                    margin-bottom: 18px;
+                    max-width: 100%;
+                    overflow-x: auto;
+                }
+                .users-tab {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-height: 40px;
+                    padding: 8px 16px;
+                    border-radius: 10px;
+                    border: none;
+                    background: transparent;
+                    color: var(--text-secondary);
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    white-space: nowrap;
+                    transition: background-color 0.15s ease, color 0.15s ease;
+                }
+                .users-tab:hover {
+                    color: var(--text-primary);
+                    background: var(--surface-hover);
+                }
+                .users-tab.active {
+                    background: var(--primary);
+                    color: #ffffff;
+                }
+                .users-tab:focus-visible,
+                .users-chip:focus-visible,
+                .users-icon-btn:focus-visible,
+                .users-mobile-action-btn:focus-visible,
+                .users-role-select:focus-visible {
+                    outline: 2px solid var(--primary);
+                    outline-offset: 2px;
+                }
+                .users-tab-count {
+                    font-size: 11.5px;
+                    font-weight: 700;
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                    background: rgba(15, 23, 42, 0.07);
+                    font-variant-numeric: tabular-nums;
+                }
+                .users-tab.active .users-tab-count {
+                    background: rgba(255, 255, 255, 0.2);
+                    color: #ffffff;
+                }
+                .users-panel {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .users-role-chips {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
+                .users-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    min-height: 36px;
+                    padding: 6px 12px;
+                    border-radius: 999px;
+                    border: 1px solid var(--border);
+                    background: var(--surface);
+                    color: var(--text-secondary);
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    white-space: nowrap;
+                    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+                }
+                .users-chip:hover {
+                    border-color: var(--primary);
+                    color: var(--text-primary);
+                }
+                .users-chip.active {
+                    background: var(--primary-glow);
+                    border-color: var(--primary);
+                    color: var(--primary);
+                }
+                .users-chip-count {
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: var(--text-muted);
+                    font-variant-numeric: tabular-nums;
+                }
+                .users-chip.active .users-chip-count {
+                    color: var(--primary);
+                }
+                .users-toolbar {
+                    padding: 12px 14px;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                }
+                .users-search-wrap {
+                    position: relative;
+                    flex: 1;
+                    min-width: 220px;
+                }
+                .users-search-icon {
+                    position: absolute;
+                    left: 13px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    color: var(--text-muted);
+                    pointer-events: none;
+                }
+                .users-search-input {
+                    padding-left: 40px;
+                    min-height: 44px;
+                    border-radius: 10px;
+                    background: var(--bg);
+                }
+                .users-reset-btn {
+                    min-height: 40px;
+                    white-space: nowrap;
+                    color: var(--text-secondary);
+                }
+                .users-table-card {
+                    padding: 0;
+                    overflow: hidden;
+                    border-radius: 16px;
+                }
+                .users-table {
+                    table-layout: fixed;
+                    width: 100%;
+                }
+                .users-table th {
+                    font-size: 12px;
+                    font-weight: 600;
+                    letter-spacing: 0.02em;
+                    padding: 12px 16px;
+                    border-bottom: 1px solid var(--border);
+                }
+                .users-table td {
+                    padding: 12px 16px;
+                    vertical-align: middle;
+                }
+                .users-table .col-no {
+                    width: 52px;
+                    text-align: center;
+                    color: var(--text-muted);
+                    font-size: 13px;
+                    font-variant-numeric: tabular-nums;
+                }
+                .users-table .col-role {
+                    width: 215px;
+                }
+                .users-table .col-status {
+                    width: 112px;
+                }
+                .users-table .col-actions {
+                    width: 176px;
+                    text-align: right;
+                }
+                .users-identity {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
+                }
+                .users-avatar {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 13px;
+                    font-weight: 700;
+                    flex-shrink: 0;
+                }
+                .users-identity-text {
+                    min-width: 0;
+                    flex: 1;
+                }
+                .users-name {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    font-weight: 600;
+                    font-size: 14px;
+                    color: var(--text-primary);
+                    line-height: 1.3;
+                }
+                .users-name > span:first-child {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                .users-self-tag {
+                    flex-shrink: 0;
+                    font-size: 10.5px;
+                    font-weight: 700;
+                    padding: 1px 6px;
+                    border-radius: 999px;
+                    background: var(--primary-glow);
+                    color: var(--primary);
+                }
+                .users-email {
+                    font-size: 12.5px;
+                    color: var(--text-secondary);
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    margin-top: 2px;
+                }
+                .users-role-select {
+                    min-height: 38px;
+                    padding: 6px 10px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    border-radius: 10px;
+                    background: var(--surface);
+                    cursor: pointer;
+                    width: 100%;
+                }
+                .users-locked-role {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 7px 10px;
+                    border-radius: 10px;
+                    background: var(--primary-glow);
+                    color: var(--primary);
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    max-width: 100%;
+                }
+                .users-action-group {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: flex-end;
+                    gap: 6px;
+                }
+                .users-icon-btn {
+                    width: 36px;
+                    height: 36px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 10px;
+                    border: 1px solid var(--border-light);
+                    background: var(--surface);
+                    color: var(--text-secondary);
+                    cursor: pointer;
+                    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+                }
+                .users-icon-btn:hover:not(:disabled) {
+                    background: var(--surface-hover);
+                    border-color: var(--border);
+                    color: var(--text-primary);
+                }
+                .users-icon-btn.preview {
+                    background: var(--primary-glow);
+                    border-color: transparent;
+                    color: var(--primary);
+                }
+                .users-icon-btn.preview:hover:not(:disabled) {
+                    border-color: var(--primary);
+                }
+                .users-icon-btn.danger {
+                    color: var(--error, #dc2626);
+                }
+                .users-icon-btn.danger:hover:not(:disabled) {
+                    background: #fef2f2;
+                    border-color: #fecaca;
+                }
+                .users-icon-btn:disabled {
+                    opacity: 0.35;
+                    cursor: not-allowed;
+                }
+                .users-mobile-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .users-mobile-card {
+                    padding: 14px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                    border-radius: 14px;
+                }
+                .users-mobile-top {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 10px;
+                }
+                .users-mobile-role {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+                .users-mobile-role-label {
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    color: var(--text-secondary);
+                }
+                .users-mobile-actions {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    padding-top: 10px;
+                    border-top: 1px solid var(--border-light);
+                }
+                .users-mobile-action-btn {
+                    flex: 1;
+                    min-width: 72px;
+                    min-height: 40px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    padding: 8px 10px;
+                    border-radius: 10px;
+                    border: 1px solid var(--border);
+                    background: var(--surface);
+                    color: var(--text-secondary);
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+                .users-mobile-action-btn.preview {
+                    background: var(--primary-glow);
+                    border-color: transparent;
+                    color: var(--primary);
+                }
+                .users-mobile-action-btn.danger {
+                    color: var(--error, #dc2626);
+                    border-color: #fecaca;
+                    background: #fef2f2;
+                }
+                .users-pagination-card {
+                    padding: 4px 16px;
+                    border-radius: 14px;
+                }
+                .users-skeleton {
+                    height: 16px;
+                    border-radius: 6px;
+                    background: var(--surface-hover);
+                }
+                .users-mobile-only {
+                    display: none;
+                }
+                @media (max-width: 900px) {
+                    .users-desktop-only {
+                        display: none;
+                    }
+                    .users-mobile-only {
+                        display: flex;
+                    }
+                    .users-tabs {
+                        width: 100%;
+                    }
+                    .users-tab {
+                        flex: 1;
+                        justify-content: center;
+                    }
+                }
+            `}</style>
         </div>
     );
 }
-
