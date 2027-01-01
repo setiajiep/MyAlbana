@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { isLimitedAdmin, hasKeuanganRead } from './utils/permissions';
+import { isLimitedAdmin, hasAdminAccess, hasKeuanganRead, canManagePengajuan } from './utils/permissions';
 import { lazy, Suspense } from 'react';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LandingPage } from './pages/public/LandingPage';
@@ -81,15 +81,25 @@ function RootEntry() {
     return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {
+function RoleGuard({ roles, permission, children }: { roles: string[]; permission?: string; children: ReactNode }) {
     const { user } = useAuth();
     if (user?.role && !roles.includes(user.role)) {
         return <Navigate to="/dashboard" replace />;
     }
-    if (user?.role === 'admin' && isLimitedAdmin(user) && roles.length === 1 && roles[0] === 'admin') {
-        return <Navigate to="/dashboard" replace />;
+    if (user?.role === 'admin' && isLimitedAdmin(user)) {
+        if (!permission || !hasAdminAccess(user, permission)) {
+            return <Navigate to="/dashboard" replace />;
+        }
     }
     return <>{children}</>;
+}
+
+function PengajuanGuard({ children }: { children: ReactNode }) {
+    const { user } = useAuth();
+    if (user?.role === 'santri' || canManagePengajuan(user)) {
+        return <>{children}</>;
+    }
+    return <Navigate to="/dashboard" replace />;
 }
 
 export function AppRouter() {
@@ -114,24 +124,24 @@ export function AppRouter() {
                         <Route path="santri" element={<RoleGuard roles={['admin', 'guru']}><SantriPage /></RoleGuard>} />
                         <Route path="validasi" element={<RoleGuard roles={['admin']}><ValidasiSantriPage /></RoleGuard>} />
                         <Route path="guru" element={<RoleGuard roles={['admin']}><GuruPage /></RoleGuard>} />
-                        <Route path="kitab" element={<KitabPage />} />
-                        <Route path="absensi" element={<AbsensiPage />} />
-                        <Route path="jurnal" element={<JurnalPengajianPage />} />
+                        <Route path="kitab" element={<RoleGuard roles={['admin', 'guru', 'santri']}><KitabPage /></RoleGuard>} />
+                        <Route path="absensi" element={<RoleGuard roles={['admin', 'guru', 'santri']} permission="absensi"><AbsensiPage /></RoleGuard>} />
+                        <Route path="jurnal" element={<RoleGuard roles={['admin', 'guru', 'santri']}><JurnalPengajianPage /></RoleGuard>} />
                         <Route path="users" element={<RoleGuard roles={['admin']}><UserManagementPage /></RoleGuard>} />
                         <Route path="landing" element={<RoleGuard roles={['admin']}><LandingContentPage /></RoleGuard>} />
 
                         {/* New Modules */}
-                        <Route path="kelas" element={<KelasDetailPage />} />
-                        <Route path="kelas/:id" element={<KelasDetailPage />} />
+                        <Route path="kelas" element={<RoleGuard roles={['admin', 'guru', 'santri']}><KelasDetailPage /></RoleGuard>} />
+                        <Route path="kelas/:id" element={<RoleGuard roles={['admin', 'guru', 'santri']}><KelasDetailPage /></RoleGuard>} />
                         <Route path="sesi" element={<RoleGuard roles={['admin']}><SesiPage /></RoleGuard>} />
-                        <Route path="kelas/:id/target-harian" element={<TargetHarianPage />} />
+                        <Route path="kelas/:id/target-harian" element={<RoleGuard roles={['admin', 'guru', 'santri']}><TargetHarianPage /></RoleGuard>} />
                         <Route path="alumni" element={<RoleGuard roles={['admin']}><AlumniPage /></RoleGuard>} />
-                        <Route path="pengajuan" element={<PengajuanPage />} />
+                        <Route path="pengajuan" element={<PengajuanGuard><PengajuanPage /></PengajuanGuard>} />
                         <Route path="profile" element={<ProfilePage />} />
-                        <Route path="jadwal-mengajar" element={<JadwalMengajarPage />} />
-                        <Route path="terobosan" element={<TerobosanPage />} />
-                        <Route path="perizinan" element={<PerizinanPage />} />
-                        <Route path="penitipan" element={<PenitipanBarangPage />} />
+                        <Route path="jadwal-mengajar" element={<RoleGuard roles={['admin', 'guru', 'santri']}><JadwalMengajarPage /></RoleGuard>} />
+                        <Route path="terobosan" element={<RoleGuard roles={['admin', 'guru', 'santri']} permission="terobosan"><TerobosanPage /></RoleGuard>} />
+                        <Route path="perizinan" element={<RoleGuard roles={['admin', 'guru', 'santri']} permission="absensi"><PerizinanPage /></RoleGuard>} />
+                        <Route path="penitipan" element={<RoleGuard roles={['admin', 'guru', 'santri']} permission="absensi"><PenitipanBarangPage /></RoleGuard>} />
 
                         {/* Modul Keuangan (ex Albana CashFlow) */}
                         <Route path="keuangan" element={<KeuanganGuard><KeuanganDashboardPage /></KeuanganGuard>} />

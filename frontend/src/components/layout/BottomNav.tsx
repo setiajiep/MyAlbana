@@ -1,14 +1,25 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Landmark, Calendar, BookMarked } from 'lucide-react';
+import { LayoutDashboard, Landmark, Calendar, BookMarked, ClipboardList, Wallet } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasAdminAccess, hasKeuanganRead, isLimitedAdmin } from '../../utils/permissions';
 
 export const BottomNav: React.FC = () => {
-    const navItems = [
-        { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas' },
-        { to: '/dashboard/jadwal-mengajar', icon: Calendar, label: 'Jadwal' },
-        { to: '/dashboard/terobosan', icon: BookMarked, label: 'Terobosan' },
-    ];
+    const { user } = useAuth();
+
+    const navItems = isLimitedAdmin(user)
+        ? [
+            { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+            ...(hasAdminAccess(user, 'absensi') ? [{ to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi' }] : []),
+            ...(hasAdminAccess(user, 'terobosan') ? [{ to: '/dashboard/terobosan', icon: BookMarked, label: 'Terobosan' }] : []),
+            ...(hasKeuanganRead(user) ? [{ to: '/dashboard/keuangan', icon: Wallet, label: 'Keuangan' }] : []),
+        ]
+        : [
+            { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+            { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas' },
+            { to: '/dashboard/jadwal-mengajar', icon: Calendar, label: 'Jadwal' },
+            { to: '/dashboard/terobosan', icon: BookMarked, label: 'Terobosan' },
+        ];
 
     return (
         <nav className="bottom-nav">

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, isLimitedAdmin } from '../middleware/auth.middleware';
 import { successResponse, errorResponse } from '../utils/response';
 
 const kegiatan = new Hono<{ Bindings: Env }>();
@@ -101,9 +101,12 @@ function parseOptionalAudioFields(body: Record<string, unknown>): {
     };
 }
 
-// POST /api/kegiatan - Admin, Guru
+// POST /api/kegiatan - Admin (full), Guru
 kegiatan.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const user = c.get('user');
+    if (isLimitedAdmin(user)) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup modul jurnal kegiatan', 403);
+    }
     const body = await c.req.json();
     const { tanggal, kelas_id, sesi_id, kitab_id, jilid, halaman, catatan } = body;
     let { guru_id } = body;
@@ -170,16 +173,20 @@ async function authorizeKegiatanOwner(
     return null;
 }
 
-// PUT /api/kegiatan/:id - Admin, Guru (own)
+// PUT /api/kegiatan/:id - Admin (full), Guru (own)
 kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'), 10);
     if (Number.isNaN(id)) return errorResponse(c, 'Validation Error', 'ID jurnal tidak valid', 400);
+
+    const user = c.get('user');
+    if (isLimitedAdmin(user)) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup modul jurnal kegiatan', 403);
+    }
 
     const existing = await c.env.DB.prepare('SELECT id, guru_id FROM kegiatan WHERE id = ?')
         .bind(id).first<{ id: number; guru_id: number }>();
     if (!existing) return errorResponse(c, 'Not Found', 'Jurnal kegiatan tidak ditemukan', 404);
 
-    const user = c.get('user');
     const authErr = await authorizeKegiatanOwner(c.env.DB, user, existing.guru_id);
     if (authErr) return errorResponse(c, 'Forbidden', authErr, 403);
 
@@ -231,16 +238,20 @@ kegiatan.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => 
     return successResponse(c, null, 'Jurnal kegiatan berhasil diperbarui');
 });
 
-// DELETE /api/kegiatan/:id - Admin, Guru (own)
+// DELETE /api/kegiatan/:id - Admin (full), Guru (own)
 kegiatan.delete('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'), 10);
     if (Number.isNaN(id)) return errorResponse(c, 'Validation Error', 'ID jurnal tidak valid', 400);
+
+    const user = c.get('user');
+    if (isLimitedAdmin(user)) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup modul jurnal kegiatan', 403);
+    }
 
     const existing = await c.env.DB.prepare('SELECT id, guru_id FROM kegiatan WHERE id = ?')
         .bind(id).first<{ id: number; guru_id: number }>();
     if (!existing) return errorResponse(c, 'Not Found', 'Jurnal kegiatan tidak ditemukan', 404);
 
-    const user = c.get('user');
     const authErr = await authorizeKegiatanOwner(c.env.DB, user, existing.guru_id);
     if (authErr) return errorResponse(c, 'Forbidden', authErr, 403);
 

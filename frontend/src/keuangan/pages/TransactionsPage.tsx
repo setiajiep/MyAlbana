@@ -22,6 +22,8 @@ import {
   User
 } from 'lucide-react';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 import { readCache, writeCache } from '../lib/cache';
 import { cn, formatThousands, stripNonDigits } from '../lib/utils';
 import KwitansiModal from '../components/KwitansiModal';
@@ -40,6 +42,8 @@ function cleanTxNote(note?: string | null): string {
 }
 
 export default function TransactionsPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [wallets, setWallets] = useState<WalletType[]>([]);
@@ -569,30 +573,32 @@ export default function TransactionsPage() {
             <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">Arus Kas & Belanja</h1>
             <p className="text-slate-500 text-xs md:text-sm mt-1 font-medium">Buku jurnal transaksi kas pondok & rincian belanja dapur pesantren.</p>
           </div>
-          <button 
-            onClick={() => {
-              setEditingTransaction(null);
-              setFormData({
-                date: new Date().toISOString().split('T')[0],
-                categoryId: '',
-                walletId: '',
-                amount: '',
-                note: '',
-                source: '',
-                receiptKey: '',
-                days: '1',
-              });
-              setItems([]);
-              setShowItemsBreakdown(false);
-              setTargetWalletId('');
-              setTransactionType('EXPENSE');
-              setShowModal(true);
-            }}
-            className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3 rounded-2xl font-bold text-xs sm:text-sm transition-colors shadow-lg shadow-emerald-600/20 active:scale-95 flex items-center justify-center gap-2"
-          >
-            <Plus size={18} />
-            Input Transaksi Baru
-          </button>
+          {canWrite && (
+            <button 
+              onClick={() => {
+                setEditingTransaction(null);
+                setFormData({
+                  date: new Date().toISOString().split('T')[0],
+                  categoryId: '',
+                  walletId: '',
+                  amount: '',
+                  note: '',
+                  source: '',
+                  receiptKey: '',
+                  days: '1',
+                });
+                setItems([]);
+                setShowItemsBreakdown(false);
+                setTargetWalletId('');
+                setTransactionType('EXPENSE');
+                setShowModal(true);
+              }}
+              className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3 rounded-2xl font-bold text-xs sm:text-sm transition-colors shadow-lg shadow-emerald-600/20 active:scale-95 flex items-center justify-center gap-2"
+            >
+              <Plus size={18} />
+              Input Transaksi Baru
+            </button>
+          )}
         </div>
 
         {/* Date Filter Bar */}
@@ -894,56 +900,60 @@ export default function TransactionsPage() {
                               </div>
                             </td>
                             <td className="px-2 py-2.5 text-center whitespace-nowrap sticky right-0 bg-surface group-hover:bg-surface-subtle border-l border-line z-10">
-                              <div className="flex items-center justify-center gap-1">
-                                {!isMutasi && (
+                              {canWrite ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  {!isMutasi && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingTransaction(tx);
+                                        setFormData({
+                                          date: tx.date.split('T')[0],
+                                          categoryId: tx.category.id,
+                                          walletId: tx.wallet?.id || '',
+                                          amount: tx.amount.toString(),
+                                          note: tx.note || '',
+                                          source: tx.source || '',
+                                          receiptKey: tx.receiptKey || '',
+                                          days: '1',
+                                        });
+                                        if (tx.foodLogs && tx.foodLogs.length > 0) {
+                                          setItems(tx.foodLogs.map(log => ({
+                                            foodItemId: log.foodItemId || '',
+                                            name: log.foodItem?.name || log.note || '',
+                                            category: log.foodItem?.category || 'LAINNYA',
+                                            qty: log.qty.toString(),
+                                            unit: log.unit || 'kg',
+                                            cost: log.cost.toString(),
+                                          })));
+                                          setShowItemsBreakdown(true);
+                                        } else {
+                                          setItems([]);
+                                          setShowItemsBreakdown(false);
+                                        }
+                                        setTransactionType(tx.category.type);
+                                        setShowModal(true);
+                                      }}
+                                      className="w-8 h-8 inline-flex items-center justify-center text-ink-secondary hover:text-brand-solid hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                      title="Edit Transaksi"
+                                      aria-label="Edit Transaksi"
+                                    >
+                                      <Edit3 size={14} aria-hidden="true" />
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setEditingTransaction(tx);
-                                      setFormData({
-                                        date: tx.date.split('T')[0],
-                                        categoryId: tx.category.id,
-                                        walletId: tx.wallet?.id || '',
-                                        amount: tx.amount.toString(),
-                                        note: tx.note || '',
-                                        source: tx.source || '',
-                                        receiptKey: tx.receiptKey || '',
-                                        days: '1',
-                                      });
-                                      if (tx.foodLogs && tx.foodLogs.length > 0) {
-                                        setItems(tx.foodLogs.map(log => ({
-                                          foodItemId: log.foodItemId || '',
-                                          name: log.foodItem?.name || log.note || '',
-                                          category: log.foodItem?.category || 'LAINNYA',
-                                          qty: log.qty.toString(),
-                                          unit: log.unit || 'kg',
-                                          cost: log.cost.toString(),
-                                        })));
-                                        setShowItemsBreakdown(true);
-                                      } else {
-                                        setItems([]);
-                                        setShowItemsBreakdown(false);
-                                      }
-                                      setTransactionType(tx.category.type);
-                                      setShowModal(true);
-                                    }}
-                                    className="w-8 h-8 inline-flex items-center justify-center text-ink-secondary hover:text-brand-solid hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                                    title="Edit Transaksi"
-                                    aria-label="Edit Transaksi"
+                                    onClick={() => deleteTransaction(tx.id)}
+                                    className="w-8 h-8 inline-flex items-center justify-center text-ink-secondary hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    title="Hapus Transaksi"
+                                    aria-label="Hapus Transaksi"
                                   >
-                                    <Edit3 size={14} aria-hidden="true" />
+                                    <Trash2 size={14} aria-hidden="true" />
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => deleteTransaction(tx.id)}
-                                  className="w-8 h-8 inline-flex items-center justify-center text-ink-secondary hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Hapus Transaksi"
-                                  aria-label="Hapus Transaksi"
-                                >
-                                  <Trash2 size={14} aria-hidden="true" />
-                                </button>
-                              </div>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-ink-muted">Baca</span>
+                              )}
                             </td>
                           </tr>
                         </React.Fragment>
@@ -1077,58 +1087,60 @@ export default function TransactionsPage() {
                       ) : null}
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      {!isMutasi && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingTransaction(tx);
-                            setFormData({
-                              date: tx.date.split('T')[0],
-                              categoryId: tx.category.id,
-                              walletId: tx.wallet?.id || '',
-                              amount: tx.amount.toString(),
-                              note: tx.note || '',
-                              source: tx.source || '',
-                              receiptKey: tx.receiptKey || '',
-                              days: '1',
-                            });
-                            if (tx.foodLogs && tx.foodLogs.length > 0) {
-                              setItems(tx.foodLogs.map(log => ({
-                                foodItemId: log.foodItemId || '',
-                                name: log.foodItem?.name || log.note || '',
-                                category: log.foodItem?.category || 'LAINNYA',
-                                qty: log.qty.toString(),
-                                unit: log.unit || 'kg',
-                                cost: log.cost.toString(),
-                              })));
-                              setShowItemsBreakdown(true);
-                            } else {
-                              setItems([]);
-                              setShowItemsBreakdown(false);
-                            }
-                            setTransactionType(tx.category.type);
-                            setShowModal(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-brand-solid hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors cursor-pointer"
-                          aria-label="Edit Transaksi"
-                        >
-                          <Edit3 size={14} aria-hidden="true" />
-                          <span>Edit</span>
-                        </button>
-                      )}
-                      {!isMutasi && (
-                        <button
-                          type="button"
-                          onClick={() => deleteTransaction(tx.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
-                          aria-label="Hapus Transaksi"
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                          <span>Hapus</span>
-                        </button>
-                      )}
-                    </div>
+                    {canWrite && (
+                      <div className="flex items-center gap-1.5">
+                        {!isMutasi && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTransaction(tx);
+                              setFormData({
+                                date: tx.date.split('T')[0],
+                                categoryId: tx.category.id,
+                                walletId: tx.wallet?.id || '',
+                                amount: tx.amount.toString(),
+                                note: tx.note || '',
+                                source: tx.source || '',
+                                receiptKey: tx.receiptKey || '',
+                                days: '1',
+                              });
+                              if (tx.foodLogs && tx.foodLogs.length > 0) {
+                                setItems(tx.foodLogs.map(log => ({
+                                  foodItemId: log.foodItemId || '',
+                                  name: log.foodItem?.name || log.note || '',
+                                  category: log.foodItem?.category || 'LAINNYA',
+                                  qty: log.qty.toString(),
+                                  unit: log.unit || 'kg',
+                                  cost: log.cost.toString(),
+                                })));
+                                setShowItemsBreakdown(true);
+                              } else {
+                                setItems([]);
+                                setShowItemsBreakdown(false);
+                              }
+                              setTransactionType(tx.category.type);
+                              setShowModal(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-brand-solid hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors cursor-pointer"
+                            aria-label="Edit Transaksi"
+                          >
+                            <Edit3 size={14} aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        {!isMutasi && (
+                          <button
+                            type="button"
+                            onClick={() => deleteTransaction(tx.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                            aria-label="Hapus Transaksi"
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            <span>Hapus</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );
@@ -1141,29 +1153,31 @@ export default function TransactionsPage() {
               <p className="text-xs text-slate-500 font-medium max-w-xs mb-6">
                 Tidak ditemukan data pada filter periode ini. Silakan sesuaikan filter tanggal atau catat transaksi baru.
               </p>
-              <button
-                onClick={() => {
-                  setEditingTransaction(null);
-                  setFormData({
-                    date: new Date().toISOString().split('T')[0],
-                    categoryId: '',
-                    walletId: '',
-                    amount: '',
-                    note: '',
-                    source: '',
-                    receiptKey: '',
-                    days: '1',
-                  });
-                  setItems([]);
-                  setShowItemsBreakdown(false);
-                  setTransactionType('EXPENSE');
-                  setShowModal(true);
-                }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-6 py-3 rounded-2xl transition-colors shadow-md shadow-emerald-600/20 flex items-center gap-2"
-              >
-                <Plus size={16} />
-                Catat Transaksi Pertama
-              </button>
+              {canWrite && (
+                <button
+                  onClick={() => {
+                    setEditingTransaction(null);
+                    setFormData({
+                      date: new Date().toISOString().split('T')[0],
+                      categoryId: '',
+                      walletId: '',
+                      amount: '',
+                      note: '',
+                      source: '',
+                      receiptKey: '',
+                      days: '1',
+                    });
+                    setItems([]);
+                    setShowItemsBreakdown(false);
+                    setTransactionType('EXPENSE');
+                    setShowModal(true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-6 py-3 rounded-2xl transition-colors shadow-md shadow-emerald-600/20 flex items-center gap-2"
+                >
+                  <Plus size={16} />
+                  Catat Transaksi Pertama
+                </button>
+              )}
             </div>
           )}
           </div>

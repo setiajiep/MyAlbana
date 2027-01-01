@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, isLimitedAdmin } from '../middleware/auth.middleware';
 import { errorResponse, successResponse } from '../utils/response';
 import type { Env } from '../types/env.d';
 
@@ -112,8 +112,11 @@ upload.get('/:key', async (c) => {
     return new Response(object.body, { headers });
 });
 
-// POST /api/upload/audio - Upload kajian audio recording (Admin/Guru, max 80MB)
+// POST /api/upload/audio - Upload kajian audio recording (Admin penuh/Guru, max 80MB)
 upload.post('/audio', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+    if (isLimitedAdmin(c.get('user'))) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup unggah rekaman kajian', 403);
+    }
     const body = await c.req.parseBody();
     const file = body.file;
 

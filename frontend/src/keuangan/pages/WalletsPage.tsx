@@ -26,6 +26,8 @@ import {
   type WalletBudgetSummary,
 } from '../lib/budgetPdfGenerator';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 
 function getCurrentWibMonth() {
   const wib = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -38,6 +40,8 @@ const PRIMARY_WALLET_IDS = new Set([
 ]);
 
 export default function WalletsPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const [wallets, setWallets] = useState<WalletItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -210,27 +214,29 @@ export default function WalletsPage() {
               Kelola penyimpanan dana per dapukan dan cetak rekening koran mutasi.
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:flex gap-2.5 w-full lg:w-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowTransferModal(true)}
-              className="min-h-[44px] border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 px-4 sm:px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <ArrowLeftRight size={17} />
-              <span>Transfer Saldo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingWallet(null);
-                setShowFormModal(true);
-              }}
-              className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white px-4 sm:px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-colors shadow-sm flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <Plus size={17} />
-              <span>Tambah Dompet</span>
-            </button>
-          </div>
+          {canWrite && (
+            <div className="grid grid-cols-2 sm:flex gap-2.5 w-full lg:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowTransferModal(true)}
+                className="min-h-[44px] border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 px-4 sm:px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <ArrowLeftRight size={17} />
+                <span>Transfer Saldo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingWallet(null);
+                  setShowFormModal(true);
+                }}
+                className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white px-4 sm:px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-colors shadow-sm flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Plus size={17} />
+                <span>Tambah Dompet</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Consolidated Stat Strip (Anti-Truncation) */}
@@ -363,34 +369,36 @@ export default function WalletsPage() {
                       <Wallet size={20} />
                     </div>
 
-                    <div
-                      className="flex items-center gap-1 relative z-10 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingWallet(wallet);
-                          setShowFormModal(true);
-                        }}
-                        className="w-10 h-10 text-slate-400 hover:text-emerald-700 hover:bg-slate-100 rounded-xl transition-colors flex items-center justify-center"
-                        title="Edit Dompet"
-                        aria-label={`Edit ${wallet.name}`}
+                    {canWrite && (
+                      <div
+                        className="flex items-center gap-1 relative z-10 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <Pencil size={17} />
-                      </button>
-                      {!isPrimary && (
                         <button
                           type="button"
-                          onClick={() => handleDelete(wallet.id)}
-                          className="w-10 h-10 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center justify-center"
-                          title="Nonaktifkan Dompet"
-                          aria-label={`Hapus ${wallet.name}`}
+                          onClick={() => {
+                            setEditingWallet(wallet);
+                            setShowFormModal(true);
+                          }}
+                          className="w-10 h-10 text-slate-400 hover:text-emerald-700 hover:bg-slate-100 rounded-xl transition-colors flex items-center justify-center"
+                          title="Edit Dompet"
+                          aria-label={`Edit ${wallet.name}`}
                         >
-                          <Trash2 size={17} />
+                          <Pencil size={17} />
                         </button>
-                      )}
-                    </div>
+                        {!isPrimary && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(wallet.id)}
+                            className="w-10 h-10 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center justify-center"
+                            title="Nonaktifkan Dompet"
+                            aria-label={`Hapus ${wallet.name}`}
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Wallet Name & Holder */}

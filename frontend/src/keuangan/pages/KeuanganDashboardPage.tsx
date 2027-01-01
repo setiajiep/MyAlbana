@@ -17,6 +17,8 @@ import {
   Edit3
 } from 'lucide-react';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 import { readCache, writeCache } from '../lib/cache';
 import { cn, formatIDR } from '../lib/utils';
 import QuickStudentModal from '../components/dashboard/QuickStudentModal';
@@ -58,6 +60,8 @@ const getCategoryColorClass = (id: any) => {
 };
 
 export default function DashboardPage() {
+  const { user: authUser } = useAuth();
+  const canWrite = hasKeuanganWrite(authUser);
   const [user, setUser] = useState<any>(null);
   const [stats, setStats] = useState({ income: 0, expense: 0, balance: 0, kitchenExpense: 0, bendaharaExpense: 0 });
   const [dailyConsumptions, setDailyConsumptions] = useState<any[]>([]);
@@ -600,18 +604,20 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuickStudentCount(studentInfo.count || 200);
-                        setQuickStudentNote(studentInfo.note || '');
-                        setShowQuickStudentModal(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <Edit3 size={12} aria-hidden="true" />
-                      Ubah
-                    </button>
+                    {canWrite && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickStudentCount(studentInfo.count || 200);
+                          setQuickStudentNote(studentInfo.note || '');
+                          setShowQuickStudentModal(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Edit3 size={12} aria-hidden="true" />
+                        Ubah
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => navigate('/dashboard/keuangan/hpp')}
@@ -782,18 +788,20 @@ export default function DashboardPage() {
                           ? `Santri hari ini: ${studentCount}`
                           : `Santri aktif: ${studentCount} (belum update)`}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickStudentCount(studentCount);
-                          setQuickStudentNote(studentInfo.note || '');
-                          setShowQuickStudentModal(true);
-                        }}
-                        className="text-xs bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink font-semibold px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                      >
-                        <Edit3 size={12} aria-hidden="true" />
-                        Update Santri
-                      </button>
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickStudentCount(studentCount);
+                            setQuickStudentNote(studentInfo.note || '');
+                            setShowQuickStudentModal(true);
+                          }}
+                          className="text-xs bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink font-semibold px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        >
+                          <Edit3 size={12} aria-hidden="true" />
+                          Update Santri
+                        </button>
+                      )}
                     </div>
                   </div>
 

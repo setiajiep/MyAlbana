@@ -5,6 +5,7 @@ import { kitabService, guruService } from '../../services/services';
 import { kelasService } from '../../services/kelasService';
 import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
+import { canManageJurnal, isFullAdmin } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
@@ -181,9 +182,10 @@ export function JurnalPengajianPage() {
         return parsed.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     };
 
-    const canInput = user?.role === 'admin' || user?.role === 'guru';
+    const isAdminFull = isFullAdmin(user);
+    const canInput = canManageJurnal(user);
     const canManageItem = (item: JurnalItem) =>
-        user?.role === 'admin' || (user?.role === 'guru' && item.guru_user_id === user?.id);
+        isAdminFull || (user?.role === 'guru' && item.guru_user_id === user?.id);
 
     const buildDefaultForm = useCallback(() => ({
         tanggal: new Date().toISOString().split('T')[0],
@@ -198,8 +200,8 @@ export function JurnalPengajianPage() {
         audio_name: '',
         audio_duration: null as number | null,
         catatan: '',
-        guru_id: user?.role === 'admin' ? (guruList[0]?.id || 0) : 0
-    }), [filterKelas, kelasList, sesiList, activeKitabId, kitabList, guruList, user?.role]);
+        guru_id: isAdminFull ? (guruList[0]?.id || 0) : 0
+    }), [filterKelas, kelasList, sesiList, activeKitabId, kitabList, guruList, isAdminFull]);
 
     const openCreateModal = useCallback(() => {
         setEditingItem(null);
@@ -274,7 +276,7 @@ export function JurnalPengajianPage() {
                     kelas_id: initialKelas || kelases[0]?.id || f.kelas_id,
                     sesi_id: activeSesi[0]?.id || f.sesi_id,
                     kitab_id: f.kitab_id || kitabs[0]?.id || 0,
-                    guru_id: user?.role === 'admin' ? (gurus[0]?.id || f.guru_id) : f.guru_id
+                    guru_id: isAdminFull ? (gurus[0]?.id || f.guru_id) : f.guru_id
                 }));
             } catch {
                 addToast('error', 'Gagal memuat data referensi jurnal');
@@ -284,7 +286,7 @@ export function JurnalPengajianPage() {
         };
         fetchMeta();
         return () => { cancelled = true; };
-    }, [initialKelas, user?.role, addToast]);
+    }, [initialKelas, isAdminFull, addToast]);
 
     useEffect(() => {
         if (!metaLoaded) return;
@@ -376,7 +378,7 @@ export function JurnalPengajianPage() {
             addToast('error', 'URL rekaman harus diawali https:// atau hasil unggahan');
             return;
         }
-        if (user?.role === 'admin' && !form.guru_id) {
+        if (isAdminFull && !form.guru_id) {
             addToast('error', 'Pilih guru pengampu terlebih dahulu');
             return;
         }
@@ -634,7 +636,7 @@ export function JurnalPengajianPage() {
                             type="submit"
                             form="jurnal-form"
                             className="btn btn-primary"
-                            disabled={saving || uploadingAudio || !form.sesi_id || !form.kitab_id || !form.kelas_id || (user?.role === 'admin' && !form.guru_id)}
+                            disabled={saving || uploadingAudio || !form.sesi_id || !form.kitab_id || !form.kelas_id || (isAdminFull && !form.guru_id)}
                         >
                             {uploadingAudio ? `Mengunggah ${uploadProgress}%` : saving ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Simpan Jurnal'}
                         </button>
@@ -769,7 +771,7 @@ export function JurnalPengajianPage() {
                                         )}
                                     </div>
 
-                                    {user?.role === 'admin' && (
+                                    {isAdminFull && (
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label">Guru</label>
                                             {guruList.length === 0 ? (

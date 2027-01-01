@@ -25,3 +25,25 @@ export function hasKeuanganWrite(user: User | null | undefined): boolean {
     if (!user.permissions || user.permissions.length === 0) return true;
     return user.permissions.includes('keuangan');
 }
+
+export function canManageAbsensi(user: User | null | undefined): boolean {
+    if (!user) return false;
+    if (user.role === 'guru') return true;
+    return hasAdminAccess(user, 'absensi');
+}
+
+export function canManageTerobosan(user: User | null | undefined): boolean {
+    if (!user) return false;
+    if (user.role === 'guru') return true;
+    return hasAdminAccess(user, 'terobosan');
+}
+
+export function canManageJurnal(user: User | null | undefined): boolean {
+    if (!user) return false;
+    if (user.role === 'guru') return true;
+    return isFullAdmin(user);
+}
+
+export function canManagePengajuan(user: User | null | undefined): boolean {
+    return hasAdminAccess(user, 'pengajuan');
+}

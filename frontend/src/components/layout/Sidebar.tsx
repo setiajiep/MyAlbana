@@ -30,10 +30,10 @@ const navItems: NavItem[] = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
     { to: '/dashboard/profile', icon: User, label: 'Profil', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
     { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
-    { to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi', roles: ['admin', 'guru', 'santri'], permission: 'absensi', section: 'Akademik' },
     { to: '/dashboard/jurnal', icon: NotebookPen, label: 'Jurnal Pengajian', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/jadwal-mengajar', icon: Calendar, label: 'Jadwal Mengajar', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
-    { to: '/dashboard/terobosan', icon: BookMarked, label: 'Lembar Terobosan', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
+    { to: '/dashboard/terobosan', icon: BookMarked, label: 'Lembar Terobosan', roles: ['admin', 'guru', 'santri'], permission: 'terobosan', section: 'Akademik' },
     { to: '/dashboard/kitab', icon: BookOpen, label: 'Kitab', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/santri', icon: Users, label: 'Santri', roles: ['admin', 'guru'], section: 'Akademik' },
     { to: '/dashboard/guru', icon: GraduationCap, label: 'Guru', roles: ['admin'], section: 'Akademik' },
@@ -52,15 +52,17 @@ const navItems: NavItem[] = [
             { to: '/dashboard/keuangan/kategori', icon: Layers3, label: 'Kategori Akun', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
             { to: '/dashboard/keuangan/hpp', icon: GraduationCap, label: 'HPP & Log Santri', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
             { to: '/dashboard/keuangan/dapur', icon: UtensilsCrossed, label: 'Bahan Dapur', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
+            { to: '/dashboard/keuangan/konsumsi', icon: ClipboardList, label: 'Konsumsi', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
             { to: '/dashboard/keuangan/laporan', icon: FileBarChart2, label: 'Laporan Keuangan', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
             { to: '/dashboard/keuangan/grafik', icon: TrendingUp, label: 'Analitik & Grafik', roles: ['admin'], permission: 'keuangan', section: 'Keuangan' },
         ],
     },
     { to: '/dashboard/validasi', icon: UserCheck, label: 'Validasi Santri', roles: ['admin'], section: 'Administrasi' },
-    { to: '/dashboard/perizinan', icon: DoorOpen, label: 'Izin Keluar & Sambang', roles: ['admin', 'guru', 'santri'], section: 'Administrasi' },
-    { to: '/dashboard/penitipan', icon: Smartphone, label: 'Penitipan Barang', roles: ['admin', 'guru', 'santri'], section: 'Administrasi' },
+    { to: '/dashboard/perizinan', icon: DoorOpen, label: 'Izin Keluar & Sambang', roles: ['admin', 'guru', 'santri'], permission: 'absensi', section: 'Administrasi' },
+    { to: '/dashboard/penitipan', icon: Smartphone, label: 'Penitipan Barang', roles: ['admin', 'guru', 'santri'], permission: 'absensi', section: 'Administrasi' },
     { to: '/dashboard/alumni', icon: History, label: 'Alumni', roles: ['admin'], section: 'Administrasi' },
-    { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'], section: 'Administrasi' },
+    { to: '/dashboard/pengajuan', icon: FileText, label: 'Pengajuan Kembali', roles: ['admin', 'santri'], permission: 'pengajuan', section: 'Administrasi' },
+    { to: '/dashboard/sesi', icon: Calendar, label: 'Jam / Sesi', roles: ['admin'], section: 'Administrasi' },
     { to: '/dashboard/users', icon: Settings, label: 'Manajemen User', roles: ['admin'], section: 'Administrasi' },
     { to: '/dashboard/landing', icon: BookText, label: 'Konten Landing', roles: ['admin'], section: 'Administrasi' },
 ];
@@ -90,12 +92,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
             return hasKeuanganRead(user);
         }
         if (user.role === 'admin' && isLimitedAdmin(user)) {
-            if (item.roles.length === 1 && item.roles[0] === 'admin') {
-                return hasAdminAccess(user, item.permission);
+            if (item.to === '/dashboard' || item.to === '/dashboard/profile') {
+                return true;
             }
-            if (item.to === '/dashboard/pengajuan') {
-                return hasAdminAccess(user, 'pengajuan');
-            }
+            return hasAdminAccess(user, item.permission);
         }
         return true;
     };
@@ -302,6 +302,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, collapsed }) =>
                 .submenu-container.expanded {
                     max-height: 500px;
                     padding: 4px 0 8px 20px;
+                }
+
+                .sidebar-item:focus-visible,
+                .submenu-item:focus-visible,
+                .sidebar-close-btn:focus-visible,
+                .sidebar-user-card:focus-visible {
+                    outline: 2px solid var(--primary);
+                    outline-offset: 2px;
                 }
 
                 .submenu-item {

@@ -4,6 +4,7 @@ import {
     AlertTriangle, Package, History, BarChart3, Edit3, Trash2, ArrowUpRight, ArrowDownLeft
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { canManageAbsensi } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
@@ -49,7 +50,7 @@ type ActiveTab = 'kontrol' | 'barang' | 'riwayat' | 'statistik';
 export function PenitipanBarangPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
-    const canManage = user?.role === 'admin' || user?.role === 'guru';
+    const canManage = canManageAbsensi(user);
 
     const [activeTab, setActiveTab] = useState<ActiveTab>('kontrol');
     const [loading, setLoading] = useState(true);

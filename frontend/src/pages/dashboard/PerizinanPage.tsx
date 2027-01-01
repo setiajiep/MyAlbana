@@ -6,6 +6,7 @@ import {
 import { perizinanService, type PerizinanKeluarItem, type SambangItem } from '../../services/perizinanService';
 import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
+import { canManageAbsensi } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
@@ -71,7 +72,7 @@ function formatNfcSerial(serialNumber: string): string {
 export function PerizinanPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
-    const canManage = user?.role === 'admin' || user?.role === 'guru';
+    const canManage = canManageAbsensi(user);
 
     const [activeTab, setActiveTab] = useState<'keluar' | 'sambang'>('keluar');
     const [loading, setLoading] = useState(true);

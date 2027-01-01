@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 
 type Category = {
   id: string;
@@ -43,6 +45,8 @@ function generateId(name: string, type: 'INCOME' | 'EXPENSE') {
 }
 
 export default function CategoriesPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -242,14 +246,16 @@ export default function CategoriesPage() {
               Kelola daftar pos pemasukan dan pengeluaran keuangan pondok.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="w-full sm:w-auto min-h-[44px] bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Plus size={17} strokeWidth={2.2} />
-            Tambah Kategori
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="w-full sm:w-auto min-h-[44px] bg-brand-solid hover:bg-brand-hover active:bg-brand-active text-brand-ink px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus size={17} strokeWidth={2.2} />
+              Tambah Kategori
+            </button>
+          )}
         </header>
 
         {/* Compact Summary Strip */}
@@ -411,26 +417,28 @@ export default function CategoriesPage() {
                             </span>
                           </td>
                           <td className="py-3.5 px-5 text-right">
-                            <div className="inline-flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(cat)}
-                                title={`Edit ${cat.name}`}
-                                aria-label={`Edit ${cat.name}`}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-brand-solid hover:bg-emerald-50 transition-colors cursor-pointer"
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => deleteCategory(cat)}
-                                title={`Hapus ${cat.name}`}
-                                aria-label={`Hapus ${cat.name}`}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
+                            {canWrite && (
+                              <div className="inline-flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(cat)}
+                                  title={`Edit ${cat.name}`}
+                                  aria-label={`Edit ${cat.name}`}
+                                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-brand-solid hover:bg-emerald-50 transition-colors cursor-pointer"
+                                >
+                                  <Pencil size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteCategory(cat)}
+                                  title={`Hapus ${cat.name}`}
+                                  aria-label={`Hapus ${cat.name}`}
+                                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -475,24 +483,26 @@ export default function CategoriesPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(cat)}
-                          aria-label={`Edit ${cat.name}`}
-                          className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-brand-solid hover:bg-emerald-50 transition-colors cursor-pointer"
-                        >
-                          <Pencil size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteCategory(cat)}
-                          aria-label={`Hapus ${cat.name}`}
-                          className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
+                      {canWrite && (
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(cat)}
+                            aria-label={`Edit ${cat.name}`}
+                            className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-brand-solid hover:bg-emerald-50 transition-colors cursor-pointer"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteCategory(cat)}
+                            aria-label={`Hapus ${cat.name}`}
+                            className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

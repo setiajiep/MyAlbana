@@ -16,6 +16,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 
 type DailyStudentLog = {
   id: number;
@@ -28,6 +30,8 @@ type DailyStudentLog = {
 };
 
 export default function StudentsPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const [logs, setLogs] = useState<DailyStudentLog[]>([]);
   const [todayDate, setTodayDate] = useState('');
   const [todayRecorded, setTodayRecorded] = useState(false);
@@ -381,23 +385,25 @@ export default function StudentsPage() {
           </p>
         </div>
 
-        <div className="flex gap-2 w-full md:w-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingLog(null);
-              setModalForm({
-                date: new Date().toLocaleDateString('sv').split(' ')[0],
-                studentCount: todayCount || 18,
-                note: ''
-              });
-              setShowModal(true);
-            }}
-            className="flex-1 md:flex-none min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-colors cursor-pointer"
-          >
-            <Plus size={16} /> Catat Tanggal Lain
-          </button>
-        </div>
+        {canWrite && (
+          <div className="flex gap-2 w-full md:w-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingLog(null);
+                setModalForm({
+                  date: new Date().toLocaleDateString('sv').split(' ')[0],
+                  studentCount: todayCount || 18,
+                  note: ''
+                });
+                setShowModal(true);
+              }}
+              className="flex-1 md:flex-none min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-colors cursor-pointer"
+            >
+              <Plus size={16} /> Catat Tanggal Lain
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Hero Card: Today's Status & Quick Stepper (Light Emerald Theme matching MyAlbana) */}
@@ -437,93 +443,99 @@ export default function StudentsPage() {
           </div>
 
           {/* Quick interactive stepper */}
-          <div className="lg:col-span-7 bg-emerald-50/45 p-4 sm:p-5 rounded-2xl border border-emerald-200/70 space-y-3.5 w-full max-w-full">
-            <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-              <span className="font-semibold text-ink">Ubah cepat jumlah santri hari ini</span>
-              {quickSuccess && (
-                <span className="text-emerald-700 font-semibold text-xs flex items-center gap-1">
-                  <CheckCircle2 size={14} /> Tersimpan sukses
-                </span>
-              )}
-            </div>
-
-            {/* Steppers & Input */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
-              <div className="flex items-center gap-2 justify-center sm:justify-start">
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => Math.max(1, prev - 1))}
-                  className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
-                  title="Kurangi 1"
-                >
-                  -
-                </button>
-
-                <input
-                  type="number"
-                  min="1"
-                  aria-label="Jumlah santri aktif hari ini"
-                  value={quickCount}
-                  onChange={(e) => setQuickCount(parseInt(e.target.value) || 0)}
-                  className="w-24 sm:w-28 h-11 text-center bg-white text-ink border border-emerald-300 font-extrabold text-2xl rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 tabular-nums"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setQuickCount(prev => prev + 1)}
-                  className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
-                  title="Tambah 1"
-                >
-                  +
-                </button>
+          {canWrite ? (
+            <div className="lg:col-span-7 bg-emerald-50/45 p-4 sm:p-5 rounded-2xl border border-emerald-200/70 space-y-3.5 w-full max-w-full">
+              <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
+                <span className="font-semibold text-ink">Ubah cepat jumlah santri hari ini</span>
+                {quickSuccess && (
+                  <span className="text-emerald-700 font-semibold text-xs flex items-center gap-1">
+                    <CheckCircle2 size={14} /> Tersimpan sukses
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center gap-1.5 justify-center sm:justify-start flex-wrap">
-                {[-10, -5, 5, 10].map((delta) => (
+              {/* Steppers & Input */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                <div className="flex items-center gap-2 justify-center sm:justify-start">
                   <button
-                    key={delta}
                     type="button"
-                    onClick={() => setQuickCount(prev => Math.max(1, prev + delta))}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-ink-secondary hover:text-emerald-700 border border-line font-semibold text-xs active:scale-95 transition-colors cursor-pointer"
-                    title={delta > 0 ? `Tambah ${delta}` : `Kurangi ${Math.abs(delta)}`}
+                    onClick={() => setQuickCount(prev => Math.max(1, prev - 1))}
+                    className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                    title="Kurangi 1"
                   >
-                    {delta > 0 ? `+${delta}` : delta}
+                    -
                   </button>
-                ))}
-              </div>
-            </div>
 
-            {/* Note (full width) */}
-            <div className="space-y-2.5 pt-0.5">
-              <input
-                type="text"
-                value={quickNote}
-                onChange={(e) => setQuickNote(e.target.value)}
-                placeholder="Catatan hari ini (opsional, cth: 2 santri izin pulang)..."
-                className="w-full px-3.5 py-2.5 bg-white border border-line rounded-xl text-xs text-ink placeholder:text-ink-muted outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-              />
-              <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={handleSyncFromMyAlbana}
-                  disabled={syncingMyAlbana || quickSaving}
-                  className="min-h-[42px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-semibold text-xs transition-colors active:scale-95 disabled:opacity-50 whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
-                  title="Ambil jumlah santri dari kelas aktif MyAlbana"
-                >
-                  <RefreshCw size={13} className={syncingMyAlbana ? 'animate-spin' : ''} />
-                  {syncingMyAlbana ? 'Menarik...' : 'Tarik dari MyAlbana'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleQuickSave}
-                  disabled={quickSaving}
-                  className="min-h-[42px] px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs transition-colors shadow-sm active:scale-95 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-                >
-                  {quickSaving ? 'Menyimpan...' : 'Simpan Hari Ini'}
-                </button>
+                  <input
+                    type="number"
+                    min="1"
+                    aria-label="Jumlah santri aktif hari ini"
+                    value={quickCount}
+                    onChange={(e) => setQuickCount(parseInt(e.target.value) || 0)}
+                    className="w-24 sm:w-28 h-11 text-center bg-white text-ink border border-emerald-300 font-extrabold text-2xl rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 tabular-nums"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setQuickCount(prev => prev + 1)}
+                    className="w-11 h-11 rounded-xl bg-white hover:bg-emerald-50 text-ink border border-line font-bold text-xl active:scale-95 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
+                    title="Tambah 1"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 justify-center sm:justify-start flex-wrap">
+                  {[-10, -5, 5, 10].map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      onClick={() => setQuickCount(prev => Math.max(1, prev + delta))}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-ink-secondary hover:text-emerald-700 border border-line font-semibold text-xs active:scale-95 transition-colors cursor-pointer"
+                      title={delta > 0 ? `Tambah ${delta}` : `Kurangi ${Math.abs(delta)}`}
+                    >
+                      {delta > 0 ? `+${delta}` : delta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Note (full width) */}
+              <div className="space-y-2.5 pt-0.5">
+                <input
+                  type="text"
+                  value={quickNote}
+                  onChange={(e) => setQuickNote(e.target.value)}
+                  placeholder="Catatan hari ini (opsional, cth: 2 santri izin pulang)..."
+                  className="w-full px-3.5 py-2.5 bg-white border border-line rounded-xl text-xs text-ink placeholder:text-ink-muted outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+                <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSyncFromMyAlbana}
+                    disabled={syncingMyAlbana || quickSaving}
+                    className="min-h-[42px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-semibold text-xs transition-colors active:scale-95 disabled:opacity-50 whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
+                    title="Ambil jumlah santri dari kelas aktif MyAlbana"
+                  >
+                    <RefreshCw size={13} className={syncingMyAlbana ? 'animate-spin' : ''} />
+                    {syncingMyAlbana ? 'Menarik...' : 'Tarik dari MyAlbana'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleQuickSave}
+                    disabled={quickSaving}
+                    className="min-h-[42px] px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs transition-colors shadow-sm active:scale-95 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  >
+                    {quickSaving ? 'Menyimpan...' : 'Simpan Hari Ini'}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-xs text-slate-600">
+              Mode akses <strong>baca saja</strong>. Hubungi admin keuangan penuh untuk memperbarui log santri atau target HPP.
+            </div>
+          )}
 
         </div>
       </div>
@@ -551,18 +563,24 @@ export default function StudentsPage() {
           </div>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[10px]">
             <span className="text-slate-500 font-bold">Target Pondok:</span>
-            <button
-              type="button"
-              onClick={() => {
-                setTempTargetHpp(targetHpp);
-                setShowTargetModal(true);
-              }}
-              className="inline-flex items-center gap-1 font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-lg transition-colors border border-indigo-200/50 cursor-pointer"
-              title="Klik untuk ubah target HPP harian"
-            >
-              <span>{formatIDR(targetHpp)} / hari</span>
-              <Settings2 size={11} className="text-indigo-500" />
-            </button>
+            {canWrite ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTempTargetHpp(targetHpp);
+                  setShowTargetModal(true);
+                }}
+                className="inline-flex items-center gap-1 font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-lg transition-colors border border-indigo-200/50 cursor-pointer"
+                title="Klik untuk ubah target HPP harian"
+              >
+                <span>{formatIDR(targetHpp)} / hari</span>
+                <Settings2 size={11} className="text-indigo-500" />
+              </button>
+            ) : (
+              <span className="font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200/50">
+                {formatIDR(targetHpp)} / hari
+              </span>
+            )}
           </div>
         </div>
 
@@ -740,32 +758,36 @@ export default function StudentsPage() {
                           {log.note || <span className="text-slate-300 italic">Tidak ada catatan</span>}
                         </td>
                         <td className="py-3.5 px-4 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingLog(log);
-                                setModalForm({
-                                  date: log.date,
-                                  studentCount: log.studentCount,
-                                  note: log.note || ''
-                                });
-                                setShowModal(true);
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-slate-100 transition-colors"
-                              title="Edit Log"
-                            >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(log.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors"
-                              title="Hapus Log"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
+                          {canWrite ? (
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingLog(log);
+                                  setModalForm({
+                                    date: log.date,
+                                    studentCount: log.studentCount,
+                                    note: log.note || ''
+                                  });
+                                  setShowModal(true);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-slate-100 transition-colors"
+                                title="Edit Log"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(log.id)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors"
+                                title="Hapus Log"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">-</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -794,30 +816,32 @@ export default function StudentsPage() {
                           </span>
                         )}
                       </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingLog(log);
-                            setModalForm({
-                              date: log.date,
-                              studentCount: log.studentCount,
-                              note: log.note || ''
-                            });
-                            setShowModal(true);
-                          }}
-                          className="p-1 text-slate-400 hover:text-emerald-600 rounded"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(log.id)}
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      {canWrite && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLog(log);
+                              setModalForm({
+                                date: log.date,
+                                studentCount: log.studentCount,
+                                note: log.note || ''
+                              });
+                              setShowModal(true);
+                            }}
+                            className="p-1 text-slate-400 hover:text-emerald-600 rounded"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(log.id)}
+                            className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">

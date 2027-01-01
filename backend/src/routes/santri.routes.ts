@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse, paginatedResponse, getPagination } from '../utils/response';
 
 const santri = new Hono<{ Bindings: Env }>();
 
-// GET /api/santri - Admin, Guru
-santri.get('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
+// GET /api/santri - Admin (full or 'absensi' permission), Guru
+santri.get('/', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const query = c.req.query();
     const { page, limit, offset } = getPagination(query);
     const search = query.search || '';

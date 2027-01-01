@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, isLimitedAdmin } from '../middleware/auth.middleware';
 import { successResponse, errorResponse, paginatedResponse, getPagination } from '../utils/response';
 
 const jurnal = new Hono<{ Bindings: Env }>();
@@ -47,6 +47,10 @@ jurnal.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const { tanggal, sesi, kitab_id, jilid_id, batas_halaman, catatan } = body;
     const user = c.get('user');
 
+    if (isLimitedAdmin(user)) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup modul jurnal pengajian', 403);
+    }
+
     if (!tanggal || !sesi || !kitab_id || !batas_halaman) {
         return errorResponse(c, 'Validation Error', 'Tanggal, sesi, kitab, dan batas halaman wajib diisi', 422);
     }
@@ -74,6 +78,9 @@ jurnal.post('/', authMiddleware, requireRole('admin', 'guru'), async (c) => {
 jurnal.put('/:id', authMiddleware, requireRole('admin', 'guru'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const user = c.get('user');
+    if (isLimitedAdmin(user)) {
+        return errorResponse(c, 'Forbidden', 'Akses admin terbatas tidak mencakup modul jurnal pengajian', 403);
+    }
     const { tanggal, sesi, kitab_id, jilid_id, batas_halaman, catatan } = await c.req.json();
 
     const existing = await c.env.DB.prepare('SELECT id, guru_id FROM jurnal_pengajian WHERE id = ?')

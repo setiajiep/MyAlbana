@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/env.d';
-import { authMiddleware, requireRole } from '../middleware/auth.middleware';
+import { authMiddleware, requireRole, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse } from '../utils/response';
 
 const pengajuan = new Hono<{ Bindings: Env }>();
 
-// GET /api/pengajuan-kembali - Admin sees all, Santri (alumni) sees own
-pengajuan.get('/', authMiddleware, async (c) => {
+// GET /api/pengajuan-kembali - Admin (full/pengajuan permission) sees all, Santri (alumni) sees own
+pengajuan.get('/', authMiddleware, requirePermission('pengajuan', 'admin', 'santri'), async (c) => {
     const user = c.get('user');
 
     let query = `
@@ -52,8 +52,8 @@ pengajuan.post('/', authMiddleware, requireRole('santri'), async (c) => {
     return successResponse(c, { id: result.meta.last_row_id }, 'Pengajuan berhasil dikirim');
 });
 
-// PUT /api/pengajuan-kembali/:id - Admin only (Process application)
-pengajuan.put('/:id', authMiddleware, requireRole('admin'), async (c) => {
+// PUT /api/pengajuan-kembali/:id - Admin (full or 'pengajuan' permission) only (Process application)
+pengajuan.put('/:id', authMiddleware, requirePermission('pengajuan', 'admin'), async (c) => {
     const id = parseInt(c.req.param('id'));
     const { status } = await c.req.json(); // 'diterima' or 'ditolak'
 

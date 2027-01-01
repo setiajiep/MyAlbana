@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 import { cn } from '../lib/utils';
 
 type FoodCategory = 'LAUK' | 'SAYUR' | 'BUMBU' | 'LAINNYA';
@@ -100,6 +102,8 @@ const TAB_CONFIG: Record<
 };
 
 export default function FoodPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const [activeTab, setActiveTab] = useState<TabKey>('lauk');
   const [loading, setLoading] = useState(true);
 
@@ -308,16 +312,18 @@ export default function FoodPage() {
             </div>
           </div>
 
-          <button
-            onClick={openAddModal}
-            className={cn(
-              'w-full md:w-auto text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors shadow-sm flex items-center justify-center gap-2 flex-shrink-0 cursor-pointer',
-              activeFoodCfg ? activeFoodCfg.button : 'bg-slate-800 hover:bg-slate-900 shadow-slate-200'
-            )}
-          >
-            <Plus size={17} />
-            {activeFoodCfg ? activeFoodCfg.addLabel : 'Tambah Satuan'}
-          </button>
+          {canWrite && (
+            <button
+              onClick={openAddModal}
+              className={cn(
+                'w-full md:w-auto text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors shadow-sm flex items-center justify-center gap-2 flex-shrink-0 cursor-pointer',
+                activeFoodCfg ? activeFoodCfg.button : 'bg-slate-800 hover:bg-slate-900 shadow-slate-200'
+              )}
+            >
+              <Plus size={17} />
+              {activeFoodCfg ? activeFoodCfg.addLabel : 'Tambah Satuan'}
+            </button>
+          )}
         </header>
 
         {/* Interactive Category KPI Tabs */}
@@ -437,26 +443,28 @@ export default function FoodPage() {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              onClick={() => {
-                                setEditingItem(item);
-                                setItemFormData({ name: item.name, category: item.category, unit: item.unit });
-                                setShowItemModal(true);
-                              }}
-                              className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                              title="Edit"
-                            >
-                              <Edit3 size={15} />
-                            </button>
-                            <button
-                              onClick={() => deleteItem(item.id)}
-                              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                              title="Hapus"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
+                          {canWrite && (
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                onClick={() => {
+                                  setEditingItem(item);
+                                  setItemFormData({ name: item.name, category: item.category, unit: item.unit });
+                                  setShowItemModal(true);
+                                }}
+                                className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                title="Edit"
+                              >
+                                <Edit3 size={15} />
+                              </button>
+                              <button
+                                onClick={() => deleteItem(item.id)}
+                                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title="Hapus"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );
@@ -495,26 +503,28 @@ export default function FoodPage() {
                         {unit.description || <span className="italic text-slate-300">Tanpa keterangan</span>}
                       </td>
                       <td className="px-5 py-3.5 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            onClick={() => {
-                              setEditingUnit(unit);
-                              setUnitFormData({ name: unit.name, description: unit.description || '' });
-                              setShowUnitModal(true);
-                            }}
-                            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                            title="Edit"
-                          >
-                            <Edit3 size={15} />
-                          </button>
-                          <button
-                            onClick={() => deleteUnit(unit.id)}
-                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            title="Hapus"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+                        {canWrite && (
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => {
+                                setEditingUnit(unit);
+                                setUnitFormData({ name: unit.name, description: unit.description || '' });
+                                setShowUnitModal(true);
+                              }}
+                              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                              title="Edit"
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              onClick={() => deleteUnit(unit.id)}
+                              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              title="Hapus"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

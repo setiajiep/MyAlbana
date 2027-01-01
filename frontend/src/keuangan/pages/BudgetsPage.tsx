@@ -9,6 +9,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { API_URL } from '../lib/config';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasKeuanganWrite } from '../../utils/permissions';
 import WalletBudgetModal from '../components/wallets/WalletBudgetModal';
 import type { WalletItem } from '../components/wallets/WalletFormModal';
 import {
@@ -37,6 +39,8 @@ const formatIDR = (amount: number) =>
   }).format(Math.abs(amount));
 
 export default function BudgetsPage() {
+  const { user } = useAuth();
+  const canWrite = hasKeuanganWrite(user);
   const thisMonth = getWibMonthOffset(0);
   const nextMonth = getWibMonthOffset(1);
   const [month, setMonth] = useState(thisMonth);
@@ -235,14 +239,16 @@ export default function BudgetsPage() {
                           {formatIDR(w.totalBudget)}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => openManage(w)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-surface border border-emerald-200 text-brand-solid hover:bg-emerald-50 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} />
-                        <span>Atur pos</span>
-                      </button>
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => openManage(w)}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-surface border border-emerald-200 text-brand-solid hover:bg-emerald-50 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                        >
+                          <Plus size={14} />
+                          <span>Atur pos</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -322,26 +328,28 @@ export default function BudgetsPage() {
                                     </a>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => openManage(w, item)}
-                                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                                  >
-                                    <Pencil size={13} />
-                                    <span>Edit</span>
-                                  </button>
-                                  {item.id && (
+                                {canWrite && (
+                                  <div className="flex items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() => handleDeleteItem(w, item)}
-                                      aria-label={`Hapus ${item.uraian || item.categoryName}`}
-                                      className="min-h-[38px] w-10 rounded-xl bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                      onClick={() => openManage(w, item)}
+                                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                     >
-                                      <Trash2 size={14} />
+                                      <Pencil size={13} />
+                                      <span>Edit</span>
                                     </button>
-                                  )}
-                                </div>
+                                    {item.id && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteItem(w, item)}
+                                        aria-label={`Hapus ${item.uraian || item.categoryName}`}
+                                        className="min-h-[38px] w-10 rounded-xl bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           );
@@ -437,28 +445,32 @@ export default function BudgetsPage() {
                                   )}
                                 </td>
                                 <td className="py-2 px-2 text-center whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => openManage(w, item)}
-                                      title="Edit item ini"
-                                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-[11px] font-semibold transition-colors cursor-pointer"
-                                    >
-                                      <Pencil size={12} />
-                                      <span>Edit</span>
-                                    </button>
-                                    {item.id && (
+                                  {canWrite ? (
+                                    <div className="inline-flex items-center gap-1">
                                       <button
                                         type="button"
-                                        onClick={() => handleDeleteItem(w, item)}
-                                        title="Hapus item ini"
-                                        aria-label={`Hapus ${item.uraian || item.categoryName}`}
-                                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 transition-colors cursor-pointer"
+                                        onClick={() => openManage(w, item)}
+                                        title="Edit item ini"
+                                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-surface-subtle hover:bg-emerald-50 hover:text-brand-solid text-ink-secondary text-[11px] font-semibold transition-colors cursor-pointer"
                                       >
-                                        <Trash2 size={12} />
+                                        <Pencil size={12} />
+                                        <span>Edit</span>
                                       </button>
-                                    )}
-                                  </div>
+                                      {item.id && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteItem(w, item)}
+                                          title="Hapus item ini"
+                                          aria-label={`Hapus ${item.uraian || item.categoryName}`}
+                                          className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-surface-subtle hover:bg-rose-50 text-ink-muted hover:text-rose-700 transition-colors cursor-pointer"
+                                        >
+                                          <Trash2 size={12} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[11px] text-ink-muted">Baca saja</span>
+                                  )}
                                 </td>
                               </tr>
                             ))}

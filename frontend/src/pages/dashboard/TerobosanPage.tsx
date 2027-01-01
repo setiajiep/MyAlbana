@@ -5,6 +5,7 @@ import { kelasService } from '../../services/kelasService';
 import { guruService } from '../../services/services';
 import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
+import { canManageTerobosan } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
@@ -16,7 +17,7 @@ const DEFAULT_KELAS_ID = 1;
 export function TerobosanPage() {
     const { user } = useAuth();
     const { toasts, addToast, removeToast } = useToast();
-    const canEdit = user?.role === 'admin' || user?.role === 'guru';
+    const canEdit = canManageTerobosan(user);
 
     interface PeriodeItem {
         id: number;

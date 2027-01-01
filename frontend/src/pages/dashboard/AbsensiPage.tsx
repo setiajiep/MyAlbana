@@ -4,6 +4,7 @@ import { absensiService } from '../../services/services';
 import { kelasService } from '../../services/kelasService';
 import { sesiService } from '../../services/sesiService';
 import { useAuth } from '../../contexts/AuthContext';
+import { canManageAbsensi, hasAdminAccess, isFullAdmin } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
@@ -293,7 +294,9 @@ export function AbsensiPage() {
 
 
 
-    const canInput = user?.role === 'admin' || user?.role === 'guru';
+    const canInput = canManageAbsensi(user);
+    const canApproveKoreksi = hasAdminAccess(user, 'absensi');
+    const isAdminFull = isFullAdmin(user);
 
     useEffect(() => {
         const fetchMeta = async () => {
@@ -428,8 +431,8 @@ export function AbsensiPage() {
             const [iz, kor, scData, kodeData] = await Promise.all([
                 absensiService.getIzin(),
                 absensiService.getKoreksi(),
-                user?.role === 'admin' ? absensiService.getScopes().catch(() => null) : Promise.resolve(null),
-                user?.role === 'admin' ? absensiService.getKodeOrtu().catch(() => []) : Promise.resolve([])
+                isAdminFull ? absensiService.getScopes().catch(() => null) : Promise.resolve(null),
+                isAdminFull ? absensiService.getKodeOrtu().catch(() => []) : Promise.resolve([])
             ]);
             setIzinList(iz || []);
             setKoreksiList(kor || []);
@@ -447,7 +450,7 @@ export function AbsensiPage() {
             }
         } catch { addToast('error', 'Gagal memuat data izin & koreksi'); }
         finally { setKelolaLoading(false); }
-    }, [canInput, user?.role, santriList, addToast]);
+    }, [canInput, isAdminFull, santriList, addToast]);
 
     const handleAddScope = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -1728,7 +1731,7 @@ export function AbsensiPage() {
                                                 {k.nama_kelas} ({k.nama_sesi}, {k.tanggal}): {k.status_lama} &rarr; {k.status_baru}
                                             </div>
                                             <div style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>Alasan: {k.alasan}</div>
-                                            {user?.role === 'admin' && k.status_approval === 'pending' && (
+                                            {canApproveKoreksi && k.status_approval === 'pending' && (
                                                 <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                                                     <button type="button" onClick={() => handleReviewKoreksi(k.id, 'disetujui')} className="btn btn-primary btn-sm" style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                                         <CheckCircle2 size={14} /> Setujui
@@ -1745,7 +1748,7 @@ export function AbsensiPage() {
                         </div>
                     )}
 
-                    {!kelolaLoading && user?.role === 'admin' && (
+                    {!kelolaLoading && isAdminFull && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 16 }}>
                             <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
