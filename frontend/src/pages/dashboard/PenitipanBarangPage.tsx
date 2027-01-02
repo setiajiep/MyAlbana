@@ -502,10 +502,10 @@ export function PenitipanBarangPage() {
                                 <div key={item.id} className="card penitipan-item-card">
                                     <div className="penitipan-item-head">
                                         <div className="penitipan-item-identity">
-                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} />
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={42} />
                                             <div style={{ minWidth: 0 }}>
-                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.santri_nama}</div>
-                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                <div className="penitipan-item-name">{item.santri_nama}</div>
+                                                <div className="penitipan-item-sub">
                                                     {item.label_barang}{item.kode_loker ? ` · Loker ${item.kode_loker}` : ''}
                                                 </div>
                                             </div>
@@ -649,10 +649,10 @@ export function PenitipanBarangPage() {
                                 <div key={item.id} className="card penitipan-item-card">
                                     <div className="penitipan-item-head">
                                         <div className="penitipan-item-identity">
-                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} />
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={42} />
                                             <div style={{ minWidth: 0 }}>
-                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.santri_nama}</div>
-                                                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                                <div className="penitipan-item-name">{item.santri_nama}</div>
+                                                <div className="penitipan-item-sub">
                                                     {item.label_barang}
                                                 </div>
                                             </div>
@@ -770,8 +770,8 @@ export function PenitipanBarangPage() {
                             <div key={log.id} className="card penitipan-item-card">
                                 <div className="penitipan-item-head">
                                     <div style={{ minWidth: 0 }}>
-                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15 }}>{log.santri_nama}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{log.label_barang} · {log.kategori_nama}</div>
+                                        <div className="penitipan-item-name">{log.santri_nama}</div>
+                                        <div className="penitipan-item-sub">{log.label_barang} · {log.kategori_nama}</div>
                                     </div>
                                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 0 }}>
                                         {log.terlambat === 1 && <Badge variant="error">Telat</Badge>}

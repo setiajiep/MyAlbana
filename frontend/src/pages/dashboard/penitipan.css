@@ -1,40 +1,42 @@
 .penitipan-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
-.penitipan-kpi-card {
-  padding: 12px 16px;
+.card.penitipan-kpi-card {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .penitipan-kpi-label {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .penitipan-kpi-value {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
-  margin-top: 4px;
   line-height: 1.15;
 }
 
 .penitipan-stats-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
-.penitipan-toolbar {
-  padding: 16px;
-  margin-bottom: 16px;
+.card.penitipan-toolbar {
+  padding: 18px 20px;
+  margin-bottom: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .penitipan-toolbar-top {
@@ -69,7 +71,7 @@
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-light);
   align-items: center;
 }
@@ -89,10 +91,16 @@
   display: block;
 }
 
+.penitipan-desktop-only .data-table th,
+.penitipan-desktop-only .data-table td {
+  padding: 14px 16px;
+  vertical-align: middle;
+}
+
 .penitipan-card-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .penitipan-mobile-only,
@@ -100,11 +108,12 @@
   display: none;
 }
 
-.penitipan-item-card {
-  padding: 16px;
+.card.penitipan-item-card {
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  border-radius: 14px;
 }
 
 .penitipan-item-head {
@@ -122,14 +131,41 @@
   flex: 1;
 }
 
+.penitipan-item-name {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.penitipan-item-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
 .penitipan-item-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
-  padding: 12px;
-  border-radius: var(--radius-md);
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--surface-hover);
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.penitipan-item-meta > div {
+  min-width: 0;
+}
+
+.penitipan-item-meta > div > span:last-child {
+  display: block;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .penitipan-meta-span {
@@ -138,17 +174,17 @@
 
 .penitipan-meta-label {
   display: block;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-muted);
-  margin-bottom: 1px;
+  margin-bottom: 3px;
 }
 
 .penitipan-item-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-light);
 }
 
@@ -172,34 +208,35 @@
   }
 
   .penitipan-kpi-grid {
-    gap: 8px;
-    margin-bottom: 12px;
+    gap: 10px;
+    margin-bottom: 16px;
   }
 
-  .penitipan-kpi-card {
-    padding: 12px 8px;
+  .card.penitipan-kpi-card {
+    padding: 14px 12px;
   }
 
   .penitipan-kpi-label {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .penitipan-kpi-value {
-    font-size: 22px;
+    font-size: 23px;
   }
 
   .penitipan-stats-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
 
   .penitipan-tabs .btn {
     border: 1px solid var(--border-light);
   }
 
-  .penitipan-toolbar {
-    padding: 12px;
-    gap: 12px;
+  .card.penitipan-toolbar {
+    padding: 16px;
+    gap: 14px;
+    margin-bottom: 16px;
   }
 
   .penitipan-tabs {

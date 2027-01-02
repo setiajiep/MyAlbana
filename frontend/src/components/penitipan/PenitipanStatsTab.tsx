@@ -157,10 +157,10 @@ export function PenitipanStatsTab({ kategoriList, onError }: PenitipanStatsTabPr
                                         <div style={{ width: 26, height: 26, borderRadius: 8, background: 'var(--primary-glow)', color: 'var(--primary)', fontWeight: 800, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                             #{idx + 1}
                                         </div>
-                                        <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={38} />
+                                        <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={40} />
                                         <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.santri_nama}</div>
-                                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                            <div className="penitipan-item-name">{row.santri_nama}</div>
+                                            <div className="penitipan-item-sub">
                                                 {[row.desa, row.daerah].filter(Boolean).join(' · ') || '-'}
                                             </div>
                                         </div>
