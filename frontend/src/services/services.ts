@@ -183,8 +183,21 @@ export const absensiGuruService = {
         const res = await apiClient.delete(`/api/absensi-guru/pair-rfid/${guru_id}`);
         return res.data;
     },
-    async create(data: { guru_id: number; sesi_id: number; tanggal: string; status: 'hadir' | 'izin' | 'sakit' | 'alfa'; catatan?: string }) {
+    async create(data: {
+        guru_id: number;
+        sesi_id: number;
+        tanggal: string;
+        status: 'hadir' | 'izin' | 'sakit' | 'alfa';
+        waktu_absen?: string;
+        waktu_selesai?: string;
+        catatan?: string;
+    }) {
         const res = await apiClient.post('/api/absensi-guru', data);
+        return res.data;
+    },
+    async markSelesai(id: number, waktu_selesai?: string) {
+        const payload = waktu_selesai ? { waktu_selesai } : {};
+        const res = await apiClient.post(`/api/absensi-guru/${id}/selesai`, payload);
         return res.data;
     },
     async delete(id: number) {

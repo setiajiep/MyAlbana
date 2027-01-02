@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { UserCheck, Copy, Check, Plus, Trash2, Link2, Unlink, Clock, Wifi, Printer } from 'lucide-react';
+import { UserCheck, Copy, Check, Plus, Trash2, Link2, Unlink, Clock, Wifi, Printer, LogOut } from 'lucide-react';
 import { GuruLabelPrintModal } from '../../components/absensi/GuruLabelPrintModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { hasAdminAccess } from '../../utils/permissions';
@@ -16,6 +16,10 @@ interface SummaryRow {
     nama_guru: string;
     rfid_uid: string | null;
     hadir: number;
+    selesai: number;
+    belum_selesai: number;
+    lebih_awal: number;
+    total_durasi_menit: number;
     tepat_waktu: number;
     terlambat: number;
     pengganti: number;
@@ -34,10 +38,23 @@ interface AbsensiGuruRecord {
     tanggal: string;
     status: 'hadir' | 'izin' | 'sakit' | 'alfa';
     waktu_absen: string | null;
+    waktu_selesai: string | null;
+    durasi_menit: number | null;
     keterangan_waktu: string | null;
     menit_terlambat: number | null;
+    keterangan_selesai: string | null;
+    menit_lebih_awal: number | null;
     sesuai_jadwal: number;
     catatan: string | null;
+}
+
+function formatDuration(menit: number | null | undefined): string {
+    if (menit == null || Number.isNaN(Number(menit)) || Number(menit) <= 0) return '-';
+    const total = Math.round(Number(menit));
+    const jam = Math.floor(total / 60);
+    const sisa = total % 60;
+    if (jam === 0) return `${sisa} mnt`;
+    return sisa > 0 ? `${jam}j ${sisa}m` : `${jam}j`;
 }
 
 interface GuruCardItem {
@@ -94,9 +111,12 @@ export function AbsensiGuruPage() {
         sesi_id: 0,
         tanggal: currentWibDate(),
         status: 'hadir' as 'hadir' | 'izin' | 'sakit' | 'alfa',
+        waktu_absen: '',
+        waktu_selesai: '',
         catatan: '',
     });
     const [saving, setSaving] = useState(false);
+    const [completingId, setCompletingId] = useState<number | null>(null);
     const [pairInputs, setPairInputs] = useState<Record<number, string>>({});
     const [pairingId, setPairingId] = useState<number | null>(null);
     const [printModalOpen, setPrintModalOpen] = useState(false);
@@ -138,7 +158,7 @@ export function AbsensiGuruPage() {
             `*Rekap Absensi Guru — ${bulan}*`,
             '',
             ...summary.map((s) =>
-                `- *${s.nama_guru}*: Hadir ${s.hadir} (Tepat ${s.tepat_waktu}, Telat ${s.terlambat}, Pengganti ${s.pengganti}) | Izin ${s.izin} | Sakit ${s.sakit} | Alfa ${s.alfa} | Jadwal ${s.total_jadwal}`
+                `- *${s.nama_guru}*: Hadir ${s.hadir} (Selesai ${s.selesai}, Belum ${s.belum_selesai}, Lebih awal ${s.lebih_awal}, Tepat ${s.tepat_waktu}, Telat ${s.terlambat}, Pengganti ${s.pengganti}) | Durasi ${formatDuration(s.total_durasi_menit)} | Izin ${s.izin} | Sakit ${s.sakit} | Alfa ${s.alfa} | Jadwal ${s.total_jadwal}`
             ),
         ];
         try {
@@ -156,15 +176,38 @@ export function AbsensiGuruPage() {
         if (!manualForm.guru_id || !manualForm.sesi_id) return;
         setSaving(true);
         try {
-            const res = await absensiGuruService.create(manualForm);
+            const payload = {
+                guru_id: manualForm.guru_id,
+                sesi_id: manualForm.sesi_id,
+                tanggal: manualForm.tanggal,
+                status: manualForm.status,
+                catatan: manualForm.catatan,
+                ...(manualForm.status === 'hadir' && manualForm.waktu_absen ? { waktu_absen: manualForm.waktu_absen } : {}),
+                ...(manualForm.status === 'hadir' && manualForm.waktu_selesai ? { waktu_selesai: manualForm.waktu_selesai } : {}),
+            };
+            const res = await absensiGuruService.create(payload);
             addToast('success', res?.message || 'Absensi guru tersimpan');
-            setManualForm((f) => ({ ...f, catatan: '' }));
+            setManualForm((f) => ({ ...f, waktu_absen: '', waktu_selesai: '', catatan: '' }));
             await loadData();
             setTab('rekap');
         } catch (err: unknown) {
             addToast('error', getErrorMessage(err, 'Gagal menyimpan absensi guru'));
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleMarkSelesai = async (record: AbsensiGuruRecord) => {
+        if (!confirm(`Catat selesai mengajar untuk ${record.nama_guru} (Sesi ${record.nama_sesi}) dengan jam sekarang?`)) return;
+        setCompletingId(record.id);
+        try {
+            const res = await absensiGuruService.markSelesai(record.id);
+            addToast('success', res?.message || 'Absen selesai tercatat');
+            await loadData();
+        } catch (err: unknown) {
+            addToast('error', getErrorMessage(err, 'Gagal mencatat absen selesai'));
+        } finally {
+            setCompletingId(null);
         }
     };
 
@@ -287,16 +330,20 @@ export function AbsensiGuruPage() {
                                         <th>Guru</th>
                                         <th style={{ textAlign: 'center' }}>Jadwal</th>
                                         <th style={{ textAlign: 'center' }}>Hadir</th>
+                                        <th style={{ textAlign: 'center' }}>Selesai</th>
+                                        <th style={{ textAlign: 'center' }}>Belum</th>
                                         <th style={{ textAlign: 'center' }}>Tepat</th>
                                         <th style={{ textAlign: 'center' }}>Telat</th>
+                                        <th style={{ textAlign: 'center' }}>Lebih awal</th>
                                         <th style={{ textAlign: 'center' }}>Pengganti</th>
+                                        <th style={{ textAlign: 'center' }}>Durasi</th>
                                         <th style={{ textAlign: 'center' }}>Izin/Sakit</th>
                                         <th style={{ textAlign: 'center' }}>Alfa</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {summary.length === 0 ? (
-                                        <tr><td colSpan={8}><EmptyState message="Belum ada data guru." /></td></tr>
+                                        <tr><td colSpan={12}><EmptyState message="Belum ada data guru." /></td></tr>
                                     ) : summary.map((s) => (
                                         <tr key={s.guru_id}>
                                             <td>
@@ -307,9 +354,13 @@ export function AbsensiGuruPage() {
                                             </td>
                                             <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{s.total_jadwal}</td>
                                             <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--primary)', fontVariantNumeric: 'tabular-nums' }}>{s.hadir}</td>
+                                            <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--success-fg)', fontVariantNumeric: 'tabular-nums' }}>{s.selesai}</td>
+                                            <td style={{ textAlign: 'center', fontWeight: s.belum_selesai > 0 ? 700 : 400, color: s.belum_selesai > 0 ? 'var(--warning-fg)' : undefined, fontVariantNumeric: 'tabular-nums' }}>{s.belum_selesai}</td>
                                             <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{s.tepat_waktu}</td>
-                                            <td style={{ textAlign: 'center', fontWeight: s.terlambat > 0 ? 700 : 400, color: s.terlambat > 0 ? '#92400e' : undefined, fontVariantNumeric: 'tabular-nums' }}>{s.terlambat}</td>
+                                            <td style={{ textAlign: 'center', fontWeight: s.terlambat > 0 ? 700 : 400, color: s.terlambat > 0 ? 'var(--warning-fg)' : undefined, fontVariantNumeric: 'tabular-nums' }}>{s.terlambat}</td>
+                                            <td style={{ textAlign: 'center', fontWeight: s.lebih_awal > 0 ? 700 : 400, color: s.lebih_awal > 0 ? 'var(--warning-fg)' : undefined, fontVariantNumeric: 'tabular-nums' }}>{s.lebih_awal}</td>
                                             <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{s.pengganti}</td>
+                                            <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatDuration(s.total_durasi_menit)}</td>
                                             <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{s.izin + s.sakit}</td>
                                             <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{s.alfa}</td>
                                         </tr>
@@ -331,17 +382,21 @@ export function AbsensiGuruPage() {
                                         <th>Sesi</th>
                                         <th>Guru</th>
                                         <th>Status</th>
-                                        <th>Waktu tap</th>
+                                        <th>Masuk</th>
+                                        <th>Selesai</th>
+                                        <th>Durasi</th>
                                         <th>Keterangan</th>
                                         {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {records.length === 0 ? (
-                                        <tr><td colSpan={canManage ? 7 : 6}><EmptyState message="Belum ada catatan absensi guru bulan ini." /></td></tr>
+                                        <tr><td colSpan={canManage ? 9 : 8}><EmptyState message="Belum ada catatan absensi guru bulan ini." /></td></tr>
                                     ) : records.map((r) => {
                                         const meta = STATUS_META[r.status] || { label: r.status, variant: 'neutral' as const };
                                         const isLate = r.status === 'hadir' && r.keterangan_waktu === 'terlambat';
+                                        const isEarly = r.status === 'hadir' && Boolean(r.waktu_selesai) && r.keterangan_selesai === 'lebih_awal';
+                                        const needsCheckout = r.status === 'hadir' && !r.waktu_selesai;
                                         return (
                                             <tr key={r.id}>
                                                 <td style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{r.tanggal}</td>
@@ -357,21 +412,54 @@ export function AbsensiGuruPage() {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
+                                                <td style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
                                                     {r.waktu_absen ? `${r.waktu_absen} WIB` : '-'}
+                                                </td>
+                                                <td style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                                                    {r.status !== 'hadir' ? (
+                                                        <span style={{ color: 'var(--text-muted)' }}>-</span>
+                                                    ) : r.waktu_selesai ? (
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                                            <span style={{ color: 'var(--text-secondary)' }}>{r.waktu_selesai} WIB</span>
+                                                            {isEarly && (
+                                                                <Badge variant="warning">
+                                                                    {`Lebih awal${r.menit_lebih_awal ? ` ${r.menit_lebih_awal} mnt` : ''}`}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <Badge variant="neutral">Belum selesai</Badge>
+                                                    )}
+                                                </td>
+                                                <td style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
+                                                    {r.status === 'hadir' && r.waktu_selesai ? formatDuration(r.durasi_menit) : '-'}
                                                 </td>
                                                 <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{r.catatan || '-'}</td>
                                                 {canManage && (
-                                                    <td style={{ textAlign: 'right' }}>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-sm"
-                                                            aria-label="Hapus catatan"
-                                                            onClick={() => handleDeleteRecord(r.id)}
-                                                            style={{ color: 'var(--error)', minHeight: 36 }}
-                                                        >
-                                                            <Trash2 size={15} />
-                                                        </button>
+                                                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                                            {needsCheckout && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-ghost btn-sm"
+                                                                    disabled={completingId === r.id}
+                                                                    onClick={() => handleMarkSelesai(r)}
+                                                                    style={{ minHeight: 36, border: '1px solid var(--border)', color: 'var(--primary)' }}
+                                                                >
+                                                                    <LogOut size={14} />
+                                                                    <span>{completingId === r.id ? '...' : 'Selesai'}</span>
+                                                                </button>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-ghost btn-sm"
+                                                                aria-label="Hapus catatan"
+                                                                onClick={() => handleDeleteRecord(r.id)}
+                                                                style={{ color: 'var(--error)', minHeight: 36 }}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 )}
                                             </tr>
@@ -413,6 +501,18 @@ export function AbsensiGuruPage() {
                                 <option value="alfa">Alfa</option>
                             </select>
                         </div>
+                        {manualForm.status === 'hadir' && (
+                            <div className="grid-2-cols" style={{ gap: 12 }}>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="ag-masuk">Jam masuk (opsional)</label>
+                                    <input id="ag-masuk" type="time" className="form-input" style={{ minHeight: 44 }} value={manualForm.waktu_absen} onChange={(e) => setManualForm((f) => ({ ...f, waktu_absen: e.target.value }))} />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="ag-selesai">Jam selesai (opsional)</label>
+                                    <input id="ag-selesai" type="time" className="form-input" style={{ minHeight: 44 }} value={manualForm.waktu_selesai} onChange={(e) => setManualForm((f) => ({ ...f, waktu_selesai: e.target.value }))} />
+                                </div>
+                            </div>
+                        )}
                         <div className="form-group">
                             <label className="form-label" htmlFor="ag-catatan">Catatan (opsional)</label>
                             <input id="ag-catatan" className="form-input" style={{ minHeight: 44 }} placeholder="Contoh: Badal Ust. Zurdan" value={manualForm.catatan} onChange={(e) => setManualForm((f) => ({ ...f, catatan: e.target.value }))} />

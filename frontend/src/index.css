@@ -22,6 +22,8 @@
   --primary-light: #10b981;
   --primary-glow: rgba(5, 150, 105, 0.09);
   --accent-gold: #d97706;
+  --success-fg: #166534;
+  --warning-fg: #92400e;
   --danger: #dc2626;
   --danger-bg: #fee2e2;
   --danger-fg: #991b1b;

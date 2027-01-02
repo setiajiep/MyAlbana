@@ -426,7 +426,10 @@ export interface SesiTimingRow {
     absen_batas_tepat?: string | null;
 }
 
-function parseHHMM(value: string | null | undefined): number | null {
+export const GURU_CHECKOUT_MIN_GAP_MIN = 10;
+export const GURU_CHECKOUT_GRACE_MIN = 30;
+
+export function parseHHMM(value: string | null | undefined): number | null {
     if (!value) return null;
     const match = String(value).trim().match(/^(\d{1,2}):(\d{2})/);
     if (!match) return null;
@@ -434,6 +437,43 @@ function parseHHMM(value: string | null | undefined): number | null {
     const m = Number(match[2]);
     if (h < 0 || h > 23 || m < 0 || m > 59) return null;
     return h * 60 + m;
+}
+
+export function normalizeTimeValue(value: string | null | undefined): string | null {
+    if (!value) return null;
+    const trimmed = String(value).trim();
+    const match = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) return null;
+    const h = Number(match[1]);
+    const m = Number(match[2]);
+    const s = match[3] !== undefined ? Number(match[3]) : 0;
+    if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) return null;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function computeDurationMinutes(
+    startTime: string | null | undefined,
+    endTime: string | null | undefined
+): number | null {
+    const startMin = parseHHMM(startTime);
+    const endMin = parseHHMM(endTime);
+    if (startMin === null || endMin === null || endMin < startMin) return null;
+    return endMin - startMin;
+}
+
+export function evaluateCheckoutForSession(
+    sesi: Pick<SesiTimingRow, 'jam_selesai'>,
+    waktuSelesai: string
+): { keterangan_selesai: 'tepat_waktu' | 'lebih_awal'; menit_lebih_awal: number } {
+    const jamSelesaiMin = parseHHMM(sesi.jam_selesai);
+    const endMin = parseHHMM(waktuSelesai);
+    if (jamSelesaiMin !== null && endMin !== null && endMin < jamSelesaiMin) {
+        return {
+            keterangan_selesai: 'lebih_awal',
+            menit_lebih_awal: jamSelesaiMin - endMin,
+        };
+    }
+    return { keterangan_selesai: 'tepat_waktu', menit_lebih_awal: 0 };
 }
 
 export function getWibDateParts(now: Date) {
@@ -588,7 +628,99 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
         }
     }
 
+    const completeGuruCheckout = async (
+        targetSesi: SesiTimingRow,
+        existingRow: {
+            id: number;
+            waktu_absen: string | null;
+            sesuai_jadwal: number;
+        }
+    ) => {
+        const startMin = parseHHMM(existingRow.waktu_absen);
+        if (startMin !== null) {
+            const elapsed = nowMinutes - startMin;
+            if (elapsed >= 0 && elapsed < GURU_CHECKOUT_MIN_GAP_MIN) {
+                const waitMin = GURU_CHECKOUT_MIN_GAP_MIN - elapsed;
+                return successResponse(c, {
+                    recorded: false,
+                    already_recorded: true,
+                    reason: 'too_soon_checkout',
+                    tipe: 'guru',
+                    guru: guruMatch,
+                    sesi: { id: targetSesi.id, nama_sesi: targetSesi.nama_sesi },
+                    waktu_absen: existingRow.waktu_absen,
+                    menit_tunggu: waitMin,
+                    sesuai_jadwal: Boolean(existingRow.sesuai_jadwal),
+                    tanggal: isoDate,
+                }, `${personName} (Guru) baru tercatat hadir (${existingRow.waktu_absen || '-'}). Tunggu ${waitMin} menit untuk absen selesai`);
+            }
+        }
+
+        const durasiMenit = computeDurationMinutes(existingRow.waktu_absen, waktuAbsen);
+        const checkoutEval = evaluateCheckoutForSession(targetSesi, waktuAbsen);
+
+        await c.env.DB.prepare(
+            `UPDATE absensi_guru
+             SET waktu_selesai = ?, durasi_menit = ?, keterangan_selesai = ?, menit_lebih_awal = ?
+             WHERE id = ?`
+        ).bind(
+            waktuAbsen,
+            durasiMenit,
+            checkoutEval.keterangan_selesai,
+            checkoutEval.menit_lebih_awal,
+            existingRow.id
+        ).run();
+
+        const isEarly = checkoutEval.keterangan_selesai === 'lebih_awal';
+        const badalTag = existingRow.sesuai_jadwal ? '' : ' (Pengganti)';
+        const earlyTag = isEarly && checkoutEval.menit_lebih_awal > 0 ? ` (Lebih awal ${checkoutEval.menit_lebih_awal} mnt)` : '';
+        const message = `${personName} (Guru) tercatat Selesai${earlyTag}${badalTag} — Sesi ${targetSesi.nama_sesi}`;
+
+        return successResponse(c, {
+            recorded: true,
+            already_recorded: false,
+            action: 'selesai',
+            tipe: 'guru',
+            guru: guruMatch,
+            sesi: { id: targetSesi.id, nama_sesi: targetSesi.nama_sesi },
+            status: 'hadir',
+            waktu_absen: existingRow.waktu_absen,
+            waktu_selesai: waktuAbsen,
+            durasi_menit: durasiMenit,
+            keterangan_selesai: checkoutEval.keterangan_selesai,
+            menit_lebih_awal: checkoutEval.menit_lebih_awal,
+            sesuai_jadwal: Boolean(existingRow.sesuai_jadwal),
+            tanggal: isoDate,
+        }, message);
+    };
+
     if (!matchedSesi || !timing) {
+        // Toleransi tap selesai guru hingga GURU_CHECKOUT_GRACE_MIN menit setelah jam_selesai
+        if (guruMatch) {
+            const graceSessions = activeSessions
+                .filter((s) => {
+                    const jamSelesaiMin = parseHHMM(s.jam_selesai);
+                    return jamSelesaiMin !== null && nowMinutes > jamSelesaiMin && nowMinutes <= jamSelesaiMin + GURU_CHECKOUT_GRACE_MIN;
+                })
+                .sort((a, b) => (parseHHMM(b.jam_selesai) ?? 0) - (parseHHMM(a.jam_selesai) ?? 0));
+
+            for (const gs of graceSessions) {
+                const openRow = await c.env.DB.prepare(
+                    `SELECT id, waktu_absen, sesuai_jadwal
+                     FROM absensi_guru
+                     WHERE guru_id = ? AND sesi_id = ? AND tanggal = ? AND status = 'hadir' AND waktu_selesai IS NULL
+                     LIMIT 1`
+                ).bind(guruMatch.id, gs.id, isoDate).first<{
+                    id: number;
+                    waktu_absen: string | null;
+                    sesuai_jadwal: number;
+                }>();
+                if (openRow) {
+                    return completeGuruCheckout(gs, openRow);
+                }
+            }
+        }
+
         const nextSesi = activeSessions.find((s) => {
             const win = getSesiWindow(s);
             return win !== null && win.startMin > nowMinutes;
@@ -624,22 +756,47 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
     // Cabang khusus GURU
     if (guruMatch) {
         const existingGuru = await c.env.DB.prepare(
-            `SELECT status, waktu_absen, keterangan_waktu, menit_terlambat, sesuai_jadwal
+            `SELECT id, status, waktu_absen, waktu_selesai, durasi_menit, keterangan_waktu, menit_terlambat, keterangan_selesai, menit_lebih_awal, sesuai_jadwal
              FROM absensi_guru
              WHERE guru_id = ? AND sesi_id = ? AND tanggal = ?
              LIMIT 1`
         ).bind(guruMatch.id, matchedSesi.id, isoDate).first<{
+            id: number;
             status: string;
             waktu_absen: string | null;
+            waktu_selesai: string | null;
+            durasi_menit: number | null;
             keterangan_waktu: string | null;
             menit_terlambat: number | null;
+            keterangan_selesai: string | null;
+            menit_lebih_awal: number | null;
             sesuai_jadwal: number;
         }>();
 
         if (existingGuru) {
-            const ketText = existingGuru.keterangan_waktu === 'terlambat'
-                ? `terlambat${existingGuru.menit_terlambat ? ` ${existingGuru.menit_terlambat} mnt` : ''}`
-                : existingGuru.status;
+            if (existingGuru.status === 'hadir' && !existingGuru.waktu_selesai) {
+                return completeGuruCheckout(matchedSesi, existingGuru);
+            }
+
+            if (existingGuru.status === 'hadir' && existingGuru.waktu_selesai) {
+                return successResponse(c, {
+                    recorded: false,
+                    already_recorded: true,
+                    reason: 'already_completed',
+                    tipe: 'guru',
+                    guru: guruMatch,
+                    sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
+                    status: existingGuru.status,
+                    waktu_absen: existingGuru.waktu_absen,
+                    waktu_selesai: existingGuru.waktu_selesai,
+                    durasi_menit: existingGuru.durasi_menit,
+                    keterangan_selesai: existingGuru.keterangan_selesai,
+                    menit_lebih_awal: existingGuru.menit_lebih_awal,
+                    sesuai_jadwal: Boolean(existingGuru.sesuai_jadwal),
+                    tanggal: isoDate,
+                }, `${personName} (Guru) sudah hadir (${existingGuru.waktu_absen || '-'}) & selesai (${existingGuru.waktu_selesai}) di sesi ${matchedSesi.nama_sesi}`);
+            }
+
             return successResponse(c, {
                 recorded: false,
                 already_recorded: true,
@@ -653,7 +810,7 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
                 sesuai_jadwal: Boolean(existingGuru.sesuai_jadwal),
                 waktu_absen: existingGuru.waktu_absen,
                 tanggal: isoDate,
-            }, `${personName} (Guru) sudah tercatat ${ketText} di sesi ${matchedSesi.nama_sesi} (${existingGuru.waktu_absen || '-'})`);
+            }, `${personName} (Guru) sudah tercatat ${existingGuru.status} di sesi ${matchedSesi.nama_sesi}`);
         }
 
         const jadwalRow = await c.env.DB.prepare(
@@ -686,6 +843,7 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
         return successResponse(c, {
             recorded: true,
             already_recorded: false,
+            action: 'hadir',
             tipe: 'guru',
             guru: guruMatch,
             sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },

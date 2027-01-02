@@ -3,7 +3,15 @@ import type { Env } from '../types/env.d';
 import { authMiddleware, requirePermission } from '../middleware/auth.middleware';
 import { successResponse, errorResponse } from '../utils/response';
 import { buildRfidCandidates } from '../utils/rfid';
-import { getWibDateParts, evaluateTimingForSession, type SesiTimingRow } from './absensi.routes';
+import {
+    getWibDateParts,
+    evaluateTimingForSession,
+    evaluateCheckoutForSession,
+    computeDurationMinutes,
+    normalizeTimeValue,
+    parseHHMM,
+    type SesiTimingRow,
+} from './absensi.routes';
 
 const absensiGuru = new Hono<{ Bindings: Env }>();
 
@@ -87,6 +95,10 @@ absensiGuru.get('/', authMiddleware, requirePermission('absensi', 'admin', 'guru
         nama_guru: string;
         rfid_uid: string | null;
         hadir: number;
+        selesai: number;
+        belum_selesai: number;
+        lebih_awal: number;
+        total_durasi_menit: number;
         tepat_waktu: number;
         terlambat: number;
         pengganti: number;
@@ -102,6 +114,10 @@ absensiGuru.get('/', authMiddleware, requirePermission('absensi', 'admin', 'guru
             nama_guru: g.nama,
             rfid_uid: g.rfid_uid || null,
             hadir: 0,
+            selesai: 0,
+            belum_selesai: 0,
+            lebih_awal: 0,
+            total_durasi_menit: 0,
             tepat_waktu: 0,
             terlambat: 0,
             pengganti: 0,
@@ -124,6 +140,13 @@ absensiGuru.get('/', authMiddleware, requirePermission('absensi', 'admin', 'guru
             s.hadir += 1;
             if (r.keterangan_waktu === 'terlambat') s.terlambat += 1;
             else s.tepat_waktu += 1;
+            if (r.waktu_selesai) {
+                s.selesai += 1;
+                if (r.keterangan_selesai === 'lebih_awal') s.lebih_awal += 1;
+                s.total_durasi_menit += Number(r.durasi_menit || 0);
+            } else {
+                s.belum_selesai += 1;
+            }
             if (!r.sesuai_jadwal) s.pengganti += 1;
         } else if (r.status === 'izin') {
             s.izin += 1;
@@ -215,49 +238,165 @@ absensiGuru.post('/', authMiddleware, requirePermission('absensi', 'admin'), asy
     ).bind(guruId, tanggal, sesiId).first<{ id: number }>();
     const sesuaiJadwal = body.sesuai_jadwal !== undefined ? (body.sesuai_jadwal ? 1 : 0) : (jadwalRow ? 1 : 0);
 
-    const { isoDate, waktuAbsen, nowMinutes } = getWibDateParts(new Date());
+    const hasExplicitMasuk = body.waktu_absen !== undefined && String(body.waktu_absen || '').trim() !== '';
+    const hasExplicitSelesai = body.waktu_selesai !== undefined && String(body.waktu_selesai || '').trim() !== '';
+    const inputMasuk = hasExplicitMasuk ? normalizeTimeValue(body.waktu_absen) : null;
+    const inputSelesai = hasExplicitSelesai ? normalizeTimeValue(body.waktu_selesai) : null;
+
+    if (hasExplicitMasuk && !inputMasuk) {
+        return errorResponse(c, 'Validation Error', 'Format jam masuk harus HH:MM atau HH:MM:SS', 422);
+    }
+    if (hasExplicitSelesai && !inputSelesai) {
+        return errorResponse(c, 'Validation Error', 'Format jam selesai harus HH:MM atau HH:MM:SS', 422);
+    }
+
+    const { isoDate, waktuAbsen: nowWaktuAbsen, nowMinutes } = getWibDateParts(new Date());
+    const sesiRow = status === 'hadir'
+        ? await c.env.DB.prepare('SELECT * FROM sesi WHERE id = ? LIMIT 1').bind(sesiId).first<SesiTimingRow>()
+        : null;
+
+    const existing = await c.env.DB.prepare(
+        'SELECT id, waktu_absen, waktu_selesai FROM absensi_guru WHERE guru_id = ? AND sesi_id = ? AND tanggal = ? LIMIT 1'
+    ).bind(guruId, sesiId, tanggal).first<{ id: number; waktu_absen: string | null; waktu_selesai: string | null }>();
+
+    let finalMasuk: string | null = null;
+    let finalSelesai: string | null = null;
+    let durasiMenit: number | null = null;
     let keteranganWaktu: string | null = body.keterangan_waktu || null;
     let menitTerlambat: number | null = body.menit_terlambat !== undefined ? Number(body.menit_terlambat) : null;
+    let keteranganSelesai: string | null = null;
+    let menitLebihAwal: number | null = null;
 
-    if (status === 'hadir' && !keteranganWaktu && tanggal === isoDate) {
-        const sesiRow = await c.env.DB.prepare('SELECT * FROM sesi WHERE id = ? LIMIT 1')
-            .bind(sesiId).first<SesiTimingRow>();
-        if (sesiRow) {
-            const evalRes = evaluateTimingForSession(sesiRow, nowMinutes);
-            if (evalRes) {
-                keteranganWaktu = evalRes.keterangan_waktu;
-                menitTerlambat = evalRes.menit_terlambat;
+    if (status === 'hadir') {
+        finalMasuk = inputMasuk || existing?.waktu_absen || nowWaktuAbsen;
+        if (body.waktu_selesai === undefined) {
+            finalSelesai = existing?.waktu_selesai || null;
+        } else {
+            finalSelesai = inputSelesai;
+        }
+
+        if (finalMasuk && finalSelesai) {
+            const mStart = parseHHMM(finalMasuk);
+            const mEnd = parseHHMM(finalSelesai);
+            if (mStart !== null && mEnd !== null && mEnd < mStart) {
+                return errorResponse(c, 'Validation Error', 'Jam selesai tidak boleh lebih awal dari jam masuk', 422);
+            }
+            durasiMenit = computeDurationMinutes(finalMasuk, finalSelesai);
+            if (sesiRow) {
+                const evalOut = evaluateCheckoutForSession(sesiRow, finalSelesai);
+                keteranganSelesai = evalOut.keterangan_selesai;
+                menitLebihAwal = evalOut.menit_lebih_awal;
+            }
+        }
+
+        if (!keteranganWaktu && sesiRow && (inputMasuk || tanggal === isoDate)) {
+            const evalMin = inputMasuk ? parseHHMM(inputMasuk) : nowMinutes;
+            if (evalMin !== null) {
+                const evalRes = evaluateTimingForSession(sesiRow, evalMin);
+                if (evalRes) {
+                    keteranganWaktu = evalRes.keterangan_waktu;
+                    menitTerlambat = evalRes.menit_terlambat;
+                }
             }
         }
     }
 
-    const existing = await c.env.DB.prepare(
-        'SELECT id FROM absensi_guru WHERE guru_id = ? AND sesi_id = ? AND tanggal = ? LIMIT 1'
-    ).bind(guruId, sesiId, tanggal).first<{ id: number }>();
-
     if (existing) {
         await c.env.DB.prepare(
             `UPDATE absensi_guru
-             SET status = ?, waktu_absen = COALESCE(?, waktu_absen),
-                 keterangan_waktu = ?, menit_terlambat = ?, sesuai_jadwal = ?, catatan = ?
+             SET status = ?, waktu_absen = ?, waktu_selesai = ?, durasi_menit = ?,
+                 keterangan_waktu = ?, menit_terlambat = ?, keterangan_selesai = ?, menit_lebih_awal = ?,
+                 sesuai_jadwal = ?, catatan = ?
              WHERE id = ?`
-        ).bind(status, status === 'hadir' ? waktuAbsen : null, status === 'hadir' ? keteranganWaktu : null, status === 'hadir' ? menitTerlambat : null, sesuaiJadwal, catatan, existing.id).run();
+        ).bind(
+            status,
+            finalMasuk,
+            finalSelesai,
+            durasiMenit,
+            keteranganWaktu,
+            menitTerlambat,
+            keteranganSelesai,
+            menitLebihAwal,
+            sesuaiJadwal,
+            catatan,
+            existing.id
+        ).run();
         return successResponse(c, { id: existing.id }, 'Absensi guru berhasil diperbarui');
     }
 
     const result = await c.env.DB.prepare(
-        `INSERT INTO absensi_guru (guru_id, sesi_id, tanggal, status, waktu_absen, keterangan_waktu, menit_terlambat, sesuai_jadwal, catatan)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO absensi_guru (guru_id, sesi_id, tanggal, status, waktu_absen, waktu_selesai, durasi_menit, keterangan_waktu, menit_terlambat, keterangan_selesai, menit_lebih_awal, sesuai_jadwal, catatan)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
         guruId, sesiId, tanggal, status,
-        status === 'hadir' ? waktuAbsen : null,
-        status === 'hadir' ? keteranganWaktu : null,
-        status === 'hadir' ? menitTerlambat : null,
+        finalMasuk, finalSelesai, durasiMenit,
+        keteranganWaktu, menitTerlambat,
+        keteranganSelesai, menitLebihAwal,
         sesuaiJadwal,
         catatan
     ).run();
 
     return successResponse(c, { id: result.meta.last_row_id }, 'Absensi guru berhasil dicatat', 201);
+});
+
+// POST /api/absensi-guru/:id/selesai - Catat jam selesai secara cepat (admin / izin absensi)
+absensiGuru.post('/:id/selesai', authMiddleware, requirePermission('absensi', 'admin'), async (c) => {
+    const id = Number(c.req.param('id'));
+    const body = await c.req.json().catch(() => ({}));
+    const row = await c.env.DB.prepare(
+        `SELECT ag.id, ag.status, ag.waktu_absen, s.nama_sesi, s.jam_selesai
+         FROM absensi_guru ag
+         JOIN sesi s ON ag.sesi_id = s.id
+         WHERE ag.id = ?
+         LIMIT 1`
+    ).bind(id).first<{ id: number; status: string; waktu_absen: string | null; nama_sesi: string; jam_selesai: string }>();
+
+    if (!row) {
+        return errorResponse(c, 'Not Found', 'Catatan absensi guru tidak ditemukan', 404);
+    }
+    if (row.status !== 'hadir') {
+        return errorResponse(c, 'Validation Error', 'Absen selesai hanya berlaku untuk status hadir', 422);
+    }
+
+    const { waktuAbsen: nowWaktu } = getWibDateParts(new Date());
+    const hasCustom = body?.waktu_selesai !== undefined && String(body.waktu_selesai || '').trim() !== '';
+    const waktuSelesai = hasCustom ? normalizeTimeValue(body.waktu_selesai) : nowWaktu;
+    if (!waktuSelesai) {
+        return errorResponse(c, 'Validation Error', 'Format jam selesai harus HH:MM atau HH:MM:SS', 422);
+    }
+
+    const startMin = parseHHMM(row.waktu_absen);
+    const endMin = parseHHMM(waktuSelesai);
+    if (startMin !== null && endMin !== null && endMin < startMin) {
+        return errorResponse(c, 'Validation Error', 'Jam selesai tidak boleh lebih awal dari jam masuk', 422);
+    }
+
+    const durasiMenit = computeDurationMinutes(row.waktu_absen, waktuSelesai);
+    const checkoutEval = evaluateCheckoutForSession({ jam_selesai: row.jam_selesai }, waktuSelesai);
+
+    await c.env.DB.prepare(
+        `UPDATE absensi_guru
+         SET waktu_selesai = ?, durasi_menit = ?, keterangan_selesai = ?, menit_lebih_awal = ?
+         WHERE id = ?`
+    ).bind(
+        waktuSelesai,
+        durasiMenit,
+        checkoutEval.keterangan_selesai,
+        checkoutEval.menit_lebih_awal,
+        id
+    ).run();
+
+    const earlyTag = checkoutEval.keterangan_selesai === 'lebih_awal' && checkoutEval.menit_lebih_awal > 0
+        ? ` (lebih awal ${checkoutEval.menit_lebih_awal} mnt)`
+        : '';
+
+    return successResponse(c, {
+        id,
+        waktu_selesai: waktuSelesai,
+        durasi_menit: durasiMenit,
+        keterangan_selesai: checkoutEval.keterangan_selesai,
+        menit_lebih_awal: checkoutEval.menit_lebih_awal,
+    }, `Absen selesai dicatat pukul ${waktuSelesai} WIB${earlyTag}`);
 });
 
 // DELETE /api/absensi-guru/:id

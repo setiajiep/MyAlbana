@@ -19,7 +19,16 @@ interface RfidBanner {
     santri?: { nama: string; profil_lengkap?: Record<string, unknown> | string | null } | null;
 }
 
-const EXCLUDED_PATHS = ['/dashboard/perizinan', '/dashboard/penitipan', '/dashboard/absensi'];
+const EXCLUDED_PATHS = ['/dashboard/perizinan', '/dashboard/penitipan'];
+
+function formatDurasi(menit: number | null | undefined): string {
+    if (menit == null || Number.isNaN(Number(menit)) || Number(menit) <= 0) return '';
+    const m = Math.round(Number(menit));
+    const jam = Math.floor(m / 60);
+    const sisa = m % 60;
+    if (jam === 0) return `${sisa} mnt`;
+    return sisa > 0 ? `${jam}j ${sisa}m` : `${jam}j`;
+}
 
 function playBeep(tone: BannerTone) {
     try {
@@ -59,7 +68,8 @@ export function GlobalRfidListener() {
     const dismissRef = useRef<number | null>(null);
     const processingRef = useRef(false);
 
-    const enabled = canManageAbsensi(user) && !EXCLUDED_PATHS.some((p) => pathname.startsWith(p));
+    const isSantriAbsensiPage = pathname === '/dashboard/absensi' || pathname === '/dashboard/absensi/';
+    const enabled = canManageAbsensi(user) && !isSantriAbsensiPage && !EXCLUDED_PATHS.some((p) => pathname.startsWith(p));
 
     const showBanner = useCallback((next: Omit<RfidBanner, 'id'>) => {
         if (dismissRef.current) window.clearTimeout(dismissRef.current);
@@ -84,22 +94,54 @@ export function GlobalRfidListener() {
             const santriObj = !isGuru && data?.santri ? { nama: data.santri.nama, profil_lengkap: data.santri.profil_lengkap } : null;
 
             if (data?.recorded) {
-                const isLate = data.keterangan_waktu === 'terlambat';
-                const menit = Number(data.menit_terlambat || 0);
-                showBanner({
-                    tone: isLate ? 'warning' : 'success',
-                    title: isLate
-                        ? `${nama}${roleTag} — Terlambat${menit > 0 ? ` (${menit} mnt)` : ''}`
-                        : `${nama}${roleTag} — Hadir`,
-                    subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
-                    note: data.warning_izin_keluar || null,
-                    santri: santriObj,
-                });
+                if (isGuru && data.action === 'selesai') {
+                    const isEarly = data.keterangan_selesai === 'lebih_awal';
+                    const menitAwal = Number(data.menit_lebih_awal || 0);
+                    const durasiLabel = formatDurasi(data.durasi_menit);
+                    const jamSelesai = data?.waktu_selesai ? `${data.waktu_selesai} WIB` : jam;
+                    showBanner({
+                        tone: isEarly ? 'warning' : 'success',
+                        title: isEarly
+                            ? `${nama}${roleTag} — Selesai lebih awal${menitAwal > 0 ? ` (${menitAwal} mnt)` : ''}`
+                            : `${nama}${roleTag} — Selesai mengajar`,
+                        subtitle: [sesiNama, jamSelesai, durasiLabel ? `Durasi ${durasiLabel}` : ''].filter(Boolean).join(' · ') + badalTag,
+                        santri: santriObj,
+                    });
+                } else {
+                    const isLate = data.keterangan_waktu === 'terlambat';
+                    const menit = Number(data.menit_terlambat || 0);
+                    showBanner({
+                        tone: isLate ? 'warning' : 'success',
+                        title: isLate
+                            ? `${nama}${roleTag} — Terlambat${menit > 0 ? ` (${menit} mnt)` : ''}`
+                            : `${nama}${roleTag} — Hadir`,
+                        subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
+                        note: data.warning_izin_keluar || null,
+                        santri: santriObj,
+                    });
+                }
             } else if (data?.reason === 'holiday') {
                 showBanner({
                     tone: 'info',
                     title: `${sesiNama || 'Sesi'} sedang libur`,
                     subtitle: data.keterangan_libur || 'Tidak mencatat absensi otomatis',
+                    santri: santriObj,
+                });
+            } else if (data?.reason === 'too_soon_checkout') {
+                const wait = Number(data.menit_tunggu || 0);
+                showBanner({
+                    tone: 'warning',
+                    title: `${nama}${roleTag} baru saja absen hadir`,
+                    subtitle: [sesiNama, wait > 0 ? `Tunggu ${wait} mnt untuk absen selesai` : 'Tunggu sebentar sebelum absen selesai'].filter(Boolean).join(' · '),
+                    santri: santriObj,
+                });
+            } else if (data?.reason === 'already_completed') {
+                const durasiLabel = formatDurasi(data.durasi_menit);
+                const range = data.waktu_absen && data.waktu_selesai ? `${data.waktu_absen}–${data.waktu_selesai} WIB` : jam;
+                showBanner({
+                    tone: 'info',
+                    title: `${nama}${roleTag} sudah selesai mengajar`,
+                    subtitle: [sesiNama, range, durasiLabel ? `Durasi ${durasiLabel}` : ''].filter(Boolean).join(' · ') + badalTag,
                     santri: santriObj,
                 });
             } else if (data?.reason === 'already_recorded') {
