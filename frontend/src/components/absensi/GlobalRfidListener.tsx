@@ -6,6 +6,7 @@ import { canManageAbsensi } from '../../utils/permissions';
 import { useRfidScannerListener } from '../../hooks/useRfidScannerListener';
 import { absensiService } from '../../services/services';
 import { getErrorMessage } from '../../utils/error';
+import { SantriAvatar } from '../ui/SantriAvatar';
 
 type BannerTone = 'success' | 'warning' | 'info' | 'error';
 
@@ -15,6 +16,7 @@ interface RfidBanner {
     title: string;
     subtitle: string;
     note?: string | null;
+    santri?: { nama: string; profil_lengkap?: Record<string, unknown> | string | null } | null;
 }
 
 const EXCLUDED_PATHS = ['/dashboard/perizinan', '/dashboard/penitipan', '/dashboard/absensi'];
@@ -79,6 +81,8 @@ export function GlobalRfidListener() {
             const sesiNama = data?.sesi?.nama_sesi ? `Sesi ${data.sesi.nama_sesi}` : '';
             const jam = data?.waktu_absen ? `${data.waktu_absen} WIB` : '';
 
+            const santriObj = !isGuru && data?.santri ? { nama: data.santri.nama, profil_lengkap: data.santri.profil_lengkap } : null;
+
             if (data?.recorded) {
                 const isLate = data.keterangan_waktu === 'terlambat';
                 const menit = Number(data.menit_terlambat || 0);
@@ -89,12 +93,14 @@ export function GlobalRfidListener() {
                         : `${nama}${roleTag} — Hadir`,
                     subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
                     note: data.warning_izin_keluar || null,
+                    santri: santriObj,
                 });
             } else if (data?.reason === 'holiday') {
                 showBanner({
                     tone: 'info',
                     title: `${sesiNama || 'Sesi'} sedang libur`,
                     subtitle: data.keterangan_libur || 'Tidak mencatat absensi otomatis',
+                    santri: santriObj,
                 });
             } else if (data?.reason === 'already_recorded') {
                 const ket = data.keterangan_waktu === 'terlambat'
@@ -104,12 +110,14 @@ export function GlobalRfidListener() {
                     tone: 'info',
                     title: `${nama}${roleTag} sudah absen (${ket})`,
                     subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
+                    santri: santriObj,
                 });
             } else {
                 showBanner({
                     tone: 'info',
                     title: 'Absensi tidak dicatat',
                     subtitle: res?.message || 'Di luar jam sesi pengajian',
+                    santri: santriObj,
                 });
             }
         } catch (err: unknown) {
@@ -164,21 +172,31 @@ export function GlobalRfidListener() {
                 color: style.fg,
             }}
         >
-            <div style={{
-                width: 38,
-                height: 38,
-                borderRadius: 10,
-                background: style.iconBg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-            }}>
-                {banner.tone === 'success' ? <CheckCircle2 size={20} /> :
-                    banner.tone === 'warning' ? <Clock size={20} /> :
-                        banner.tone === 'info' ? <CalendarOff size={20} /> :
-                            <AlertTriangle size={20} />}
-            </div>
+            {banner.santri ? (
+                <SantriAvatar
+                    santri={banner.santri}
+                    size={52}
+                    borderRadius={12}
+                    objectFit="contain"
+                    objectPosition="center"
+                />
+            ) : (
+                <div style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 10,
+                    background: style.iconBg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                }}>
+                    {banner.tone === 'success' ? <CheckCircle2 size={20} /> :
+                        banner.tone === 'warning' ? <Clock size={20} /> :
+                            banner.tone === 'info' ? <CalendarOff size={20} /> :
+                                <AlertTriangle size={20} />}
+                </div>
+            )}
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.78, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Wifi size={11} /> Absensi RFID otomatis

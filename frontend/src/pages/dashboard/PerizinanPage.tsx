@@ -604,6 +604,35 @@ export function PerizinanPage() {
                 }
             >
                 <form id="izinKeluarForm" onSubmit={handleCreateKeluar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {(() => {
+                        const selectedSantri = santriList.find(s => s.id === Number(keluarForm.santri_id));
+                        if (!selectedSantri) return null;
+                        return (
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 14,
+                                padding: 12,
+                                borderRadius: 12,
+                                background: 'var(--surface-hover)',
+                                border: '1px solid var(--border-light)',
+                            }}>
+                                <SantriAvatar
+                                    santri={{ nama: selectedSantri.nama, profil_lengkap: selectedSantri.profil_lengkap }}
+                                    size={64}
+                                    borderRadius={12}
+                                    objectFit="contain"
+                                    objectPosition="center"
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{selectedSantri.nama}</div>
+                                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                        {[selectedSantri.desa !== '-' ? selectedSantri.desa : '', selectedSantri.daerah !== '-' ? selectedSantri.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })()}
                     {canManage && (
                         <div className="form-group">
                             <label className="form-label">Santri</label>
@@ -701,6 +730,35 @@ export function PerizinanPage() {
                 }
             >
                 <form id="sambangForm" onSubmit={handleCreateSambang} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {(() => {
+                        const selectedSantri = santriList.find(s => s.id === Number(sambangForm.santri_id));
+                        if (!selectedSantri) return null;
+                        return (
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 14,
+                                padding: 12,
+                                borderRadius: 12,
+                                background: 'var(--surface-hover)',
+                                border: '1px solid var(--border-light)',
+                            }}>
+                                <SantriAvatar
+                                    santri={{ nama: selectedSantri.nama, profil_lengkap: selectedSantri.profil_lengkap }}
+                                    size={64}
+                                    borderRadius={12}
+                                    objectFit="contain"
+                                    objectPosition="center"
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{selectedSantri.nama}</div>
+                                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                        {[selectedSantri.desa !== '-' ? selectedSantri.desa : '', selectedSantri.daerah !== '-' ? selectedSantri.daerah : ''].filter(Boolean).join(', ') || '-'}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })()}
                     <div className="form-group">
                         <label className="form-label">Santri yang Disambangi</label>
                         <select className="form-input" value={sambangForm.santri_id} onChange={e => setSambangForm(f => ({ ...f, santri_id: Number(e.target.value) }))} required>
