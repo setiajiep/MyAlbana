@@ -9,6 +9,7 @@ export interface PerizinanKeluarItem {
     profil_lengkap?: string | null;
     rfid_uid?: string | null;
     kategori: 'keluar' | 'pulang' | 'sakit';
+    kategori_custom?: string | null;
     tujuan: string;
     penjemput?: string;
     waktu_keluar: string;
@@ -45,7 +46,8 @@ export const perizinanService = {
     },
     async createKeluar(payload: {
         santri_id?: number;
-        kategori: 'keluar' | 'pulang' | 'sakit';
+        kategori: 'keluar' | 'pulang' | 'sakit' | 'lainnya';
+        kategori_custom?: string;
         tujuan: string;
         penjemput?: string;
         waktu_keluar: string;

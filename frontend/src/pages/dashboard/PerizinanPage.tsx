@@ -17,11 +17,12 @@ import { LoadingSpinner, EmptyState } from '../../components/ui/LoadingSpinner';
 import { getErrorMessage } from '../../utils/error';
 import type { Santri } from '../../types/models';
 
-const KATEGORI_LABEL: Record<PerizinanKeluarItem['kategori'], string> = {
-    keluar: 'Keluar Sebentar',
-    pulang: 'Pulang / Cuti',
-    sakit: 'Berobat / Sakit',
-};
+const KATEGORI_OPTIONS: Array<{ value: 'keluar' | 'pulang' | 'sakit' | 'lainnya'; label: string }> = [
+    { value: 'keluar', label: 'Keluar Sebentar' },
+    { value: 'pulang', label: 'Pulang / Cuti' },
+    { value: 'sakit', label: 'Berobat / Sakit' },
+    { value: 'lainnya', label: 'Lainnya' },
+];
 
 const STATUS_BADGE: Record<PerizinanKeluarItem['status'], { label: string; variant: 'warning' | 'info' | 'success' | 'error' }> = {
     pending: { label: 'Menunggu', variant: 'warning' },
@@ -98,7 +99,8 @@ export function PerizinanPage() {
 
     const [keluarForm, setKeluarForm] = useState({
         santri_id: 0,
-        kategori: 'keluar' as 'keluar' | 'pulang' | 'sakit',
+        kategori: 'keluar' as 'keluar' | 'pulang' | 'sakit' | 'lainnya',
+        kategori_custom: '',
         tujuan: '',
         penjemput: '',
         waktu_keluar: defaultDateTimeLocal(0),
@@ -165,6 +167,7 @@ export function PerizinanPage() {
             setIsKeluarModalOpen(false);
             setKeluarForm(f => ({
                 ...f,
+                kategori_custom: '',
                 tujuan: '',
                 penjemput: '',
                 waktu_keluar: defaultDateTimeLocal(0),
@@ -488,7 +491,7 @@ export function PerizinanPage() {
                                             <div style={{ minWidth: 0 }}>
                                                 <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
                                                 <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                                                    {[item.desa !== '-' ? item.desa : '', item.daerah !== '-' ? item.daerah : ''].filter(Boolean).join(', ') || '-'} · {KATEGORI_LABEL[item.kategori]}
+                                                    {[item.desa !== '-' ? item.desa : '', item.daerah !== '-' ? item.daerah : ''].filter(Boolean).join(', ') || '-'} · {item.kategori_custom || KATEGORI_OPTIONS.find(k => k.value === item.kategori)?.label || item.kategori}
                                                 </div>
                                             </div>
                                         </div>
@@ -611,19 +614,59 @@ export function PerizinanPage() {
                             </select>
                         </div>
                     )}
-                    <div className="grid-2-cols">
-                        <div className="form-group">
-                            <label className="form-label">Kategori Izin</label>
-                            <select className="form-input" value={keluarForm.kategori} onChange={e => setKeluarForm(f => ({ ...f, kategori: e.target.value as 'keluar' | 'pulang' | 'sakit' }))}>
-                                <option value="keluar">Keluar Sebentar</option>
-                                <option value="pulang">Pulang / Cuti</option>
-                                <option value="sakit">Berobat / Sakit</option>
-                            </select>
+                    <div className="form-group">
+                        <label className="form-label">Kategori Izin</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                            {KATEGORI_OPTIONS.map((opt) => {
+                                const active = keluarForm.kategori === opt.value;
+                                return (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => setKeluarForm(f => ({
+                                            ...f,
+                                            kategori: opt.value,
+                                            kategori_custom: opt.value === 'lainnya' ? f.kategori_custom : '',
+                                        }))}
+                                        style={{
+                                            minHeight: 44,
+                                            padding: '10px 12px',
+                                            borderRadius: 10,
+                                            border: `1.5px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+                                            background: active ? 'var(--primary-glow)' : 'var(--surface)',
+                                            color: active ? 'var(--primary)' : 'var(--text-secondary)',
+                                            fontSize: 13.5,
+                                            fontWeight: active ? 700 : 600,
+                                            cursor: 'pointer',
+                                            transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
+                                        }}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </div>
+                    {keluarForm.kategori === 'lainnya' && (
                         <div className="form-group">
-                            <label className="form-label">Penjemput / Pendamping</label>
-                            <input type="text" className="form-input" placeholder="Opsional (mis. Ayah)" value={keluarForm.penjemput} onChange={e => setKeluarForm(f => ({ ...f, penjemput: e.target.value }))} />
+                            <label className="form-label" htmlFor="kategori-custom">Tulis kategori izin</label>
+                            <input
+                                id="kategori-custom"
+                                type="text"
+                                className="form-input"
+                                style={{ minHeight: 44 }}
+                                placeholder="Contoh: Acara keluarga / Tugas pondok / Urusan kampus"
+                                value={keluarForm.kategori_custom}
+                                onChange={e => setKeluarForm(f => ({ ...f, kategori_custom: e.target.value }))}
+                                required
+                                autoFocus
+                            />
                         </div>
+                    )}
+                    <div className="form-group">
+                        <label className="form-label">Penjemput / Pendamping</label>
+                        <input type="text" className="form-input" placeholder="Opsional (mis. Ayah)" value={keluarForm.penjemput} onChange={e => setKeluarForm(f => ({ ...f, penjemput: e.target.value }))} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Tujuan &amp; Keperluan</label>

@@ -81,6 +81,7 @@ perizinan.post('/keluar', authMiddleware, async (c) => {
     const {
         santri_id,
         kategori = 'keluar',
+        kategori_custom = '',
         tujuan,
         penjemput = '',
         waktu_keluar,
@@ -88,9 +89,14 @@ perizinan.post('/keluar', authMiddleware, async (c) => {
         status: requestedStatus
     } = body;
 
-    if (!['keluar', 'pulang', 'sakit'].includes(kategori)) {
-        return errorResponse(c, 'Validation Error', 'Kategori izin harus keluar, pulang, atau sakit', 422);
+    if (!['keluar', 'pulang', 'sakit', 'lainnya'].includes(kategori)) {
+        return errorResponse(c, 'Validation Error', 'Kategori izin tidak valid', 422);
     }
+    const cleanCustomKategori = kategori === 'lainnya' ? String(kategori_custom || '').trim() : '';
+    if (kategori === 'lainnya' && !cleanCustomKategori) {
+        return errorResponse(c, 'Validation Error', 'Tulis kategori izin lainnya terlebih dahulu', 422);
+    }
+    const dbKategori = kategori === 'lainnya' ? 'keluar' : kategori;
     if (!tujuan || !String(tujuan).trim() || !waktu_keluar || !estimasi_kembali) {
         return errorResponse(c, 'Validation Error', 'Tujuan, waktu keluar, dan estimasi kembali wajib diisi', 422);
     }
@@ -110,11 +116,12 @@ perizinan.post('/keluar', authMiddleware, async (c) => {
 
     const result = await c.env.DB.prepare(
         `INSERT INTO perizinan_keluar
-         (santri_id, kategori, tujuan, penjemput, waktu_keluar, estimasi_kembali, status, disetujui_oleh, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (santri_id, kategori, kategori_custom, tujuan, penjemput, waktu_keluar, estimasi_kembali, status, disetujui_oleh, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
         targetSantriId,
-        kategori,
+        dbKategori,
+        cleanCustomKategori || null,
         String(tujuan).trim(),
         String(penjemput || '').trim(),
         String(waktu_keluar).replace('T', ' ').slice(0, 16),
