@@ -312,6 +312,35 @@ export function BarangFormModal({
             }
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {(() => {
+                    const selectedSantri = santriList.find(s => s.id === Number(santriId));
+                    if (!selectedSantri) return null;
+                    return (
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            padding: 12,
+                            borderRadius: 12,
+                            background: 'var(--surface-hover)',
+                            border: '1px solid var(--border-light)',
+                        }}>
+                            <SantriAvatar
+                                santri={{ nama: selectedSantri.nama, profil_lengkap: selectedSantri.profil_lengkap }}
+                                size={56}
+                                borderRadius={12}
+                                objectFit="contain"
+                                objectPosition="center"
+                            />
+                            <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{selectedSantri.nama}</div>
+                                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                    {[selectedSantri.desa !== '-' ? selectedSantri.desa : '', selectedSantri.daerah !== '-' ? selectedSantri.daerah : ''].filter(Boolean).join(' · ') || 'Santri aktif'}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
                 <div>
                     <label className="form-label">Santri</label>
                     <select className="form-input" value={santriId} onChange={e => setSantriId(Number(e.target.value))} disabled={Boolean(editingItem)} style={{ minHeight: 44 }}>
@@ -459,9 +488,21 @@ export function ActionConfirmModal({
             }
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ padding: 12, borderRadius: 10, background: 'var(--surface-hover)', fontSize: 14 }}>
-                    <strong>{itemName}</strong>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{santriName}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, background: 'var(--surface-hover)', fontSize: 14 }}>
+                    <SantriAvatar
+                        santri={{
+                            nama: santriName,
+                            profil_lengkap: barang?.profil_lengkap ?? log?.profil_lengkap ?? null,
+                        }}
+                        size={48}
+                        borderRadius={10}
+                        objectFit="contain"
+                        objectPosition="center"
+                    />
+                    <div style={{ minWidth: 0 }}>
+                        <strong>{itemName}</strong>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{santriName}</div>
+                    </div>
                 </div>
                 {mode === 'ambil' ? (
                     <>
