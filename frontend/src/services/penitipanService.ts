@@ -112,6 +112,11 @@ export function defaultDateTimeLocal(addHours = 0): string {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+export function defaultEstimasiKembali(): string {
+    const dayWib = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', weekday: 'short' }).format(new Date());
+    return defaultDateTimeLocal(dayWib === 'Sat' ? 8.5 : 2);
+}
+
 export const penitipanService = {
     async getKategori(): Promise<BarangKategori[]> {
         const res = await apiClient.get('/api/penitipan/kategori');

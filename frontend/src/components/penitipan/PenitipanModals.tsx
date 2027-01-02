@@ -5,7 +5,7 @@ import { Badge } from '../ui/Badge';
 import { SantriAvatar } from '../ui/SantriAvatar';
 import type { Santri } from '../../types/models';
 import {
-    defaultDateTimeLocal,
+    defaultEstimasiKembali,
     type BarangKategori,
     type BarangTitipanItem,
     type PenitipanLogItem,
@@ -33,7 +33,7 @@ export function RfidConfirmModal({
 }: RfidConfirmModalProps) {
     const [selectedBarang, setSelectedBarang] = useState<BarangTitipanItem | null>(null);
     const [keperluan, setKeperluan] = useState('');
-    const [estimasiKembali, setEstimasiKembali] = useState(defaultDateTimeLocal(2));
+    const [estimasiKembali, setEstimasiKembali] = useState(defaultEstimasiKembali);
     const [catatanKembali, setCatatanKembali] = useState('');
     const [prevState, setPrevState] = useState<{ isOpen: boolean; lookup: RfidLookupResult | null }>({ isOpen, lookup });
 
@@ -44,7 +44,7 @@ export function RfidConfirmModal({
         } else {
             setKeperluan('');
             setCatatanKembali('');
-            setEstimasiKembali(defaultDateTimeLocal(2));
+            setEstimasiKembali(defaultEstimasiKembali());
             setSelectedBarang(lookup.barang.length === 1 ? lookup.barang[0] : null);
         }
     }
@@ -442,7 +442,7 @@ export function ActionConfirmModal({
     onConfirmKembali,
 }: ActionConfirmModalProps) {
     const [keperluan, setKeperluan] = useState('');
-    const [estimasiKembali, setEstimasiKembali] = useState(defaultDateTimeLocal(2));
+    const [estimasiKembali, setEstimasiKembali] = useState(defaultEstimasiKembali);
     const [catatanKembali, setCatatanKembali] = useState('');
     const [prevAction, setPrevAction] = useState<{
         mode: 'ambil' | 'kembali' | null;
@@ -455,7 +455,7 @@ export function ActionConfirmModal({
         if (mode) {
             setKeperluan('');
             setCatatanKembali('');
-            setEstimasiKembali(defaultDateTimeLocal(2));
+            setEstimasiKembali(defaultEstimasiKembali());
         }
     }
 
