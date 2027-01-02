@@ -89,14 +89,15 @@
   display: block;
 }
 
-.penitipan-mobile-only {
-  display: none;
-}
-
 .penitipan-card-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.penitipan-mobile-only,
+.penitipan-card-list.penitipan-mobile-only {
+  display: none;
 }
 
 .penitipan-item-card {
@@ -160,7 +161,8 @@
     display: none;
   }
 
-  .penitipan-mobile-only {
+  .penitipan-mobile-only,
+  .penitipan-card-list.penitipan-mobile-only {
     display: flex;
   }
 
