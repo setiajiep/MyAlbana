@@ -15,6 +15,7 @@ import { getErrorMessage } from '../../utils/error';
 import { santriService } from '../../services/services';
 import type { Santri } from '../../types/models';
 import {
+    formatCompactDateTime,
     formatDurasi,
     penitipanService,
     type BarangKategori,
@@ -439,8 +440,7 @@ export function PenitipanBarangPage() {
                                         <th>Santri</th>
                                         <th>Barang</th>
                                         <th>Diambil</th>
-                                        <th>Batas kembali</th>
-                                        <th>Keperluan</th>
+                                        <th>Batas</th>
                                         <th>Status</th>
                                         {canManage && <th style={{ textAlign: 'right' }}>Aksi</th>}
                                     </tr>
@@ -450,7 +450,7 @@ export function PenitipanBarangPage() {
                                         <tr key={item.id}>
                                             <td>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
+                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} borderRadius={4} />
                                                     <div>
                                                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
                                                         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -466,13 +466,12 @@ export function PenitipanBarangPage() {
                                                 </div>
                                             </td>
                                             <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                                <div>{item.waktu_ambil} WIB</div>
-                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Durasi: {formatDurasi(item.durasi_berjalan_menit)}</div>
+                                                <div>{formatCompactDateTime(item.waktu_ambil)}</div>
+                                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{formatDurasi(item.durasi_berjalan_menit)}</div>
                                             </td>
                                             <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                                {item.estimasi_kembali ? `${item.estimasi_kembali} WIB` : '-'}
+                                                {formatCompactDateTime(item.estimasi_kembali)}
                                             </td>
-                                            <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{item.keperluan || '-'}</td>
                                             <td>
                                                 {item.is_overdue ? (
                                                     <Badge variant="error"><AlertTriangle size={12} style={{ marginRight: 4 }} /> Terlambat</Badge>
@@ -485,10 +484,10 @@ export function PenitipanBarangPage() {
                                                     <button
                                                         type="button"
                                                         className="btn btn-primary"
-                                                        style={{ minHeight: 44 }}
+                                                        style={{ minHeight: 40, padding: '0 14px', whiteSpace: 'nowrap' }}
                                                         onClick={() => { setActionLog(item); setActionBarang(null); setActionMode('kembali'); }}
                                                     >
-                                                        <CheckCircle2 size={16} /> Terima kembali
+                                                        <CheckCircle2 size={15} /> Terima
                                                     </button>
                                                 </td>
                                             )}
@@ -502,7 +501,7 @@ export function PenitipanBarangPage() {
                                 <div key={item.id} className="card penitipan-item-card">
                                     <div className="penitipan-item-head">
                                         <div className="penitipan-item-identity">
-                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={42} />
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={44} borderRadius={4} />
                                             <div style={{ minWidth: 0 }}>
                                                 <div className="penitipan-item-name">{item.santri_nama}</div>
                                                 <div className="penitipan-item-sub">
@@ -521,26 +520,20 @@ export function PenitipanBarangPage() {
                                     <div className="penitipan-item-meta">
                                         <div>
                                             <span className="penitipan-meta-label">Diambil</span>
-                                            <span>{item.waktu_ambil}</span>
+                                            <span>{formatCompactDateTime(item.waktu_ambil)}</span>
+                                        </div>
+                                        <div>
+                                            <span className="penitipan-meta-label">Batas</span>
+                                            <span>{formatCompactDateTime(item.estimasi_kembali)}</span>
                                         </div>
                                         <div>
                                             <span className="penitipan-meta-label">Durasi</span>
                                             <span>{formatDurasi(item.durasi_berjalan_menit)}</span>
                                         </div>
                                         <div>
-                                            <span className="penitipan-meta-label">Batas kembali</span>
-                                            <span>{item.estimasi_kembali || '-'}</span>
-                                        </div>
-                                        <div>
                                             <span className="penitipan-meta-label">Jenis</span>
                                             <span>{item.kategori_nama}</span>
                                         </div>
-                                        {item.keperluan && (
-                                            <div className="penitipan-meta-span">
-                                                <span className="penitipan-meta-label">Keperluan</span>
-                                                <span>{item.keperluan}</span>
-                                            </div>
-                                        )}
                                     </div>
                                     {canManage && (
                                         <div className="penitipan-item-actions">
@@ -550,7 +543,7 @@ export function PenitipanBarangPage() {
                                                 style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
                                                 onClick={() => { setActionLog(item); setActionBarang(null); setActionMode('kembali'); }}
                                             >
-                                                <CheckCircle2 size={16} /> Terima kembali
+                                                <CheckCircle2 size={16} /> Terima
                                             </button>
                                         </div>
                                     )}
@@ -582,7 +575,7 @@ export function PenitipanBarangPage() {
                                         <tr key={item.id}>
                                             <td>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={36} />
+                                                    <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={40} borderRadius={4} />
                                                     <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.santri_nama}</div>
                                                 </div>
                                             </td>
@@ -603,19 +596,19 @@ export function PenitipanBarangPage() {
                                                             <button
                                                                 type="button"
                                                                 className="btn btn-primary"
-                                                                style={{ minHeight: 44 }}
+                                                                style={{ minHeight: 40, padding: '0 14px', whiteSpace: 'nowrap' }}
                                                                 onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('ambil'); }}
                                                             >
-                                                                <ArrowUpRight size={15} /> Ambil
+                                                                <ArrowUpRight size={15} /> Pinjam
                                                             </button>
                                                         ) : (
                                                             <button
                                                                 type="button"
                                                                 className="btn btn-primary"
-                                                                style={{ minHeight: 44 }}
+                                                                style={{ minHeight: 40, padding: '0 14px', whiteSpace: 'nowrap' }}
                                                                 onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('kembali'); }}
                                                             >
-                                                                <ArrowDownLeft size={15} /> Kembali
+                                                                <ArrowDownLeft size={15} /> Terima
                                                             </button>
                                                         )}
                                                         <button
@@ -649,7 +642,7 @@ export function PenitipanBarangPage() {
                                 <div key={item.id} className="card penitipan-item-card">
                                     <div className="penitipan-item-head">
                                         <div className="penitipan-item-identity">
-                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={42} />
+                                            <SantriAvatar santri={{ nama: item.santri_nama, profil_lengkap: item.profil_lengkap }} size={44} borderRadius={4} />
                                             <div style={{ minWidth: 0 }}>
                                                 <div className="penitipan-item-name">{item.santri_nama}</div>
                                                 <div className="penitipan-item-sub">
@@ -682,7 +675,7 @@ export function PenitipanBarangPage() {
                                                     style={{ minHeight: 44, flex: 1, justifyContent: 'center' }}
                                                     onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('ambil'); }}
                                                 >
-                                                    <ArrowUpRight size={15} /> Ambil
+                                                    <ArrowUpRight size={15} /> Pinjam
                                                 </button>
                                             ) : (
                                                 <button
@@ -691,7 +684,7 @@ export function PenitipanBarangPage() {
                                                     style={{ minHeight: 44, flex: 1, justifyContent: 'center' }}
                                                     onClick={() => { setActionBarang(item); setActionLog(null); setActionMode('kembali'); }}
                                                 >
-                                                    <ArrowDownLeft size={15} /> Kembali
+                                                    <ArrowDownLeft size={15} /> Terima
                                                 </button>
                                             )}
                                             <button
@@ -731,10 +724,9 @@ export function PenitipanBarangPage() {
                                 <tr>
                                     <th>Santri</th>
                                     <th>Barang</th>
-                                    <th>Waktu ambil</th>
-                                    <th>Waktu kembali</th>
+                                    <th>Ambil</th>
+                                    <th>Kembali</th>
                                     <th>Durasi</th>
-                                    <th>Keperluan</th>
                                     <th>Metode</th>
                                 </tr>
                             </thead>
@@ -746,9 +738,9 @@ export function PenitipanBarangPage() {
                                             <div>{log.label_barang}</div>
                                             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{log.kategori_nama}</div>
                                         </td>
-                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{log.waktu_ambil} WIB</td>
+                                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{formatCompactDateTime(log.waktu_ambil)}</td>
                                         <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
-                                            {log.waktu_kembali ? `${log.waktu_kembali} WIB` : <Badge variant="warning">Belum kembali</Badge>}
+                                            {log.waktu_kembali ? formatCompactDateTime(log.waktu_kembali) : <Badge variant="warning">Dipinjam</Badge>}
                                         </td>
                                         <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>
                                             {log.status === 'dikembalikan' ? formatDurasi(log.durasi_menit) : '-'}
@@ -756,7 +748,6 @@ export function PenitipanBarangPage() {
                                                 <div style={{ marginTop: 2 }}><Badge variant="error">Telat</Badge></div>
                                             )}
                                         </td>
-                                        <td style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{log.keperluan || '-'}</td>
                                         <td style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                             {log.metode_ambil}{log.metode_kembali ? ` / ${log.metode_kembali}` : ''}
                                         </td>
@@ -783,11 +774,11 @@ export function PenitipanBarangPage() {
                                 <div className="penitipan-item-meta">
                                     <div>
                                         <span className="penitipan-meta-label">Ambil</span>
-                                        <span>{log.waktu_ambil}</span>
+                                        <span>{formatCompactDateTime(log.waktu_ambil)}</span>
                                     </div>
                                     <div>
                                         <span className="penitipan-meta-label">Kembali</span>
-                                        <span>{log.waktu_kembali || '-'}</span>
+                                        <span>{formatCompactDateTime(log.waktu_kembali)}</span>
                                     </div>
                                     <div>
                                         <span className="penitipan-meta-label">Durasi</span>
@@ -797,12 +788,6 @@ export function PenitipanBarangPage() {
                                         <span className="penitipan-meta-label">Metode</span>
                                         <span style={{ textTransform: 'uppercase' }}>{log.metode_ambil}{log.metode_kembali ? ` / ${log.metode_kembali}` : ''}</span>
                                     </div>
-                                    {log.keperluan && (
-                                        <div className="penitipan-meta-span">
-                                            <span className="penitipan-meta-label">Keperluan</span>
-                                            <span>{log.keperluan}</span>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
                         ))}

@@ -103,7 +103,7 @@ export function RfidConfirmModal({
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, background: 'var(--surface-hover)' }}>
-                    <SantriAvatar santri={lookup.santri} size={44} />
+                    <SantriAvatar santri={lookup.santri} size={48} borderRadius={4} />
                     <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>{lookup.santri.nama}</div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -331,7 +331,7 @@ export function BarangFormModal({
                             <SantriAvatar
                                 santri={{ nama: selectedSantri.nama, profil_lengkap: selectedSantri.profil_lengkap }}
                                 size={56}
-                                borderRadius={12}
+                                borderRadius={4}
                                 objectFit="contain"
                                 objectPosition="center"
                             />
@@ -485,7 +485,7 @@ export function ActionConfirmModal({
                             }
                         }}
                     >
-                        {submitting ? 'Menyimpan...' : mode === 'ambil' ? 'Catat diambil' : 'Terima kembali'}
+                        {submitting ? 'Menyimpan...' : mode === 'ambil' ? 'Pinjam' : 'Terima'}
                     </button>
                 </>
             }
@@ -498,7 +498,7 @@ export function ActionConfirmModal({
                             profil_lengkap: barang?.profil_lengkap ?? log?.profil_lengkap ?? null,
                         }}
                         size={48}
-                        borderRadius={10}
+                        borderRadius={4}
                         objectFit="contain"
                         objectPosition="center"
                     />

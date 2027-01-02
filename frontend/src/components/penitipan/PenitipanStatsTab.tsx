@@ -118,7 +118,7 @@ export function PenitipanStatsTab({ kategoriList, onError }: PenitipanStatsTabPr
                                         <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text-muted)' }}>{idx + 1}</td>
                                         <td>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={36} />
+                                                <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={40} borderRadius={4} />
                                                 <div>
                                                     <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.santri_nama}</div>
                                                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -157,7 +157,7 @@ export function PenitipanStatsTab({ kategoriList, onError }: PenitipanStatsTabPr
                                         <div style={{ width: 26, height: 26, borderRadius: 8, background: 'var(--primary-glow)', color: 'var(--primary)', fontWeight: 800, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                             #{idx + 1}
                                         </div>
-                                        <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={40} />
+                                        <SantriAvatar santri={{ nama: row.santri_nama, profil_lengkap: row.profil_lengkap }} size={44} borderRadius={4} />
                                         <div style={{ minWidth: 0 }}>
                                             <div className="penitipan-item-name">{row.santri_nama}</div>
                                             <div className="penitipan-item-sub">

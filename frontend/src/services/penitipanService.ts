@@ -106,6 +106,13 @@ export function formatDurasi(menit: number | null | undefined): string {
     return sisaJam > 0 ? `${hari} hr ${sisaJam} j` : `${hari} hari`;
 }
 
+export function formatCompactDateTime(value: string | null | undefined): string {
+    if (!value) return '-';
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/.exec(String(value).trim());
+    if (!m) return String(value);
+    return `${m[3]}/${m[2]} ${m[4]}`;
+}
+
 export function defaultDateTimeLocal(addHours = 0): string {
     const d = new Date(Date.now() + addHours * 3600 * 1000);
     const pad = (n: number) => String(n).padStart(2, '0');
