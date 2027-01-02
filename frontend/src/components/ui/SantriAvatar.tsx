@@ -21,8 +21,9 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
     objectPosition = 'top center',
     objectFit = 'cover'
 }) => {
-    const [imgError, setImgError] = useState(false);
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const photoUrl = resolveSantriPhotoUrl(santri);
+    const imgError = !!photoUrl && failedUrl === photoUrl;
     const resolvedW = width ?? size;
     const resolvedH = height ?? size;
 
@@ -47,7 +48,7 @@ export const SantriAvatar: React.FC<SantriAvatarProps> = ({
                     key={photoUrl}
                     src={photoUrl}
                     alt={santri?.nama || 'Foto Santri'}
-                    onError={() => setImgError(true)}
+                    onError={() => setFailedUrl(photoUrl)}
                     style={{
                         width: '100%',
                         height: '100%',
