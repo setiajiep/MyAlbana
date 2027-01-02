@@ -83,7 +83,10 @@ export function GlobalRfidListener() {
         try {
             const res = await absensiService.rfidAuto(uid);
             const data = res?.data;
-            const nama = data?.santri?.nama || 'Santri';
+            const isGuru = data?.tipe === 'guru';
+            const nama = isGuru ? (data?.guru?.nama || 'Guru') : (data?.santri?.nama || 'Santri');
+            const roleTag = isGuru ? ' (Guru)' : '';
+            const badalTag = isGuru && data?.sesuai_jadwal === false ? ' · Pengganti' : '';
             const sesiNama = data?.sesi?.nama_sesi ? `Sesi ${data.sesi.nama_sesi}` : '';
             const jam = data?.waktu_absen ? `${data.waktu_absen} WIB` : '';
 
@@ -92,8 +95,10 @@ export function GlobalRfidListener() {
                 const menit = Number(data.menit_terlambat || 0);
                 showBanner({
                     tone: isLate ? 'warning' : 'success',
-                    title: isLate ? `${nama} — Terlambat${menit > 0 ? ` (${menit} mnt)` : ''}` : `${nama} — Hadir`,
-                    subtitle: [sesiNama, jam].filter(Boolean).join(' · '),
+                    title: isLate
+                        ? `${nama}${roleTag} — Terlambat${menit > 0 ? ` (${menit} mnt)` : ''}`
+                        : `${nama}${roleTag} — Hadir`,
+                    subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
                     note: data.warning_izin_keluar || null,
                 });
             } else if (data?.reason === 'holiday') {
@@ -108,8 +113,8 @@ export function GlobalRfidListener() {
                     : (data.status || 'hadir');
                 showBanner({
                     tone: 'info',
-                    title: `${nama} sudah absen (${ket})`,
-                    subtitle: [sesiNama, jam].filter(Boolean).join(' · '),
+                    title: `${nama}${roleTag} sudah absen (${ket})`,
+                    subtitle: [sesiNama, jam].filter(Boolean).join(' · ') + badalTag,
                 });
             } else {
                 showBanner({

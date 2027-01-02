@@ -414,7 +414,7 @@ absensi.get('/heatmap', authMiddleware, requirePermission('absensi', 'admin', 'g
 
 // ==================== AUTO RFID TIMING & HOLIDAY HELPERS ====================
 
-interface SesiTimingRow {
+export interface SesiTimingRow {
     id: number;
     nama_sesi: string;
     jam_mulai: string;
@@ -436,7 +436,7 @@ function parseHHMM(value: string | null | undefined): number | null {
     return h * 60 + m;
 }
 
-function getWibDateParts(now: Date) {
+export function getWibDateParts(now: Date) {
     const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
     const isoDate = wib.toISOString().slice(0, 10);
     const hours = wib.getUTCHours();
@@ -450,7 +450,7 @@ function getWibDateParts(now: Date) {
     return { isoDate, waktuAbsen, nowMinutes, dayOfWeek, dateOfMonth, weekOfMonth };
 }
 
-function getSesiWindow(sesi: SesiTimingRow): { startMin: number; onTimeEndMin: number; endMin: number; labelRange: string } | null {
+export function getSesiWindow(sesi: SesiTimingRow): { startMin: number; onTimeEndMin: number; endMin: number; labelRange: string } | null {
     const jamMulai = parseHHMM(sesi.jam_mulai);
     const jamSelesai = parseHHMM(sesi.jam_selesai);
     if (jamMulai === null || jamSelesai === null) return null;
@@ -478,7 +478,7 @@ function getSesiWindow(sesi: SesiTimingRow): { startMin: number; onTimeEndMin: n
     };
 }
 
-function evaluateTimingForSession(
+export function evaluateTimingForSession(
     sesi: SesiTimingRow,
     nowMinutes: number
 ): { keterangan_waktu: 'tepat_waktu' | 'terlambat'; menit_terlambat: number; windowLabel: string } | null {
@@ -499,7 +499,7 @@ function evaluateTimingForSession(
     return null;
 }
 
-async function checkSessionHoliday(
+export async function checkSessionHoliday(
     db: Env['DB'],
     isoDate: string,
     dayOfWeek: number,
@@ -529,7 +529,7 @@ async function checkSessionHoliday(
     return { isHoliday: false, reason: null };
 }
 
-function isSesiScheduledOnParts(sesi: SesiTimingRow, dayOfWeek: number, dateOfMonth: number): boolean {
+export function isSesiScheduledOnParts(sesi: SesiTimingRow, dayOfWeek: number, dateOfMonth: number): boolean {
     const tipe = sesi.jadwal_tipe || 'harian';
     if (tipe === 'harian' || !sesi.jadwal_nilai) return true;
     const nums = String(sesi.jadwal_nilai).split(',').map((s) => Number(s.trim())).filter((n) => !Number.isNaN(n));
@@ -539,7 +539,7 @@ function isSesiScheduledOnParts(sesi: SesiTimingRow, dayOfWeek: number, dateOfMo
     return true;
 }
 
-// POST /api/absensi/rfid-auto - Auto-detect sesi, holiday, and tepat waktu/terlambat from global RFID scan
+// POST /api/absensi/rfid-auto - Auto-detect guru/santri, sesi, holiday, and tepat waktu/terlambat from global RFID scan
 absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin', 'guru'), async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const cleanUid = String(body?.rfid_uid || '').trim();
@@ -549,17 +549,27 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
 
     const candidates = buildRfidCandidates(cleanUid);
     const placeholders = candidates.map(() => '?').join(', ');
-    const santri = await c.env.DB.prepare(
+
+    // 1. Cek kartu guru terlebih dahulu (1 alat RFID bisa untuk guru & santri sekaligus)
+    const guruMatch = await c.env.DB.prepare(
+        `SELECT id, nama, nomor_whatsapp, rfid_uid
+         FROM guru
+         WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders})
+         LIMIT 1`
+    ).bind(...candidates).first<{ id: number; nama: string; nomor_whatsapp: string | null; rfid_uid: string | null }>();
+
+    const santri = guruMatch ? null : await c.env.DB.prepare(
         `SELECT id, nama, daerah, desa, profil_lengkap, rfid_uid
          FROM santri
          WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders})
          LIMIT 1`
     ).bind(...candidates).first<any>();
 
-    if (!santri) {
-        return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada santri`, 404);
+    if (!guruMatch && !santri) {
+        return errorResponse(c, 'Not Found', `Kartu RFID "${cleanUid}" belum terdaftar pada guru maupun santri`, 404);
     }
 
+    const personName = guruMatch ? guruMatch.nama : santri.nama;
     const now = new Date();
     const { isoDate, waktuAbsen, nowMinutes, dayOfWeek, dateOfMonth, weekOfMonth } = getWibDateParts(now);
 
@@ -587,7 +597,9 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
         return successResponse(c, {
             recorded: false,
             reason: 'outside_window',
-            santri,
+            tipe: guruMatch ? 'guru' : 'santri',
+            guru: guruMatch || undefined,
+            santri: santri || undefined,
             waktu_absen: waktuAbsen,
             next_sesi: nextSesi ? { id: nextSesi.id, nama_sesi: nextSesi.nama_sesi, absen_mulai: nextWin?.labelRange || nextSesi.jam_mulai } : null,
         }, nextSesi && nextWin
@@ -600,11 +612,90 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
         return successResponse(c, {
             recorded: false,
             reason: 'holiday',
-            santri,
+            tipe: guruMatch ? 'guru' : 'santri',
+            guru: guruMatch || undefined,
+            santri: santri || undefined,
             sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
             keterangan_libur: holiday.reason,
             waktu_absen: waktuAbsen,
         }, `Sesi ${matchedSesi.nama_sesi} sedang libur (${holiday.reason})`);
+    }
+
+    // Cabang khusus GURU
+    if (guruMatch) {
+        const existingGuru = await c.env.DB.prepare(
+            `SELECT status, waktu_absen, keterangan_waktu, menit_terlambat, sesuai_jadwal
+             FROM absensi_guru
+             WHERE guru_id = ? AND sesi_id = ? AND tanggal = ?
+             LIMIT 1`
+        ).bind(guruMatch.id, matchedSesi.id, isoDate).first<{
+            status: string;
+            waktu_absen: string | null;
+            keterangan_waktu: string | null;
+            menit_terlambat: number | null;
+            sesuai_jadwal: number;
+        }>();
+
+        if (existingGuru) {
+            const ketText = existingGuru.keterangan_waktu === 'terlambat'
+                ? `terlambat${existingGuru.menit_terlambat ? ` ${existingGuru.menit_terlambat} mnt` : ''}`
+                : existingGuru.status;
+            return successResponse(c, {
+                recorded: false,
+                already_recorded: true,
+                reason: 'already_recorded',
+                tipe: 'guru',
+                guru: guruMatch,
+                sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
+                status: existingGuru.status,
+                keterangan_waktu: existingGuru.keterangan_waktu,
+                menit_terlambat: existingGuru.menit_terlambat,
+                sesuai_jadwal: Boolean(existingGuru.sesuai_jadwal),
+                waktu_absen: existingGuru.waktu_absen,
+                tanggal: isoDate,
+            }, `${personName} (Guru) sudah tercatat ${ketText} di sesi ${matchedSesi.nama_sesi} (${existingGuru.waktu_absen || '-'})`);
+        }
+
+        const jadwalRow = await c.env.DB.prepare(
+            `SELECT id FROM jadwal_mengajar WHERE guru_id = ? AND tanggal = ? AND sesi_id = ? LIMIT 1`
+        ).bind(guruMatch.id, isoDate, matchedSesi.id).first<{ id: number }>();
+
+        const sesuaiJadwal = jadwalRow ? 1 : 0;
+        const catatan = sesuaiJadwal ? null : 'Pengganti / di luar jadwal';
+
+        await c.env.DB.prepare(
+            `INSERT INTO absensi_guru (guru_id, sesi_id, tanggal, status, waktu_absen, keterangan_waktu, menit_terlambat, sesuai_jadwal, catatan)
+             VALUES (?, ?, ?, 'hadir', ?, ?, ?, ?, ?)`
+        ).bind(
+            guruMatch.id,
+            matchedSesi.id,
+            isoDate,
+            waktuAbsen,
+            timing.keterangan_waktu,
+            timing.menit_terlambat,
+            sesuaiJadwal,
+            catatan
+        ).run();
+
+        const isLate = timing.keterangan_waktu === 'terlambat';
+        const badalTag = sesuaiJadwal ? '' : ' (Pengganti)';
+        const message = isLate
+            ? `${personName} (Guru) tercatat Terlambat${timing.menit_terlambat > 0 ? ` (${timing.menit_terlambat} mnt)` : ''}${badalTag} — Sesi ${matchedSesi.nama_sesi}`
+            : `${personName} (Guru) tercatat Hadir${badalTag} — Sesi ${matchedSesi.nama_sesi}`;
+
+        return successResponse(c, {
+            recorded: true,
+            already_recorded: false,
+            tipe: 'guru',
+            guru: guruMatch,
+            sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
+            status: 'hadir',
+            keterangan_waktu: timing.keterangan_waktu,
+            menit_terlambat: timing.menit_terlambat,
+            sesuai_jadwal: Boolean(sesuaiJadwal),
+            waktu_absen: waktuAbsen,
+            tanggal: isoDate,
+        }, message);
     }
 
     const kelasRes = await c.env.DB.prepare(
@@ -619,6 +710,7 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
         return successResponse(c, {
             recorded: false,
             reason: 'no_class',
+            tipe: 'santri',
             santri,
             sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
         }, `${santri.nama} belum terdaftar di kelas aktif`);
@@ -665,6 +757,7 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
             recorded: false,
             already_recorded: true,
             reason: 'already_recorded',
+            tipe: 'santri',
             santri,
             sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
             status: existingRecord.status,
@@ -687,6 +780,7 @@ absensi.post('/rfid-auto', authMiddleware, requirePermission('absensi', 'admin',
     return successResponse(c, {
         recorded: true,
         already_recorded: false,
+        tipe: 'santri',
         santri,
         sesi: { id: matchedSesi.id, nama_sesi: matchedSesi.nama_sesi },
         kelas: activeKelas.map((k) => k.nama_kelas),
@@ -790,7 +884,14 @@ absensi.post('/pair-rfid', authMiddleware, requirePermission('absensi', 'admin',
         `SELECT id, nama FROM santri WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders}) AND id != ? LIMIT 1`
     ).bind(...candidates, Number(santri_id)).first<{ id: number; nama: string }>();
     if (conflict) {
-        return errorResponse(c, 'Conflict', `Kartu RFID sudah dipakai oleh ${conflict.nama}`, 409);
+        return errorResponse(c, 'Conflict', `Kartu RFID sudah dipakai oleh santri ${conflict.nama}`, 409);
+    }
+
+    const guruConflict = await c.env.DB.prepare(
+        `SELECT id, nama FROM guru WHERE TRIM(LOWER(rfid_uid)) IN (${placeholders}) LIMIT 1`
+    ).bind(...candidates).first<{ id: number; nama: string }>();
+    if (guruConflict) {
+        return errorResponse(c, 'Conflict', `Kartu RFID sudah dipakai oleh guru ${guruConflict.nama}`, 409);
     }
 
     await c.env.DB.prepare('UPDATE santri SET rfid_uid = ?, updated_at = datetime("now") WHERE id = ?')

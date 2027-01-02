@@ -17,6 +17,7 @@ import { ValidasiSantriPage } from './pages/dashboard/ValidasiSantriPage';
 import { GuruPage } from './pages/dashboard/GuruPage';
 import { KitabPage } from './pages/dashboard/KitabPage';
 import { AbsensiPage } from './pages/dashboard/AbsensiPage';
+import { AbsensiGuruPage } from './pages/dashboard/AbsensiGuruPage';
 import { JurnalPengajianPage } from './pages/dashboard/JurnalPengajianPage';
 import { UserManagementPage } from './pages/dashboard/UserManagementPage';
 import { LandingContentPage } from './pages/dashboard/LandingContentPage';
@@ -126,6 +127,7 @@ export function AppRouter() {
                         <Route path="guru" element={<RoleGuard roles={['admin']}><GuruPage /></RoleGuard>} />
                         <Route path="kitab" element={<RoleGuard roles={['admin', 'guru', 'santri']}><KitabPage /></RoleGuard>} />
                         <Route path="absensi" element={<RoleGuard roles={['admin', 'guru', 'santri']} permission="absensi"><AbsensiPage /></RoleGuard>} />
+                        <Route path="absensi-guru" element={<RoleGuard roles={['admin', 'guru']} permission="absensi"><AbsensiGuruPage /></RoleGuard>} />
                         <Route path="jurnal" element={<RoleGuard roles={['admin', 'guru', 'santri']}><JurnalPengajianPage /></RoleGuard>} />
                         <Route path="users" element={<RoleGuard roles={['admin']}><UserManagementPage /></RoleGuard>} />
                         <Route path="landing" element={<RoleGuard roles={['admin']}><LandingContentPage /></RoleGuard>} />

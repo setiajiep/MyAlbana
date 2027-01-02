@@ -31,6 +31,7 @@ const navItems: NavItem[] = [
     { to: '/dashboard/profile', icon: User, label: 'Profil', roles: ['admin', 'guru', 'santri'], section: 'Utama' },
     { to: '/dashboard/kelas', icon: Landmark, label: 'Kelas', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/absensi', icon: ClipboardList, label: 'Absensi', roles: ['admin', 'guru', 'santri'], permission: 'absensi', section: 'Akademik' },
+    { to: '/dashboard/absensi-guru', icon: UserCheck, label: 'Absensi Guru', roles: ['admin', 'guru'], permission: 'absensi', section: 'Akademik' },
     { to: '/dashboard/jurnal', icon: NotebookPen, label: 'Jurnal Pengajian', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/jadwal-mengajar', icon: Calendar, label: 'Jadwal Mengajar', roles: ['admin', 'guru', 'santri'], section: 'Akademik' },
     { to: '/dashboard/terobosan', icon: BookMarked, label: 'Lembar Terobosan', roles: ['admin', 'guru', 'santri'], permission: 'terobosan', section: 'Akademik' },

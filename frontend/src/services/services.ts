@@ -166,6 +166,33 @@ export const absensiService = {
     },
 };
 
+export const absensiGuruService = {
+    async getAll(params?: Record<string, string>) {
+        const res = await apiClient.get('/api/absensi-guru', { params });
+        return res.data.data;
+    },
+    async getCards() {
+        const res = await apiClient.get('/api/absensi-guru/cards');
+        return res.data.data;
+    },
+    async pairRfid(guru_id: number, rfid_uid: string) {
+        const res = await apiClient.post('/api/absensi-guru/pair-rfid', { guru_id, rfid_uid });
+        return res.data;
+    },
+    async unpairRfid(guru_id: number) {
+        const res = await apiClient.delete(`/api/absensi-guru/pair-rfid/${guru_id}`);
+        return res.data;
+    },
+    async create(data: { guru_id: number; sesi_id: number; tanggal: string; status: 'hadir' | 'izin' | 'sakit' | 'alfa'; catatan?: string }) {
+        const res = await apiClient.post('/api/absensi-guru', data);
+        return res.data;
+    },
+    async delete(id: number) {
+        const res = await apiClient.delete(`/api/absensi-guru/${id}`);
+        return res.data;
+    },
+};
+
 export const ortuService = {
     async lookup(kode_akses: string, bulan?: string) {
         const res = await apiClient.post('/api/ortu/lookup', { kode_akses, bulan });
