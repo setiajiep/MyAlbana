@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { UserCheck, Copy, Check, Plus, Trash2, Link2, Unlink, Clock, Wifi } from 'lucide-react';
+import { UserCheck, Copy, Check, Plus, Trash2, Link2, Unlink, Clock, Wifi, Printer } from 'lucide-react';
+import { GuruLabelPrintModal } from '../../components/absensi/GuruLabelPrintModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { hasAdminAccess } from '../../utils/permissions';
 import { absensiGuruService } from '../../services/services';
@@ -98,6 +99,8 @@ export function AbsensiGuruPage() {
     const [saving, setSaving] = useState(false);
     const [pairInputs, setPairInputs] = useState<Record<number, string>>({});
     const [pairingId, setPairingId] = useState<number | null>(null);
+    const [printModalOpen, setPrintModalOpen] = useState(false);
+    const [printIds, setPrintIds] = useState<number[] | undefined>(undefined);
 
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -421,11 +424,23 @@ export function AbsensiGuruPage() {
                 </div>
             ) : tab === 'kartu' && canManage ? (
                 <div className="card" style={{ padding: 0, overflow: 'hidden', borderRadius: 16 }}>
-                    <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-light)' }}>
-                        <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Pasangkan kartu RFID guru</h2>
-                        <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
-                            Klik kolom input lalu tap kartu RFID guru. Sistem memastikan kartu tidak bentrok dengan kartu santri.
-                        </p>
+                    <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                        <div>
+                            <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Pasangkan kartu RFID guru</h2>
+                            <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
+                                Klik kolom input lalu tap kartu RFID guru. Sistem memastikan kartu tidak bentrok dengan kartu santri.
+                            </p>
+                        </div>
+                        {cards.length > 0 && (
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => { setPrintIds(undefined); setPrintModalOpen(true); }}
+                                style={{ minHeight: 40, borderRadius: 10 }}
+                            >
+                                <Printer size={15} /> Cetak semua label
+                            </button>
+                        )}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                         {cards.map((g) => (
@@ -470,6 +485,14 @@ export function AbsensiGuruPage() {
                                     >
                                         <Link2 size={15} /> {pairingId === g.id ? 'Menyimpan...' : 'Pasangkan'}
                                     </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={() => { setPrintIds([g.id]); setPrintModalOpen(true); }}
+                                        style={{ minHeight: 40, borderRadius: 10, border: '1px solid var(--border)' }}
+                                    >
+                                        <Printer size={15} /> Cetak
+                                    </button>
                                     {g.rfid_uid && (
                                         <button
                                             type="button"
@@ -486,6 +509,13 @@ export function AbsensiGuruPage() {
                     </div>
                 </div>
             ) : null}
+
+            <GuruLabelPrintModal
+                isOpen={printModalOpen}
+                onClose={() => setPrintModalOpen(false)}
+                items={cards}
+                initialSelectedIds={printIds}
+            />
         </div>
     );
 }
