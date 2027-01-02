@@ -72,6 +72,7 @@ export function PenitipanBarangPage() {
     const [rfidLookup, setRfidLookup] = useState<RfidLookupResult | null>(null);
     const [rfidModalOpen, setRfidModalOpen] = useState(false);
     const rfidInputRef = useRef<HTMLInputElement | null>(null);
+    const lastRfidCooldownRef = useRef<{ uid: string; until: number } | null>(null);
     const webNfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
     const [nfcListening, setNfcListening] = useState(false);
     const nfcAbortRef = useRef<AbortController | null>(null);
@@ -131,10 +132,17 @@ export function PenitipanBarangPage() {
     const processRfidLookup = async (rawUid: string) => {
         const clean = rawUid.trim();
         if (!clean || rfidProcessing) return;
+        const normalized = clean.toLowerCase();
+        const cooldown = lastRfidCooldownRef.current;
+        if (cooldown && cooldown.uid === normalized && Date.now() < cooldown.until) {
+            setRfidUid('');
+            return;
+        }
         setRfidProcessing(true);
         try {
             const res = await penitipanService.rfidScan(clean);
             const lookup = res.data;
+            lastRfidCooldownRef.current = { uid: normalized, until: Date.now() + 1500 };
             setRfidUid('');
             if (!lookup.barang || lookup.barang.length === 0) {
                 setRfidLookup(null);
@@ -159,8 +167,9 @@ export function PenitipanBarangPage() {
         void processRfidLookup(uid);
     };
 
-    // Tangkap tap RFID langsung di halaman Penitipan tanpa perlu klik kolom input
-    useRfidScannerListener(canManage, (uid) => {
+    // Tangkap tap RFID langsung di halaman Penitipan saat tidak ada modal terbuka
+    const anyModalOpen = rfidModalOpen || barangModalOpen || actionMode !== null;
+    useRfidScannerListener(canManage && !anyModalOpen, (uid) => {
         void processRfidLookup(uid);
     });
 
@@ -235,11 +244,19 @@ export function PenitipanBarangPage() {
         }
     };
 
+    const markRfidActionCooldown = () => {
+        const uid = rfidLookup?.santri?.rfid_uid?.trim().toLowerCase() || lastRfidCooldownRef.current?.uid;
+        if (uid) {
+            lastRfidCooldownRef.current = { uid, until: Date.now() + 2500 };
+        }
+    };
+
     const handleConfirmAmbil = async (payload: { barang_id: number; keperluan: string; estimasi_kembali: string }, metode: 'rfid' | 'manual') => {
         setSubmitting(true);
         try {
             const res = await penitipanService.ambilBarang({ ...payload, metode });
             addToast('success', res.message || 'Pengambilan barang dicatat');
+            if (metode === 'rfid') markRfidActionCooldown();
             setRfidModalOpen(false);
             setActionMode(null);
             await fetchData();
@@ -255,6 +272,7 @@ export function PenitipanBarangPage() {
         try {
             const res = await penitipanService.kembaliBarang({ ...payload, metode });
             addToast('success', res.message || 'Pengembalian barang dicatat');
+            if (metode === 'rfid') markRfidActionCooldown();
             setRfidModalOpen(false);
             setActionMode(null);
             await fetchData();

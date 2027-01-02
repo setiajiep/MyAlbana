@@ -130,7 +130,9 @@ penitipan.get('/barang', authMiddleware, async (c) => {
     }
 
     const { results } = await c.env.DB.prepare(
-        `SELECT b.*,
+        `SELECT b.id, b.santri_id, b.kategori_id, b.label_barang, b.kode_loker,
+                CASE WHEN al.id IS NOT NULL THEN 'diambil' ELSE b.status END AS status,
+                b.catatan, b.created_by, b.created_at, b.updated_at,
                 k.kode AS kategori_kode, k.nama AS kategori_nama, k.wajib_titip,
                 s.nama AS santri_nama, s.daerah, s.desa, s.profil_lengkap, s.rfid_uid,
                 al.id AS active_log_id,
@@ -148,7 +150,7 @@ penitipan.get('/barang', authMiddleware, async (c) => {
          )
          ${where}
          ORDER BY
-           CASE b.status WHEN 'diambil' THEN 0 WHEN 'dititipkan' THEN 1 ELSE 2 END,
+           CASE WHEN al.id IS NOT NULL OR b.status = 'diambil' THEN 0 WHEN b.status = 'dititipkan' THEN 1 ELSE 2 END,
            COALESCE(al.estimasi_kembali, '9999-12-31 23:59') ASC,
            s.nama ASC, b.id DESC
          LIMIT 300`
@@ -215,8 +217,12 @@ penitipan.put('/barang/:id', authMiddleware, requirePermission('absensi', 'admin
     const catatan = body?.catatan !== undefined ? String(body.catatan).trim() : existing.catatan;
     const nextStatus = body?.status === 'nonaktif' || body?.status === 'dititipkan' ? body.status : existing.status;
 
-    if (existing.status === 'diambil' && nextStatus === 'nonaktif') {
-        return errorResponse(c, 'Conflict', 'Barang sedang diambil. Terima kembali dulu sebelum dinonaktifkan.', 409);
+    const activeLog = await c.env.DB.prepare(
+        `SELECT id FROM penitipan_log WHERE barang_id = ? AND status = 'diambil' LIMIT 1`
+    ).bind(id).first<{ id: number }>();
+
+    if ((existing.status === 'diambil' || activeLog) && nextStatus !== 'diambil') {
+        return errorResponse(c, 'Conflict', 'Barang sedang diambil. Catat pengembalian terlebih dahulu sebelum mengubah status.', 409);
     }
 
     await c.env.DB.prepare(
@@ -265,7 +271,9 @@ penitipan.post('/rfid-scan', authMiddleware, requirePermission('absensi', 'admin
     }
 
     const { results: barang } = await c.env.DB.prepare(
-        `SELECT b.*,
+        `SELECT b.id, b.santri_id, b.kategori_id, b.label_barang, b.kode_loker,
+                CASE WHEN al.id IS NOT NULL THEN 'diambil' ELSE b.status END AS status,
+                b.catatan, b.created_by, b.created_at, b.updated_at,
                 k.kode AS kategori_kode, k.nama AS kategori_nama, k.wajib_titip,
                 al.id AS active_log_id,
                 al.waktu_ambil AS active_waktu_ambil,
@@ -280,7 +288,7 @@ penitipan.post('/rfid-scan', authMiddleware, requirePermission('absensi', 'admin
              ORDER BY l2.id DESC LIMIT 1
          )
          WHERE b.santri_id = ? AND b.status != 'nonaktif'
-         ORDER BY CASE b.status WHEN 'diambil' THEN 0 ELSE 1 END, k.is_default DESC, b.id DESC`
+         ORDER BY CASE WHEN al.id IS NOT NULL OR b.status = 'diambil' THEN 0 ELSE 1 END, k.is_default DESC, b.id DESC`
     ).bind(santri.id).all();
 
     return successResponse(
@@ -317,7 +325,11 @@ penitipan.post('/ambil', authMiddleware, requirePermission('absensi', 'admin', '
     if (item.status === 'nonaktif') {
         return errorResponse(c, 'Conflict', 'Barang sedang nonaktif', 409);
     }
-    if (item.status === 'diambil') {
+    const existingActiveLog = await c.env.DB.prepare(
+        `SELECT id FROM penitipan_log WHERE barang_id = ? AND status = 'diambil' LIMIT 1`
+    ).bind(barangId).first<{ id: number }>();
+
+    if (item.status === 'diambil' || existingActiveLog) {
         return errorResponse(c, 'Conflict', `${item.label_barang} milik ${item.santri_nama} sedang berstatus diambil`, 409);
     }
 

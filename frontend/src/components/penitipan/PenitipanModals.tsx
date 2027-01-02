@@ -51,13 +51,16 @@ export function RfidConfirmModal({
 
     if (!lookup) return null;
 
+    const isItemBorrowed = (item: BarangTitipanItem) => item.status === 'diambil' || Boolean(item.active_log_id);
+    const selectedBorrowed = selectedBarang ? isItemBorrowed(selectedBarang) : false;
+
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         if (!selectedBarang) return;
-        if (selectedBarang.status === 'dititipkan') {
-            onConfirmAmbil({ barang_id: selectedBarang.id, keperluan, estimasi_kembali: estimasiKembali });
-        } else if (selectedBarang.status === 'diambil') {
+        if (selectedBorrowed) {
             onConfirmKembali({ barang_id: selectedBarang.id, catatan_kembali: catatanKembali });
+        } else {
+            onConfirmAmbil({ barang_id: selectedBarang.id, keperluan, estimasi_kembali: estimasiKembali });
         }
     };
 
@@ -78,14 +81,14 @@ export function RfidConfirmModal({
                             className="btn btn-primary penitipan-modal-btn"
                             disabled={submitting}
                             onClick={() => {
-                                if (selectedBarang.status === 'dititipkan') {
-                                    onConfirmAmbil({ barang_id: selectedBarang.id, keperluan, estimasi_kembali: estimasiKembali });
-                                } else {
+                                if (selectedBorrowed) {
                                     onConfirmKembali({ barang_id: selectedBarang.id, catatan_kembali: catatanKembali });
+                                } else {
+                                    onConfirmAmbil({ barang_id: selectedBarang.id, keperluan, estimasi_kembali: estimasiKembali });
                                 }
                             }}
                         >
-                            {submitting ? 'Menyimpan...' : selectedBarang.status === 'dititipkan' ? 'Konfirmasi pengambilan' : 'Konfirmasi pengembalian'}
+                            {submitting ? 'Menyimpan...' : selectedBorrowed ? 'Konfirmasi pengembalian' : 'Konfirmasi pengambilan'}
                         </button>
                     </>
                 ) : (
@@ -147,10 +150,10 @@ export function RfidConfirmModal({
                                     </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                                    <Badge variant={item.status === 'diambil' ? 'warning' : 'success'}>
-                                        {item.status === 'diambil' ? 'Belum kembali' : 'Dititipkan'}
+                                    <Badge variant={isItemBorrowed(item) ? 'warning' : 'success'}>
+                                        {isItemBorrowed(item) ? 'Belum kembali' : 'Dititipkan'}
                                     </Badge>
-                                    {item.status === 'diambil' ? <ArrowDownLeft size={16} color="var(--primary)" /> : <ArrowUpRight size={16} color="var(--primary)" />}
+                                    {isItemBorrowed(item) ? <ArrowDownLeft size={16} color="var(--primary)" /> : <ArrowUpRight size={16} color="var(--primary)" />}
                                 </div>
                             </button>
                         ))}
@@ -164,12 +167,12 @@ export function RfidConfirmModal({
                                     {selectedBarang.kategori_nama}{selectedBarang.kode_loker ? ` · Loker ${selectedBarang.kode_loker}` : ''}
                                 </div>
                             </div>
-                            <Badge variant={selectedBarang.status === 'diambil' ? 'warning' : 'success'}>
-                                {selectedBarang.status === 'diambil' ? 'Proses kembali' : 'Proses ambil'}
+                            <Badge variant={selectedBorrowed ? 'warning' : 'success'}>
+                                {selectedBorrowed ? 'Proses kembali' : 'Proses ambil'}
                             </Badge>
                         </div>
 
-                        {selectedBarang.status === 'dititipkan' ? (
+                        {!selectedBorrowed ? (
                             <>
                                 <div>
                                     <label className="form-label">Keperluan / alasan ambil</label>
