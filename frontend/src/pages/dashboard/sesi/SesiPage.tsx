@@ -25,6 +25,8 @@ export function SesiPage() {
         urutan?: number;
         jadwal_tipe?: string;
         jadwal_nilai?: string;
+        absen_mulai?: string | null;
+        absen_batas_tepat?: string | null;
     }
     interface KalenderRecord {
         id: number;
@@ -59,7 +61,7 @@ export function SesiPage() {
     const [submitting, setSubmitting] = useState(false);
     
     // Form States
-    const [sesiForm, setSesiForm] = useState({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: 0, jadwal_tipe: 'harian', jadwal_nilai: '' });
+    const [sesiForm, setSesiForm] = useState({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: 0, jadwal_tipe: 'harian', jadwal_nilai: '', absen_mulai: '', absen_batas_tepat: '' });
     const [agendaForm, setAgendaForm] = useState({ tanggal: new Date().toISOString().split('T')[0], sesi_id: '', status: 'libur', keterangan: '' });
     const [liburRutinForm, setLiburRutinForm] = useState({ hari: 1, minggu_ke: 0, sesi_ids: [] as number[], keterangan: '' });
     
@@ -193,7 +195,9 @@ export function SesiPage() {
             aktif: sesi.aktif,
             urutan: sesi.urutan || 0,
             jadwal_tipe: sesi.jadwal_tipe || 'harian',
-            jadwal_nilai: sesi.jadwal_nilai || ''
+            jadwal_nilai: sesi.jadwal_nilai || '',
+            absen_mulai: sesi.absen_mulai || '',
+            absen_batas_tepat: sesi.absen_batas_tepat || ''
         });
         setIsSesiModalOpen(true);
     };
@@ -218,7 +222,7 @@ export function SesiPage() {
                 
                 <div style={{ display: 'flex', gap: 10 }}>
                     {viewMode === 'sesi' && (
-                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1, jadwal_tipe: 'harian', jadwal_nilai: '' }); setIsSesiModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
+                        <button className="btn btn-primary" onClick={() => { setEditingSesi(null); setSesiForm({ nama_sesi: '', jam_mulai: '', jam_selesai: '', aktif: 1, urutan: sesiList.length + 1, jadwal_tipe: 'harian', jadwal_nilai: '', absen_mulai: '', absen_batas_tepat: '' }); setIsSesiModalOpen(true); }} style={{ borderRadius: '14px', padding: '12px 24px', fontWeight: 700 }}>
                             <Plus size={18} /> Tambah Sesi
                         </button>
                     )}
@@ -309,7 +313,14 @@ export function SesiPage() {
                                             <td style={{ textAlign: 'center' }}>
                                                 <Badge variant="neutral" style={{ minWidth: 28 }}>{s.urutan || i + 1}</Badge>
                                             </td>
-                                            <td style={{ fontWeight: 800, color: 'var(--primary)' }}>{s.nama_sesi}</td>
+                                            <td style={{ fontWeight: 800, color: 'var(--primary)' }}>
+                                                <div>{s.nama_sesi}</div>
+                                                {s.absen_mulai && s.absen_batas_tepat && (
+                                                    <div style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                                        Absen tepat: {s.absen_mulai}–{s.absen_batas_tepat}
+                                                    </div>
+                                                )}
+                                            </td>
                                             <td style={{ fontWeight: 600 }}>{s.jam_mulai}</td>
                                             <td style={{ fontWeight: 600 }}>{s.jam_selesai}</td>
                                             <td>
@@ -448,6 +459,18 @@ export function SesiPage() {
                         <div className="form-group">
                             <label className="form-label">Jam Selesai</label>
                             <input required type="time" className="form-input" value={sesiForm.jam_selesai} onChange={e => setSesiForm(p => ({ ...p, jam_selesai: e.target.value }))} />
+                        </div>
+                    </div>
+                    <div className="grid-2-cols">
+                        <div className="form-group">
+                            <label className="form-label">Mulai absen RFID (opsional)</label>
+                            <input type="time" className="form-input" value={sesiForm.absen_mulai} onChange={e => setSesiForm(p => ({ ...p, absen_mulai: e.target.value }))} />
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Kosong = 30 mnt sebelum jam mulai</span>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Batas tepat waktu (opsional)</label>
+                            <input type="time" className="form-input" value={sesiForm.absen_batas_tepat} onChange={e => setSesiForm(p => ({ ...p, absen_batas_tepat: e.target.value }))} />
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Lewat jam ini otomatis terlambat</span>
                         </div>
                     </div>
                     <div className="grid-2-cols">

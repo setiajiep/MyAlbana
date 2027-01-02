@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { BottomNav } from './BottomNav';
 import { PreviewBanner } from './PreviewBanner';
+import { GlobalRfidListener } from '../absensi/GlobalRfidListener';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 
@@ -35,6 +36,7 @@ export function DashboardLayout() {
                     onCollapseToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
                 />
                 <PreviewBanner />
+                <GlobalRfidListener />
                 <main className="page-container animate-fade-in">
                     <Outlet />
                 </main>

@@ -261,7 +261,10 @@ export function RekapHarianView({
                                                     </td>
                                                 );
                                             }
-                                            const meta = STATUS_BADGE[cell.status];
+                                            const isLate = cell.status === 'hadir' && cell.keterangan_waktu === 'terlambat';
+                                            const meta = isLate
+                                                ? { code: 'T', label: `Hadir (Terlambat${cell.menit_terlambat ? ` ${cell.menit_terlambat} mnt` : ''})`, bg: '#fef3c7', fg: '#92400e' }
+                                                : STATUS_BADGE[cell.status];
                                             return (
                                                 <td key={s.id} style={{ padding: '6px 8px', textAlign: 'center', borderBottom: '1px solid var(--border-light)' }}>
                                                     <span

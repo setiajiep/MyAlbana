@@ -189,7 +189,12 @@ export interface RekapHarianRow {
     alfa: number;
     cuti: number;
     total: number;
-    by_sesi: Record<number, { status: 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti'; waktu_absen: string | null }>;
+    by_sesi: Record<number, {
+        status: 'hadir' | 'izin' | 'sakit' | 'alfa' | 'cuti';
+        waktu_absen: string | null;
+        keterangan_waktu?: 'tepat_waktu' | 'terlambat' | string | null;
+        menit_terlambat?: number | null;
+    }>;
 }
 
 export interface RekapHarianResponse {

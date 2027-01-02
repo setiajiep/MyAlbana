@@ -108,6 +108,10 @@ export const absensiService = {
         const res = await apiClient.post('/api/absensi/rfid-tap', data);
         return res.data;
     },
+    async rfidAuto(rfid_uid: string) {
+        const res = await apiClient.post('/api/absensi/rfid-auto', { rfid_uid });
+        return res.data;
+    },
     async pairRfid(santri_id: number, rfid_uid: string) {
         const res = await apiClient.post('/api/absensi/pair-rfid', { santri_id, rfid_uid });
         return res.data;
