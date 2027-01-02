@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { CheckCircle2, Clock, CalendarOff, AlertTriangle, X, Wifi } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { canManageAbsensi } from '../../utils/permissions';
+import { useRfidScannerListener } from '../../hooks/useRfidScannerListener';
 import { absensiService } from '../../services/services';
 import { getErrorMessage } from '../../utils/error';
 
@@ -17,8 +18,6 @@ interface RfidBanner {
 }
 
 const EXCLUDED_PATHS = ['/dashboard/perizinan', '/dashboard/penitipan', '/dashboard/absensi'];
-const MAX_KEY_GAP_MS = 85;
-const MIN_UID_LENGTH = 4;
 
 function playBeep(tone: BannerTone) {
     try {
@@ -51,20 +50,10 @@ function playBeep(tone: BannerTone) {
     }
 }
 
-function isEditableElement(el: Element | null): boolean {
-    if (!el) return false;
-    const tag = el.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-    return (el as HTMLElement).isContentEditable;
-}
-
 export function GlobalRfidListener() {
     const { user } = useAuth();
     const { pathname } = useLocation();
     const [banner, setBanner] = useState<RfidBanner | null>(null);
-    const bufferRef = useRef('');
-    const lastKeyTimeRef = useRef(0);
-    const timerRef = useRef<number | null>(null);
     const dismissRef = useRef<number | null>(null);
     const processingRef = useRef(false);
 
@@ -134,48 +123,9 @@ export function GlobalRfidListener() {
         }
     }, [showBanner]);
 
-    useEffect(() => {
-        if (!enabled) {
-            bufferRef.current = '';
-            return;
-        }
-
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.ctrlKey || e.metaKey || e.altKey) return;
-            if (isEditableElement(document.activeElement)) return;
-
-            const now = Date.now();
-            if (e.key === 'Enter') {
-                const uid = bufferRef.current.trim();
-                bufferRef.current = '';
-                if (timerRef.current) window.clearTimeout(timerRef.current);
-                if (uid.length >= MIN_UID_LENGTH) {
-                    e.preventDefault();
-                    void handleScan(uid);
-                }
-                return;
-            }
-
-            if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
-                if (now - lastKeyTimeRef.current > MAX_KEY_GAP_MS) {
-                    bufferRef.current = '';
-                }
-                bufferRef.current += e.key;
-                lastKeyTimeRef.current = now;
-
-                if (timerRef.current) window.clearTimeout(timerRef.current);
-                timerRef.current = window.setTimeout(() => {
-                    bufferRef.current = '';
-                }, 160);
-            }
-        };
-
-        window.addEventListener('keydown', onKeyDown);
-        return () => {
-            window.removeEventListener('keydown', onKeyDown);
-            if (timerRef.current) window.clearTimeout(timerRef.current);
-        };
-    }, [enabled, handleScan]);
+    useRfidScannerListener(enabled, (uid) => {
+        void handleScan(uid);
+    });
 
     useEffect(() => {
         return () => {

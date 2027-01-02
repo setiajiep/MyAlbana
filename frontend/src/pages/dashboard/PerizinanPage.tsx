@@ -8,6 +8,7 @@ import { santriService } from '../../services/services';
 import { useAuth } from '../../contexts/AuthContext';
 import { canManageAbsensi } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
+import { useRfidScannerListener } from '../../hooks/useRfidScannerListener';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
@@ -243,6 +244,11 @@ export function PerizinanPage() {
     onNfcUidRef.current = (uid: string) => {
         void processRfidScan(uid);
     };
+
+    // Tangkap tap RFID langsung di halaman Perizinan tanpa perlu klik kolom input
+    useRfidScannerListener(canManage, (uid) => {
+        void processRfidScan(uid);
+    });
 
     const toggleNfcScan = async () => {
         if (nfcListening) {

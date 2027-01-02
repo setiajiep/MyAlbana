@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { canManageAbsensi } from '../../utils/permissions';
 import { useToast } from '../../hooks/useToast';
+import { useRfidScannerListener } from '../../hooks/useRfidScannerListener';
 import { ToastContainer } from '../../components/ui/Toast';
 import { Badge } from '../../components/ui/Badge';
 import { SantriAvatar } from '../../components/ui/SantriAvatar';
@@ -157,6 +158,11 @@ export function PenitipanBarangPage() {
     onNfcUidRef.current = (uid: string) => {
         void processRfidLookup(uid);
     };
+
+    // Tangkap tap RFID langsung di halaman Penitipan tanpa perlu klik kolom input
+    useRfidScannerListener(canManage, (uid) => {
+        void processRfidLookup(uid);
+    });
 
     const toggleNfcScan = async () => {
         if (nfcListening) {
